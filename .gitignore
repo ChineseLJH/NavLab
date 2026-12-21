@@ -1,0 +1,40 @@
+# ROS 2 / colcon workspace outputs
+/build/
+/install/
+/log/
+
+# Local recordings, generated maps and experiments
+/bags/
+/maps/
+/data/
+/datasets/
+
+# CMake and compiled libraries
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+install_manifest.txt
+compile_commands.json
+*.o
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+
+# Python and test tools
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

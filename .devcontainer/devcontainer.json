@@ -1,0 +1,48 @@
+{
+    "name": "LiDAR Simulation",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".",
+        "options": [
+            "--network=host"
+        ]
+    },
+    "runArgs": [
+        "--name=lidar-simulation",
+        "--network=host",
+        "--ipc=host",
+        "--uts=host",
+        "--gpus=all",
+        "--init"
+    ],
+    "containerEnv": {
+        "DISPLAY": "${localEnv:DISPLAY}",
+        "XAUTHORITY": "/tmp/.Xauthority",
+        "NVIDIA_DRIVER_CAPABILITIES": "all",
+        "__NV_PRIME_RENDER_OFFLOAD": "1",
+        "__GLX_VENDOR_LIBRARY_NAME": "nvidia",
+        "QT_X11_NO_MITSHM": "1",
+        "ROS_DOMAIN_ID": "30"
+    },
+    "mounts": [
+        "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,readonly",
+        "source=${localEnv:XAUTHORITY},target=/tmp/.Xauthority,type=bind,readonly",
+        "source=${localEnv:HOME}/Datasets,target=/datasets,type=bind,readonly",
+        "source=gazebo-cache,target=/root/.gz,type=volume",
+        "source=lidar-ccache,target=/root/.cache/ccache,type=volume"
+    ],
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+    "workspaceFolder": "/workspace",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-vscode.cpptools",
+                "ms-vscode.cmake-tools",
+                "ms-python.python",
+                "redhat.vscode-xml",
+                "redhat.vscode-yaml"
+            ]
+        }
+    },
+    "remoteUser": "root"
+}
