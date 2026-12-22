@@ -19,7 +19,7 @@ gz sim empty.sdf
 
 ## 项目框架
 
-目前各目录仅含空的 `.gitkeep`，用于让 Git 保留目录。后续按学习进度逐个实现 ROS 2 软件包。
+从 [Gazebo 场景实验](src/navlab_simulation/README.md) 开始，学习 SDF、碰撞与现成模型导入。其余模块按学习进度逐步实现。
 
 ```text
 src/

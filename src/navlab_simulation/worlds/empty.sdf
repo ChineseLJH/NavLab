@@ -1,0 +1,93 @@
+<?xml version="1.0" ?>
+
+<sdf version="1.10">
+
+    <world name="navlab_world">
+
+        <gravity>0 0 -9.81</gravity>
+
+        <!-- 地面 -->
+        <model name="ground_plane">
+
+            <static>true</static>
+
+            <link name="ground_link">
+
+                <collision name="ground_collision">
+                    <geometry>
+                        <plane>
+                            <normal>0 0 1</normal>
+                            <size>20 20</size>
+                        </plane>
+                    </geometry>
+                </collision>
+
+                <visual name="ground_visual">
+                    <geometry>
+                        <plane>
+                            <normal>0 0 1</normal>
+                            <size>20 20</size>
+                        </plane>
+                    </geometry>
+
+                    <material>
+                        <ambient>0.6 0.6 0.6 1</ambient>
+                        <diffuse>0.8 0.8 0.8 1</diffuse>
+                    </material>
+                </visual>
+
+            </link>
+
+        </model>
+
+        <!-- 太阳光 -->
+        <light name="sun" type="directional">
+
+            <cast_shadows>true</cast_shadows>
+
+            <pose>0 0 10 0 0 0</pose>
+
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+
+            <direction>-0.5 0.1 -1</direction>
+
+        </light>
+
+        <!-- 红色立方体 -->
+        <model name="red_box">
+
+            <static>false</static>
+
+            <pose>2 0 5 0 0 0</pose>
+
+            <link name="box_link">
+
+                <collision name="box_collision">
+                    <geometry>
+                        <box>
+                            <size>1 1 1</size>
+                        </box>
+                    </geometry>
+                </collision>
+
+                <visual name="box_visual">
+                    <geometry>
+                        <box>
+                            <size>1 1 1</size>
+                        </box>
+                    </geometry>
+
+                    <material>
+                        <ambient>0.8 0 0 1</ambient>
+                        <diffuse>1 0 0 1</diffuse>
+                    </material>
+                </visual>
+
+            </link>
+
+        </model>
+
+    </world>
+
+</sdf>

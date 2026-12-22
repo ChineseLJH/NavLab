@@ -1,5 +1,6 @@
 {
     "name": "LiDAR Simulation",
+    "initializeCommand": ["xhost", "+SI:localuser:root"],
     "build": {
         "dockerfile": "Dockerfile",
         "context": ".",
@@ -17,16 +18,16 @@
     ],
     "containerEnv": {
         "DISPLAY": "${localEnv:DISPLAY}",
-        "XAUTHORITY": "/tmp/.Xauthority",
         "NVIDIA_DRIVER_CAPABILITIES": "all",
         "__NV_PRIME_RENDER_OFFLOAD": "1",
         "__GLX_VENDOR_LIBRARY_NAME": "nvidia",
         "QT_X11_NO_MITSHM": "1",
-        "ROS_DOMAIN_ID": "30"
+        "ROS_DOMAIN_ID": "30",
+        "GZ_SIM_RESOURCE_PATH": "/workspace/src/navlab_simulation/models:/datasets/Gazebo/models",
+        "SDF_PATH": "/workspace/src/navlab_simulation/models:/datasets/Gazebo/models"
     },
     "mounts": [
         "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,readonly",
-        "source=${localEnv:XAUTHORITY},target=/tmp/.Xauthority,type=bind,readonly",
         "source=${localEnv:HOME}/Datasets,target=/datasets,type=bind,readonly",
         "source=gazebo-cache,target=/root/.gz,type=volume",
         "source=lidar-ccache,target=/root/.cache/ccache,type=volume"
