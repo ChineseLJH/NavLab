@@ -2,17 +2,68 @@
 
 在 Gazebo 中搭建可重复的三维雷达实验场景，向 ROS 2 提供点云、IMU 和真值位姿，供后续栅格建图与导航实验使用。
 
+## 快速复现实验
+
+在开发容器内操作。在线实验需要 `/datasets/Gazebo/models/legbot/BuildingFull` 及其引用的资源。每个新终端先进入 `/workspace` 并加载 ROS 2，构建后再加载工作区。
+
+```bash
+cd /workspace
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select navlab_simulation
+source install/setup.bash
+ros2 launch navlab_simulation simulation.launch.py
+```
+
+默认打开完整建筑、桥接和 RViz，平台静止。用 Ctrl+C 停止整组进程。保留的 `run_lidar.sh` 可直接运行源码，二者选一个。修改包内资源或脚本后重新构建。
+
+- 直接巡航可追加 `follow:=true`，自定义路线可追加 `waypoints:=/绝对路径/route.yaml`。
+- 无界面采集可追加 `headless:=true rviz:=false`，GPU 雷达仍需要可用的渲染环境。
+- 平台关闭重力，通过真值反馈跟踪三维位置，朝向随速度变化。航点第四列只作备注。该实验不验证实体碰撞、爬楼能力或自主避障。
+
+### 从静止开始录包
+
+保持默认启动，在第二个终端开始录制，在第三个终端启动巡航。不要同时启用 `follow:=true`，以免重复发布速度。
+
+```bash
+# 终端 2，输出目录需尚不存在
+cd /workspace
+ros2 bag record -s mcap -o bags/building_full_02 /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
+
+# 终端 3
+cd /workspace
+source install/setup.bash
+ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
+```
+
+等到“全部航点完成，停车”后，在录包终端按 Ctrl+C，执行 `ros2 bag info bags/building_full_02` 检查六个话题是否都有数据。
+
+### 离线回放与验收
+
+先停止在线仿真和巡航。两个终端都进入 `/workspace`，加载工作区并设置相同的独立域，例如 `export ROS_DOMAIN_ID=167`。使用包内已有的 /clock，省略 /cmd_vel，避免重复时钟和控制指令。
+
+```bash
+# 终端 1
+rviz2 -d "$(ros2 pkg prefix --share navlab_simulation)/rviz/lidar.rviz" --ros-args -p use_sim_time:=true
+
+# 终端 2
+ros2 bag play bags/building_full_01 --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu
+```
+
+RViz 默认在 `lidar_link` 显示单帧。检查多帧时把 Fixed Frame 改为 `odom`，点云 Decay Time 设为 3 秒。转弯时观察静止墙面和柱子是否出现重影。后续建图应使用点云时间戳查询从 `lidar_link` 到 `odom` 的变换。
+
 ## 目录结构
 
 ```text
 navlab_simulation/
 ├── config/
+│   ├── waypoints.yaml          # 完整建筑采集路线
 │   └── bridge.yaml             # 配置 Gazebo 与 ROS 2 的话题、消息类型和传输方向
 ├── launch/
 │   └── simulation.launch.py    # 统一启动仿真与话题桥接
 ├── models/
 │   └── lidar_platform/         # 雷达载体、传感器参数和安装位姿
 ├── rviz/                       # 保存点云、坐标系和轨迹的显示配置
+├── scripts/follow_waypoints.py # 真值航点跟踪
 ├── worlds/
 │   ├── empty.sdf               # 地面与落体
 │   ├── building.sdf            # 单独加载多层建筑
@@ -32,10 +83,11 @@ navlab_simulation/
 - [ ] 添加地面和障碍物，观察可视几何与碰撞几何的区别。
 - [x] 加载 Legbot 完整场地，完成 SDF 校验和无界面仿真测试。
 - [ ] 实现鼠标取点，显示世界坐标并发布 ROS 2 话题 `/clicked_point`。
-- [ ] 添加三维雷达和 IMU，检查 Gazebo 发布的传感器数据。
-- [ ] 桥接 ROS 2 话题，在 RViz 中查看点云和坐标系。
-- [ ] 完成 ROS 2 软件包配置，通过 launch 文件统一启动。
-- [ ] 设置可重复的变速轨迹，录制并回放 rosbag2。
+- [x] 添加三维雷达和 IMU，检查 Gazebo 发布的传感器数据。
+- [x] 桥接 ROS 2 话题，在 RViz 中查看点云和坐标系。
+- [x] 完成 ROS 2 软件包配置，通过 launch 文件统一启动。
+- [x] 设置可重复的变速轨迹，录制并短时回放 rosbag2。
+- [ ] 在 odom 下检查多帧点云的几何对齐。
 
 ## 实验 01 · 加载自定义世界
 
