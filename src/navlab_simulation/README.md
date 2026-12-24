@@ -60,9 +60,9 @@ ros2 launch navlab_simulation simulation.launch.py
 [IMU 插件](src/imu_system.cpp)根据载体在世界坐标系中的实际位置计算相邻 5 ms 区间的平均速度，再由速度变化估算三轴加速度。加速度和角速度转到 `lidar_link`，由 Gazebo ImuSensor 处理重力投影和噪声。输出仍为 200 Hz 的 `/lidar/imu`。消息头标记当前仿真采样时刻。两次位置差分的动态加速度约滞后 5 ms，重力投影和角速度使用当前姿态与运动状态。
 
 - `imu_profile:=ideal` 为默认值，保留运动加速度和重力，关闭噪声。
-- `imu_profile:=mid360` 给六轴分别添加高斯白噪声。[模型参数](models/lidar_platform/model.sdf)参照 [Livox MID-360](https://www.livoxtech.com/cn/mid-360/specs) 所列 ICM40609，采用 [TDK ICM-40609-D 规格书](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/ds-000330_icm-40609-d_v1.2.pdf) 第 10–11 页的 100 Hz 带宽典型 RMS。加速度计为 0.00980665 m/s²，陀螺仪为 0.0007854 rad/s。整机滤波与零偏漂移未经标定，当前不额外注入零偏或随机游走。
+- `imu_profile:=noisy` 给六轴分别添加高斯白噪声。[模型参数](models/lidar_platform/model.sdf)参照 [Livox MID-360](https://www.livoxtech.com/cn/mid-360/specs) 所列 ICM40609，采用 [TDK ICM-40609-D 规格书](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/ds-000330_icm-40609-d_v1.2.pdf) 第 10–11 页的 100 Hz 带宽典型 RMS。加速度计为 0.00980665 m/s²，陀螺仪为 0.0007854 rad/s。整机滤波与零偏漂移未经标定，当前不额外注入零偏或随机游走。
 
-在仿真 launch 命令后追加上述参数，或在工作区根目录运行 `./navlab.sh pointlio source:=sim follow:=true imu_profile:=mid360 rviz:=true`。参数只对新仿真生效，旧录包保留原始测量。单独启动 Gazebo 时需将安装目录下两个插件所在的 `lib` 目录加入 `GZ_SIM_SYSTEM_PLUGIN_PATH`。
+在仿真 launch 命令后追加上述参数，或在工作区根目录运行 `./navlab.sh pointlio source:=sim follow:=true imu_profile:=noisy rviz:=true`。参数只对新仿真生效，旧录包保留原始测量。单独启动 Gazebo 时需将安装目录下两个插件所在的 `lib` 目录加入 `GZ_SIM_SYSTEM_PLUGIN_PATH`。
 
 ## 录制和检查
 

@@ -44,7 +44,7 @@ class ImuSystem final : public System, public ISystemConfigure, public ISystemPo
     link.EnableVelocityChecks(ecm);
     sdf::Imu imu;
     const char *profile = std::getenv("NAVLAB_IMU_PROFILE");
-    if (profile && std::string(profile) == "mid360") {
+    if (profile && std::string(profile) == "noisy") {
       auto acc = white(params->Get<double>("accel_stddev"));
       auto gyro = white(params->Get<double>("gyro_stddev"));
       imu.SetLinearAccelerationXNoise(acc);

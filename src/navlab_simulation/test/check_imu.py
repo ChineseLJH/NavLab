@@ -71,7 +71,7 @@ def check_imu(profile, collect, samples, node, env):
     rest = collect(800)
     sigma = rest.std(axis=0)
     print(profile, 'sigma', sigma, flush=True)
-    if profile == 'mid360':
+    if profile == 'noisy':
         np.testing.assert_allclose(sigma, [.00980665]*3+[.000785398]*3, rtol=.15)
         assert np.max(abs(np.corrcoef(rest.T)-np.eye(6))) < .18
     else:
@@ -105,4 +105,4 @@ def run(check, profiles):
 
 
 if __name__ == '__main__':
-    run(check_imu, ('ideal', 'mid360'))
+    run(check_imu, ('ideal', 'noisy'))

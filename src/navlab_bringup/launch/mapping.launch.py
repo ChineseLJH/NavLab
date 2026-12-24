@@ -88,7 +88,7 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('startup_delay', default_value='2.0',
                               description='Wall seconds between stages, 0 disables delays'),
-        DeclareLaunchArgument('imu_profile', default_value='ideal', choices=['ideal', 'mid360']),
+        DeclareLaunchArgument('imu_profile', default_value='ideal', choices=['ideal', 'noisy']),
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('follow', default_value='false'),
     ]
