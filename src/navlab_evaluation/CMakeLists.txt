@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.8)
+project(navlab_evaluation)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+ament_python_install_package(${PROJECT_NAME})
+install(PROGRAMS scripts/trajectory_view.py DESTINATION lib/${PROJECT_NAME} RENAME trajectory_view)
+install(PROGRAMS scripts/evaluate_trajectory.py DESTINATION lib/${PROJECT_NAME} RENAME evaluate_trajectory)
+ament_package()

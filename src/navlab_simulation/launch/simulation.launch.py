@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, Shutdown
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, Shutdown, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -23,20 +23,37 @@ def generate_launch_description():
             condition=(IfCondition if options else UnlessCondition)(LaunchConfiguration('headless')),
             on_exit=Shutdown(reason='Gazebo exited'))
 
+    def start_bridge(context):
+        delay = float(LaunchConfiguration('stage_delay').perform(context))
+        if not delay:
+            return [bridge, follower]
+        return [TimerAction(period=delay, actions=[
+            bridge,
+            TimerAction(period=delay, actions=[follower],
+                        condition=IfCondition(LaunchConfiguration('follow'))),
+        ])]
+
+    # Delayed actions retain launch configurations but not the enclosing group's environment.
+    partition = {'GZ_PARTITION': os.environ['GZ_PARTITION']} if 'GZ_PARTITION' in os.environ else {}
+    bridge = Node(
+        additional_env=partition,
+        package='ros_gz_bridge', executable='parameter_bridge',
+        parameters=[{'config_file': str(share / 'config/bridge.yaml')}],
+        on_exit=Shutdown(reason='Bridge exited'))
+    follower = Node(
+        package='navlab_simulation', executable='follow_waypoints',
+        arguments=[LaunchConfiguration('waypoints')], parameters=sim_time,
+        condition=IfCondition(LaunchConfiguration('follow')))
     return LaunchDescription([
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('follow', default_value='false'),
         DeclareLaunchArgument('waypoints', default_value=str(share / 'config/waypoints.yaml')),
+        DeclareLaunchArgument('stage_delay', default_value='0.0'),
         gazebo(),
         gazebo('-s', '--headless-rendering'),
-        Node(package='ros_gz_bridge', executable='parameter_bridge',
-             parameters=[{'config_file': str(share / 'config/bridge.yaml')}],
-             on_exit=Shutdown(reason='Bridge exited')),
         Node(package='rviz2', executable='rviz2',
              arguments=['-d', str(share / 'rviz/lidar.rviz')],
              parameters=sim_time, condition=IfCondition(LaunchConfiguration('rviz'))),
-        Node(package='navlab_simulation', executable='follow_waypoints',
-             arguments=[LaunchConfiguration('waypoints')], parameters=sim_time,
-             condition=IfCondition(LaunchConfiguration('follow'))),
+        OpaqueFunction(function=start_bridge),
     ])

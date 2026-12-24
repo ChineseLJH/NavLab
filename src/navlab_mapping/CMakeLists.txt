@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(navlab_mapping)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+ament_python_install_package(${PROJECT_NAME})
+install(PROGRAMS scripts/map_recorder.py DESTINATION lib/${PROJECT_NAME} RENAME map_recorder)
+install(PROGRAMS scripts/saved_map.py DESTINATION lib/${PROJECT_NAME} RENAME saved_map)
+ament_package()

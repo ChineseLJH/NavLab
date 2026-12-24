@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.8)
+project(navlab_bringup)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/bag_source.py DESTINATION lib/${PROJECT_NAME} RENAME bag_source)
+ament_package()
