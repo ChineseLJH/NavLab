@@ -22,6 +22,8 @@ ros2 launch navlab_simulation simulation.launch.py
 
 ### 从静止开始录包
 
+以下是早期 02 包的录制示例。复现五个前端的对比请使用 [04 包采集步骤](mapping_experiments.md#测试包如何采集)，其中使用仿真时钟、录制 QoS 和六轴白噪声。
+
 保持默认启动，在第二个终端开始录制，在第三个终端启动巡航。不要同时启用 `follow:=true`，以免重复发布速度。
 
 ```bash

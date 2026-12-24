@@ -1,6 +1,6 @@
 # 离线建图实验与前端回放
 
-在工作区根目录执行 `./navlab.sh`，可用原始包 `bags/building_full_01` 运行 E1 的 FAST-LIO2、E2 的 Point-LIO 或 E4 的 KISS-ICP 前端并导出轨迹和累计地图。下表为五组计划，每次只运行一组。其余前端和所有后端尚待接入。
+在工作区根目录执行 `./navlab.sh`，可用原始包 `bags/building_full_01` 运行 E1 的 FAST-LIO2、E2 的 Point-LIO、E3 的 DLIO、E4 的 KISS-ICP 或 E5 的 [GLIM GPU](../src/navlab_localization/README.md#glim-gpu-里程计) 前端并导出轨迹和累计地图。下表为五组计划，每次只运行一组。完整 SLAM 框架和独立后端尚待接入。
 
 | 实验 | 方案标识 | 前端 | 后端 | 运行方式 |
 | --- | --- | --- | --- | --- |
@@ -12,15 +12,176 @@
 
 ## 第一轮：前端里程计与基础建图
 
-用同一份原始包依次运行 FAST-LIO2、Point-LIO、DLIO 和 E4 的 KISS-ICP，使用 `frontend` 模式。每个前端都要生成地图。按[基础拼图约定](../src/navlab_mapping/README.md)统一体素边长，建议从 5 cm 开始，记录实际参数。默认保存前端轨迹、累计 PCD、配置、元数据和性能统计，不录完整前端包，不保存逐帧点云。
+用同一份原始包依次运行 FAST-LIO2、Point-LIO、DLIO、KISS-ICP 和 GLIM GPU，使用 `frontend` 模式。每个前端都要生成地图。按[基础拼图约定](../src/navlab_mapping/README.md)统一体素边长，建议从 5 cm 开始，记录实际参数。默认保存前端轨迹、累计 PCD、配置、元数据和性能统计，不录完整前端包，不保存逐帧点云。
 
 重新加载各组 PCD，在相同区域和视角检查墙壁重影、地面平整度及覆盖情况。结合[轨迹误差与资源开销](../src/navlab_evaluation/README.md)选出 1～2 个前端。若基础地图已满足使用要求，可直接开展定位与导航验证。
+
+### 五个前端的整包测试
+
+`building_full_04` 是这轮五个前端共用的基准包。按默认配置，GLIM 的位置 RMSE 最小，Point-LIO 与它相差约 2 mm，单帧 P95 耗时约为它的五分之一。DLIO 计算最快，但最大位置误差达到 50.70 cm。每组仅运行一次，不能据此给出跨场景排名。
+
+图中 GLIM 为默认配置，GLIM · K5 为关键帧上限从 15 降至 5 的对照组。可直接查看[分段精度](#分段精度与局部放大)、[地图切片](#累计地图切片)和[逐帧耗时](#逐帧耗时与资源开销)。
+
+![默认前端和 GLIM 调参组的精度与 P95 耗时](images/frontend-04.png)
+
+#### 测试包如何采集
+
+在 ROS 2 Jazzy 容器内使用 Gazebo BuildingFull 场景。平台由真值反馈控制，按[默认路线](../src/navlab_simulation/config/waypoints.yaml)从室外穿过拱门，进入建筑后沿楼梯上至四层。全程经过 49 个航点，真值轨迹长 226.12 m，最高速度 1.20 m/s，最后两秒静止。这是六自由度载体巡航，不包含四足步态、落足冲击和自主避障。
+
+![04 包真值路线及三段上楼过程](images/route-04.png)
+
+雷达和 IMU 共址、同向，同一扫描内的点使用同一时间戳。运动插件按物理步平滑速度，IMU 保留运动加速度和重力投影。`noisy` 在六轴分别加入高斯白噪声，加速度计和陀螺仪每轴标准差分别为 0.00980665 m/s² 和 0.0007854 rad/s，未额外注入零偏或随机游走。
+
+**录制步骤**　按[仿真包说明](../src/navlab_simulation/README.md#启动)准备模型和构建工作区。下面是复现命令，输出使用新目录，避免覆盖原包。三个终端都在同一容器、同一空闲 ROS 域中执行以下准备命令。
+
+```bash
+cd /workspace
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+export FASTRTPS_DEFAULT_PROFILES_FILE=/workspace/src/navlab_bringup/config/fastdds.xml
+```
+
+```bash
+# 终端 1，静止启动，等待点云、IMU 和时钟就绪
+ros2 launch navlab_simulation simulation.launch.py follow:=false rviz:=false imu_profile:=noisy
+
+# 终端 2，使用仿真时钟和录制 QoS
+ros2 bag record --use-sim-time -s mcap -o bags/building_full_04_repeat \
+  --qos-profile-overrides-path src/navlab_simulation/config/record_qos.yaml --topics \
+  /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
+
+# 终端 3，确认录制端已订阅各话题，保留几秒静止数据后再巡航
+ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
+```
+
+停车后继续录几秒，在终端 2 按 Ctrl+C，等 MCAP 写盘完成后再关仿真。用 `python3 src/navlab_simulation/test/check_bag.py bags/building_full_04_repeat` 核对消息头时间。复录时起止时间和帧数可能变化，比较前端时应始终复用同一个包。
+
+原包时长 275.341 s。点云 2753 帧（10 Hz）、IMU 55066 条（200 Hz）、真值 13766 条（50 Hz），三者均无间隔异常。每帧点云都能找到同时间戳的 IMU 和真值。KISS-ICP 仅接收点云，其余四组接收点云和 IMU。真值用于巡航和评分，录下的 `/tf`、`/cmd_vel` 和真值位姿均不作为里程计输入。
+
+#### 回放与统计口径
+
+在 Intel Core Ultra 9 185H 主机上依次离线运行，GLIM 使用可选 GPU 模块。先完成 [GLIM 依赖准备](../src/navlab_localization/README.md#glim-gpu-里程计)。复录后将下方路径替换为新包目录。
+
+```bash
+for frontend in fastlio2 pointlio dlio kiss_icp glim; do
+    ./navlab.sh "$frontend" source:=bag bag:=bags/building_full_04 mode:=offline \
+        startup_delay:=0 rviz:=false map_voxel:=0.05 || break
+done
+```
+
+全部五组都确认了 2753 帧并保存累计地图，无缺失记录。初始化帧数不同。精度取五组共有的 2743 个时间戳，各轨迹按第一个共同位姿对齐真值，无全程拟合或回环修正。单独运行评估器时起点可能不同。耗时取各组全部有效配对帧的 `frontend_ms`，包含适配开销，排队和地图拼接另计。
+
+| 前端 | 初始化 / 配对 | 位置 RMSE (cm) | 最大误差 (cm) | 终点误差 (cm) | 上楼 RMSE (cm) | 姿态 RMSE (°) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GLIM | 10 / 2743 | 6.44 | 13.20 | 6.95 | 7.50 | 0.364 |
+| Point-LIO | 1 / 2752 | 6.64 | 12.33 | 7.60 | 7.35 | 0.372 |
+| FAST-LIO2 | 3 / 2750 | 13.61 | 23.24 | 16.85 | 12.66 | 0.343 |
+| DLIO | 1 / 2752 | 14.32 | 50.70 | 25.72 | 8.12 | 0.459 |
+| KISS-ICP | 0 / 2753 | 178.29 | 322.24 | 77.90 | 175.15 | 3.365 |
+
+![各前端相对真值的逐帧位置误差](images/error-04.png)
+
+#### 分段精度与局部放大
+
+按真值竖直速度大于 0.015 m/s 提取三段上楼过程，以各段起止点把路线分为七段。各段沿用整包的对齐变换，没有在楼层入口重新归零。转弯帧单独统计，包含不同楼层和上楼过程中的转向。
+
+![前端在七段路线和转弯时的三维位置 RMSE](images/segments-04.png)
+
+DLIO 在第一段上楼时的 RMSE 仅 0.91 cm，到四楼平层达到 27.42 cm。GLIM K5 在转弯帧的 RMSE 从默认组的 6.43 cm 降至 5.12 cm，四楼平层却从 7.97 cm 增至 8.60 cm。这里统计的是各段相对真值的偏差，不能直接当作该段新增的漂移。
+
+![第三段上楼附近的水平误差与带符号高度偏差](images/zoom-04.png)
+
+第三段上楼约在 223.2 s 结束。DLIO 在 227.5 s 达到 50.70 cm 的三维误差峰值，其中水平误差约 45.0 cm，高度估计偏低约 23.4 cm。随后水平误差回落，高度偏差仍然存在。单靠轨迹无法确定触发原因。
+
+#### 累计地图切片
+
+从各组 `map.pcd` 读取实际累计点云，应用与轨迹相同的首姿对齐。两层都截取世界坐标 X 为 7–23 m、Y 为 −6–7 m 的区域，保持相同朝向和比例。每个投影点以相同大小绘制，未按墙面做二次配准。
+
+![二楼累计地图同范围切片，比较内墙、转角和楼梯](images/map2-04.png)
+
+二楼可以对照左侧横墙与右侧楼梯边缘。KISS-ICP 左侧出现多条错开的轮廓。四楼可对照上方横墙与右侧直角，KISS-ICP 的重影更明显，DLIO 上方横墙在选定高度内较稀疏。切片缺点可能受估计高度、传感器视野及前端过滤影响，不能直接判作整面墙丢失。
+
+![四楼累计地图同范围切片，比较墙面重影和连续性](images/map-04.png)
+
+#### 逐帧耗时与资源开销
+
+| 前端 | 平均 (ms) | P95 (ms) | 最大 (ms) | 超过 100 ms 的帧数 | CPU (%) | 峰值 RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GLIM | 62.08 | 84.79 | 105.23 | 2 | 104.91 | 525 |
+| Point-LIO | 11.52 | 16.23 | 45.92 | 0 | 86.91 | 248 |
+| FAST-LIO2 | 10.96 | 15.41 | 62.04 | 0 | 128.05 | 270 |
+| DLIO | 6.43 | 11.76 | 50.19 | 0 | 119.55 | 213 |
+| KISS-ICP | 39.86 | 46.20 | 102.22 | 1 | 153.19 | 154 |
+
+CPU 按一个逻辑核为 100% 统计。RSS 只含前端进程驻留内存，不含显存。离线耗时不能证明完整链路实时。
+
+![六组逐帧耗时、100 ms 超时位置和尾部耗时分位数](images/latency-04.png)
+
+耗时图保留各组全部配对帧，以首帧点云（包内 3.2 s）为零点。精度图以首个共同位姿（包内 4.2 s）为零点，跨图查同一帧时需将耗时图横坐标减去 1 s。GLIM 默认组的 P99 为 88.72 ms，K5 为 70.67 ms。默认组两帧超过 100 ms，其中一帧仅超出约 0.02 ms。
+
+#### 历史数据与短测
+
+下表是同一建筑巡航路线各版本的完整离线结果。单元格为位置 RMSE（cm）和平均前端耗时（ms）。每个包按当时参测前端的共同时间戳对齐，横线表示没有该组整包记录。不同录制版本的运动、时序和传感器输入有差异，不宜把跨包差值全部归因于噪声。
+
+| 包 | 采集条件 | 点云帧数 | FAST-LIO2 | Point-LIO | DLIO | KISS-ICP | GLIM |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 | 旧运动模型，缺少平动加速度 | 2722 | 6.79 / 11.37 | 6.61 / 11.60 | — | 198.57 / 40.97 | — |
+| 02 | 加入运动加速度，启停有尖峰 | 2760 | 8.87 / 11.50 | 45.31 / 11.92 | — | 205.31 / 40.23 | — |
+| 03 | 平滑运动，ideal IMU | 2746 | 7.14 / 11.28 | 6.75 / 11.76 | 20.01 / 6.68 | 197.29 / 44.12 | — |
+| 04 | 平滑运动，noisy IMU | 2753 | 13.61 / 10.96 | 6.64 / 11.52 | 14.32 / 6.43 | 178.29 / 39.86 | 6.44 / 62.08 |
+
+- 01、02 是早期仿真录包，当前配置不能精确复刻。02 的 Point-LIO 误差在第一次上楼时已经增大，末尾急停无法解释全程误差。03 使用仿真时钟录制，静止段缺 1 条 IMU，另缺 1 条时钟，未补样。
+- `building_full_04_short` 使用 noisy IMU 单独录制路线前 7 个航点，约 25.72 m，共 679 帧，包含停车静止期。按三组共同的 676 个时间戳统计，全段位置 RMSE 为 Point-LIO 1.21 cm、FAST-LIO2 4.26 cm、KISS-ICP 177.78 cm。与下文截取完整包前 400 帧的调参测试分开看。
+- 提交前短测中，Point-LIO 曾在 10 帧合成包离线回放时等待最后 3 个确认超时，原因未确定。换域和原域各复跑一轮，九项回归均通过。GLIM 另用 04 前 50 帧实时回放，初始化 10 帧、配对 40 帧，无缺失。
+
+本地汇总见 `data/compare_01_02_03/comparison.csv`、`data/compare_03_04/comparison.csv` 和 `data/glim_tuning/comparison.csv`。04 以最后一份含 GLIM 的共同时间戳结果为准。原始包、地图和逐帧日志留在本地。
+
+### 前端调参指南
+
+固定输入包、回放模式和保存地图的体素边长，每次只改一个前端参数。先用同一段数据筛选，再用整包验证。比较轨迹时取共同时间戳，以第一个共同位姿对齐真值。耗时取 `timing.csv` 中已配对帧的 `frontend_ms`，另查丢帧和端到端延迟。10 Hz 下单帧预算为 100 ms，离线前端耗时不能单独证明整条链路实时。
+
+下面两组实验均使用含随机 IMU 噪声的 `building_full_04`，关闭 RViz，累计地图使用 0.05 m 体素。数值来自单次运行，项目默认参数保持不变。
+
+#### GLIM GPU 里程计的关键帧数量
+
+按[上游说明](https://koide3.github.io/glim/parameters.html)，增加关键帧可帮助抑制漂移，也会增加匹配开销。固定前端体素 0.25 m，只改 `max_num_keyframes`。整包 2753 帧，初始化 10 帧，两组均配对 2743 帧。
+
+| 关键帧上限 | 位置 RMSE | 终点误差 | 平均耗时 | P95 | 最大耗时 | 超过 100 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15（默认） | 6.44 cm | 6.95 cm | 62.08 ms | 84.79 ms | 105.23 ms | 2 |
+| 5 | 5.24 cm | 8.36 cm | 57.13 ms | 67.80 ms | 85.23 ms | 0 |
+
+减少关键帧后，整体误差和耗时下降，终点误差却增加了 1.41 cm。关注闭环前的累计漂移时应同时检查终点和沿途误差。可以再试 10 帧，并在另一条路线复测。
+
+复现时先编译并运行默认组。在容器内备份 `install/navlab_localization/share/navlab_localization/config/glim/config_odometry_gpu.json`，临时将其中的 `max_num_keyframes` 改为 5，再运行同一命令。两次运行之间不要重新安装定位包，结束后恢复备份。
+
+```bash
+./navlab.sh glim source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false map_voxel:=0.05
+```
+
+#### KISS-ICP 的匹配体素
+
+[上游 Python 配置](https://github.com/PRBonn/kiss-icp/blob/main/python/kiss_icp/config/parser.py)在未指定体素时按最大量程的 1/100 取值。参考仿真雷达 40 m 量程，尝试 0.4 m。这里只改变匹配体素 `icp_voxel`，保持保存地图的 `map_voxel` 不变。
+
+```bash
+for voxel in 1.0 0.4; do
+    ./navlab.sh kiss_icp source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false \
+        frames:=400 icp_voxel:="$voxel" map_voxel:=0.05
+done
+```
+
+| 匹配体素 | 位置 RMSE | 最大位置误差 | 平均耗时 | P95 |
+| --- | --- | --- | --- | --- |
+| 1.0 m（默认） | 1.726 m | 2.051 m | 31.84 ms | 34.63 ms |
+| 0.4 m | 1.100 m | 1.281 m | 36.23 ms | 46.26 ms |
+
+默认组取整包前 400 帧，试验组只跑前 400 帧。缩小体素后这段的位置 RMSE 降低约 36%，平均每帧多耗时 4.39 ms。去掉 `frames:=400` 可验证全程。两组均未使用回环，不能据此判断 KISS-SLAM 的最终地图质量。
 
 ## 第二轮：按需优化与完整系统对比
 
 从原始包重跑入选前端，接入独立后端做回环检测和全局优化。后端另行选型，位姿图优化（PGO）是候选方案之一。单次建图可直接连接。后端支持关键帧输入时可只保留关键帧和位姿。需要反复逐帧回放时再录前端包。将优化结果写入新目录，保留第一轮结果用于对照。HBA 仅作为后续可选精化。
 
-E4 的 KISS-SLAM 和 E5 的 GLIM 分别以 `native` 模式处理同一份原始数据，保留原生后端，参加最终地图和系统性能比较。独立运行 KISS-ICP 只用于观察 E4 的前端表现。
+E4 的 KISS-SLAM 和 E5 的 GLIM 分别以 `native` 模式处理同一份原始数据，保留原生后端，参加最终地图和系统性能比较。独立运行 KISS-ICP 和 GLIM GPU 时只评估里程计。
 
 ## 启动与回放
 
