@@ -2,11 +2,12 @@
 # Workspace entry point for host and development container.
 set -eo pipefail
 cd "$(dirname "$0")"
+registry=src/navlab_localization/navlab_localization/frontends.py
 case "${1:-}" in
     "") exec python3 src/navlab_bringup/scripts/mapping_menu.py ;;
-    kiss_icp|fastlio2|pointlio|view) ;;
-    -h|--help) echo "Usage: ./navlab.sh [kiss_icp|fastlio2|pointlio [launch arguments...]] or ./navlab.sh view [run directory]"; exit 0 ;;
-    *) echo "Unknown frontend: $1" >&2; exit 2 ;;
+    view) ;;
+    -h|--help) exec python3 "$registry" "$1" ;;
+    *) library=$(python3 "$registry" "$1") ;;
 esac
 if [[ ! -f /.dockerenv || ! -f /opt/ros/jazzy/setup.bash ]]; then
     tty_args=()
@@ -22,10 +23,13 @@ if [[ ($frontend != view && ! -f install/navlab_simulation/lib/libnavlab_imu.so)
       ! -x install/navlab_mapping/lib/navlab_mapping/saved_map ||
       ! -x install/navlab_localization/lib/navlab_localization/frontend_node ||
       ! -x install/navlab_bringup/lib/navlab_bringup/bag_source ||
-      ( $frontend == fastlio2 && ! -f install/navlab_localization/lib/libnavlab_fastlio.so ) ||
-      ( $frontend == pointlio && ! -f install/navlab_localization/lib/libnavlab_pointlio.so ) ||
+      ( $frontend != view && ! -f install/navlab_localization/lib/$library ) ||
       ${NAVLAB_REBUILD:-0} == 1 ]]; then
     CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths src/navlab_* --packages-up-to navlab_bringup
+fi
+if [[ $frontend == glim && ! -f install/navlab_localization/lib/$library ]]; then
+    echo "GLIM GPU requires: bash src/navlab_localization/scripts/prepare_glim.sh (inside the container)" >&2
+    exit 1
 fi
 source install/setup.bash
 if [[ $frontend == view ]]; then

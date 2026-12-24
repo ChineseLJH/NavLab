@@ -1,0 +1,3 @@
+/frontend:
+  ros__parameters:
+    glim_voxel: 0.25

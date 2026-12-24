@@ -53,10 +53,11 @@ def test_mapping():
         make_bag(root/'bag')
         make_bag(root/'delayed', delayed_imu=True)
         cases = [('kiss_icp', 'offline', 0)]
-        for name, warmup in [('fastlio2', 3), ('pointlio', 1)]:
+        for name, warmup in [('fastlio2', 3), ('pointlio', 1), ('dlio', 2)]:
             cases.extend((name, mode, warmup) for mode in ('offline', 'realtime'))
         runs = [(name, mode, warmup, 'bag') for name, mode, warmup in cases]
         runs.append(('pointlio', 'offline', 1, 'delayed'))
+        runs.append(('dlio', 'offline', 2, 'delayed'))
         for frontend, mode, warmup, bag in runs:
             output = root/(frontend+'_'+mode+'_'+bag)
             subprocess.run(['ros2','launch','navlab_bringup','mapping.launch.py',

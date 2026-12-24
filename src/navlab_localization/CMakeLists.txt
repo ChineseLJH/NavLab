@@ -66,4 +66,44 @@ target_include_directories(navlab_pointlio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
 ament_target_dependencies(navlab_pointlio rclcpp nav_msgs sensor_msgs pcl_conversions tf2_ros)
 target_link_libraries(navlab_pointlio ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
 install(TARGETS navlab_pointlio LIBRARY DESTINATION lib)
+
+set(dlio ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/direct_lidar_inertial_odometry)
+set(dlio_core ${CMAKE_CURRENT_BINARY_DIR}/dlio_core.inc)
+add_custom_command(
+  OUTPUT ${dlio_core}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/dlio_core.py ${dlio} ${dlio_core}
+  DEPENDS cmake/dlio_core.py ${dlio}/src/dlio/odom.cc ${dlio}/include/dlio/odom.h
+  VERBATIM)
+find_package(PCL REQUIRED COMPONENTS registration surface filters)
+add_library(navlab_dlio SHARED ${dlio}/src/nano_gicp/nanoflann.cc
+            ${dlio}/src/nano_gicp/lsq_registration.cc ${dlio}/src/nano_gicp/nano_gicp.cc
+            src/dlio.cpp ${dlio_core})
+target_compile_features(navlab_dlio PRIVATE cxx_std_17)
+target_compile_options(navlab_dlio PRIVATE -O2 -g0)
+target_include_directories(navlab_dlio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${dlio}/include ${PCL_INCLUDE_DIRS})
+target_link_libraries(navlab_dlio PRIVATE ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
+install(TARGETS navlab_dlio LIBRARY DESTINATION lib)
+
+# Optional binary GPU modules. Keep the other frontends buildable without CUDA.
+set(glim_root "${CMAKE_CURRENT_SOURCE_DIR}/../../build/glimdeps/root")
+set(glim_ros "${glim_root}/opt/ros/jazzy")
+if(EXISTS "${glim_ros}/lib/libodometry_estimation_gpu.so")
+  add_library(navlab_glim SHARED src/glim.cpp)
+  target_compile_features(navlab_glim PRIVATE cxx_std_17)
+  target_include_directories(navlab_glim PRIVATE ${glim_ros}/include/glim ${glim_root}/usr/local/include
+                             /usr/include/eigen3 /usr/include/opencv4)
+  target_compile_definitions(navlab_glim PRIVATE GLIM_USE_OPENCV
+      NAVLAB_GLIM_CONFIG="${CMAKE_INSTALL_PREFIX}/share/navlab_localization/config/glim")
+  target_link_libraries(navlab_glim PRIVATE ${glim_ros}/lib/libodometry_estimation_gpu.so ${glim_ros}/lib/libglim.so
+                        ${glim_root}/usr/local/lib/libgtsam_points.so ${glim_root}/usr/local/lib/libgtsam_points_cuda.so)
+  set_target_properties(navlab_glim PROPERTIES INSTALL_RPATH "$ORIGIN/glim")
+  target_link_options(navlab_glim PRIVATE -Wl,--disable-new-dtags)
+  install(TARGETS navlab_glim LIBRARY DESTINATION lib)
+  install(DIRECTORY ${glim_ros}/lib/ ${glim_root}/usr/local/lib/
+          ${glim_root}/usr/lib/x86_64-linux-gnu/ ${glim_root}/usr/local/cuda-13.1/targets/x86_64-linux/lib/
+          DESTINATION lib/glim FILES_MATCHING PATTERN "libglim.so" PATTERN "libodometry_estimation_gpu.so"
+          PATTERN "libgtsam*.so*" PATTERN "libcephes-gtsam.so*" PATTERN "libmetis.so*" PATTERN "libcudart.so*")
+  install(FILES ${glim_ros}/share/glim/config/config_logging.json ${glim_ros}/share/glim/config/config_preprocess.json
+          ${glim_ros}/share/glim/config/config_odometry_gpu.json DESTINATION share/${PROJECT_NAME}/config/glim)
+endif()
 ament_package()

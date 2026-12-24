@@ -1,6 +1,6 @@
 # navlab_localization
 
-本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图上提供全局定位与重定位。当前提供 KISS-ICP、FAST-LIO2 和 Point-LIO 适配器，全局定位与重定位仍处于设计阶段。
+本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图上提供全局定位与重定位。当前提供 KISS-ICP、FAST-LIO2、Point-LIO、DLIO 和可选的 GLIM GPU 适配器，全局定位与重定位仍处于设计阶段。
 
 ## 局部里程计
 
@@ -14,6 +14,31 @@
 位姿和点云使用同一时间基准，发布频率可以不同。下游按点云参考时刻匹配位姿。实时运行时，里程计负责发布 `odom → base_link`。
 
 [建图模块](../navlab_mapping/README.md)可直接使用前端输出。需要独立回放时再录制位姿、机体点云及相应时钟，同时保留配置、外参和时间约定。
+
+## 前端接入
+
+[注册表](navlab_localization/frontends.py)统一维护前端名称、动态库符号前缀、IMU 需求和默认体素边长。根脚本与菜单在加载 ROS 前直接读取源码，launch 和节点读取已安装的同一模块。修改后用 `NAVLAB_REBUILD=1` 重新构建。
+
+复用 [LioAdapter](navlab_localization/lio.py) 的前端在 `src/` 实现以库前缀命名的 `_init`、`_scan` 和 `_error` 接口，在 CMake 安装 `libnavlab_<前缀>.so`，并提供 `config/<前端名>.yaml`。每个前端独立进程运行，初始化帧只发确认。新增适配器需覆盖离线和实时回放测试。
+
+### DLIO
+
+[编译脚本](cmake/dlio_core.py)从固定版本源码提取 IMU 积分、几何观测器、关键帧和子地图逻辑，修正上游空间度量循环的越界访问。[适配器](src/dlio.cpp)在点云时刻输出观测器位姿，使用同步子地图更新，耗时计入前端。Nano-GICP 最多使用 4 个 OpenMP 线程。
+
+仿真假定水平起步、初始零偏为零、重力为 9.81 m/s²、雷达与 IMU 共址。跳过上游静止标定与逐点去畸变。收到跨越首个可用扫描时刻之前的 IMU 样本后建立首个关键帧，下一帧开始输出。剔除非有限点和机体中心各轴 ±1 m 盒内点，保留其余机体系点用于公共拼图。[配准体素](config/dlio.yaml)默认 0.25 m，与累计地图体素独立。
+
+### GLIM GPU 里程计
+
+在 Ubuntu 24.04 amd64 开发容器内，先用 `nvidia-smi` 确认 NVIDIA 驱动支持 CUDA 13.1。首次使用或清空构建目录后，从工作区根目录执行以下命令。
+
+```bash
+bash src/navlab_localization/scripts/prepare_glim.sh
+NAVLAB_REBUILD=1 ./navlab.sh glim source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false
+```
+
+[依赖准备脚本](scripts/prepare_glim.sh)下载并校验上游 GLIM 1.2.2 GPU 二进制包、GTSAM、gtsam_points、METIS 和 CUDA 运行库，解包到 `build/glimdeps`。所需动态库随适配器安装在工作区内，不修改系统库。其余前端可以跳过此步骤。
+
+[适配器](src/glim.cpp)使用二进制包配套的 LOOSE 初始化与 GPU VGICP 里程计。起步时保持静止至少一秒，等待初始状态估计完成。仿真使用同帧同步曝光、单位外参和固定体素预处理。输出扫描时刻的最新位姿，公共地图不追溯更新历史帧。未启动 GLIM 的子地图和全局优化模块。
 
 ## 全局定位与重定位
 

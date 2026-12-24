@@ -1,0 +1,4 @@
+# Snapshot scans, co-located IMU and LiDAR, voxel side in metres.
+/frontend:
+  ros__parameters:
+    dlio_voxel: 0.25

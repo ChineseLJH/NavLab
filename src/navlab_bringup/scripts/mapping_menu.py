@@ -1,5 +1,6 @@
 """Choose a mapping launch from the workspace root, before starting ROS."""
 import os
+import runpy
 from pathlib import Path
 
 
@@ -20,7 +21,9 @@ def choose(label, options):
 
 def main():
     print('NavLab · 建图')
-    frontend = choose('前端', ['kiss_icp', 'fastlio2', 'pointlio'])
+    registry = Path(__file__).resolve().parents[2] / 'navlab_localization/navlab_localization/frontends.py'
+    frontends = runpy.run_path(str(registry))['FRONTENDS']
+    frontend = choose('前端', list(frontends))
     print('基础拼图 · 无后端 · RViz 显示累计地图与最近 5 秒点云')
     bag_mode = 'rosbag 建图'
     mode = choose('数据源', [bag_mode, 'Gazebo 实时巡航'])

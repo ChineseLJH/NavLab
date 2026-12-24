@@ -1,0 +1,6 @@
+{"global": {
+  "config_sensors": "config_sensors.json",
+  "config_preprocess": "config_preprocess.json",
+  "config_logging": "config_logging.json",
+  "config_odometry": "config_odometry_gpu.json"
+}}

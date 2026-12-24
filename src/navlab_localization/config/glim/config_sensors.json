@@ -1,0 +1,6 @@
+{"sensors": {
+  "global_shutter_lidar": true,
+  "T_lidar_imu": [0,0,0,0,0,0,1],
+  "imu_acc_noise": 0.05, "imu_gyro_noise": 0.02, "imu_int_noise": 0.001,
+  "imu_bias_noise": 0.00001
+}}

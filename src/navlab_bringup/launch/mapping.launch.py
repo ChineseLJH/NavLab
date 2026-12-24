@@ -8,6 +8,7 @@ import yaml
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
+from navlab_localization.frontends import FRONTENDS
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDescription,
                             LogInfo, OpaqueFunction, SetEnvironmentVariable, Shutdown, TimerAction)
@@ -76,14 +77,14 @@ def generate_launch_description():
     sim = Path(get_package_share_directory('navlab_simulation'))
     cfg = LaunchConfiguration
     args = [
-        DeclareLaunchArgument('frontend', default_value='kiss_icp', choices=['kiss_icp', 'fastlio2', 'pointlio']),
+        DeclareLaunchArgument('frontend', default_value='kiss_icp', choices=list(FRONTENDS)),
         DeclareLaunchArgument('view_folder', default_value='', description='Open saved results without starting SLAM'),
         DeclareLaunchArgument('source', default_value='bag', choices=['bag', 'sim']),
         DeclareLaunchArgument('mode', default_value='offline', choices=['offline', 'realtime']),
         DeclareLaunchArgument('bag', default_value='bags/building_full_01'),
         DeclareLaunchArgument('output', default_value=''),
         DeclareLaunchArgument('frames', default_value='0', description='0 = no frame limit'),
-        DeclareLaunchArgument('icp_voxel', default_value='1.0'),
+        DeclareLaunchArgument('icp_voxel', default_value=str(FRONTENDS['kiss_icp'].voxel)),
         DeclareLaunchArgument('map_voxel', default_value='0.05'),
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('startup_delay', default_value='2.0',
@@ -121,7 +122,7 @@ def start_mapping(context, sim):
     mode = get('mode') if bag else 'realtime'
     rviz = IfCondition(LaunchConfiguration('rviz')).evaluate(context)
     name = get('frontend')
-    use_imu = name in ('fastlio2', 'pointlio')
+    use_imu = FRONTENDS[name].use_imu
     folder = str(Path(get('output') or f'data/{name}').resolve() / datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
     expected = 0
     if bag:

@@ -5,12 +5,13 @@ from pathlib import Path
 from ament_index_python.packages import get_package_prefix
 import numpy as np
 
+from .frontends import FRONTENDS
 from .snapshot import outputs, xyz_array
 
 
 class LioAdapter:
     def __init__(self, name, voxel):
-        prefix = {'fastlio2': 'fastlio', 'pointlio': 'pointlio'}[name]
+        prefix = FRONTENDS[name].prefix
         lib = ct.CDLL(str(Path(get_package_prefix('navlab_localization')) / f'lib/libnavlab_{prefix}.so'))
         init = getattr(lib, prefix + '_init')
         self.scan = getattr(lib, prefix + '_scan')
@@ -25,6 +26,7 @@ class LioAdapter:
         if init(voxel) < 0:
             raise RuntimeError(self.error().decode())
         self.lib = lib
+        self.release = getattr(lib, prefix + "_close", None)
 
     def process(self, msg, imu):
         xyz = xyz_array(msg)
@@ -41,5 +43,6 @@ class LioAdapter:
         return outputs(msg, pose, xyz, count)
 
     def close(self):
-        # Filter and ikd-Tree are process-scoped, as in the upstream ROS node.
-        pass
+        if self.release is not None:
+            self.release.restype = None
+            self.release()
