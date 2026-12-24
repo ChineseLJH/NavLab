@@ -1,0 +1,17 @@
+# Buffer high-rate messages while the recorder handles large point clouds.
+# Match the existing bridge publishers without changing the live interfaces.
+/clock:
+  history: keep_last
+  depth: 1000
+  reliability: reliable
+  durability: volatile
+/lidar/imu:
+  history: keep_last
+  depth: 200
+  reliability: best_effort
+  durability: volatile
+/ground_truth/odom:
+  history: keep_last
+  depth: 50
+  reliability: reliable
+  durability: volatile

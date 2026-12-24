@@ -10,11 +10,11 @@ from ament_index_python.packages import get_package_prefix
 from geometry_msgs.msg import Twist
 import numpy as np
 import rclpy
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu
 
 
-def check(profile, world):
+def run_world(profile, world, check):
     prefix = Path(get_package_prefix('navlab_simulation'))
     share = prefix / 'share/navlab_simulation'
     env = dict(os.environ, GZ_PARTITION=f'imu_{os.getpid()}_{profile}',
@@ -28,7 +28,8 @@ def check(profile, world):
         s, a, w = msg.header.stamp, msg.linear_acceleration, msg.angular_velocity
         samples.append([s.sec*10**9+s.nanosec, a.x, a.y, a.z, w.x, w.y, w.z])
 
-    node.create_subscription(Imu, '/lidar/imu', receive, qos_profile_sensor_data)
+    qos = QoSProfile(depth=512, reliability=ReliabilityPolicy.BEST_EFFORT)
+    node.create_subscription(Imu, "/lidar/imu", receive, qos)
     pub = node.create_publisher(Twist, '/cmd_vel', 10)
     processes = []
     try:
@@ -37,42 +38,23 @@ def check(profile, world):
                      '-p', 'config_file:='+str(share/'config/bridge.yaml')]]:
             processes.append(subprocess.Popen(cmd, env=env, start_new_session=True))
 
-        def collect(count, x=0., y=0., z=0., yaw=0.):
+        def collect(count, x=0., y=0., z=0., yaw=0., pitch=0., roll=0., send=True):
             msg = Twist()
             msg.linear.x, msg.linear.y, msg.linear.z, msg.angular.z = x, y, z, yaw
+            msg.angular.x, msg.angular.y = roll, pitch
             start = len(samples)
             deadline = time.monotonic()+15
             while len(samples) < start+count:
                 if time.monotonic() > deadline:
                     raise TimeoutError('Missing IMU samples')
-                if (len(samples)-start) % 10 == 0:
+                if send and (len(samples)-start) % 10 == 0:
                     pub.publish(msg)
                 rclpy.spin_once(node, timeout_sec=.05)
             return np.array(samples[start:])[:, 1:]
 
         collect(100)
         samples.clear()
-        rest = collect(800)
-        sigma = rest.std(axis=0)
-        print(profile, 'sigma', sigma, flush=True)
-        if profile == 'mid360':
-            np.testing.assert_allclose(sigma, [.00980665]*3+[.000785398]*3, rtol=.15)
-            assert np.max(abs(np.corrcoef(rest.T)-np.eye(6))) < .18
-        else:
-            np.testing.assert_allclose(rest.mean(0), [0, 0, 9.81, 0, 0, 0], atol=1e-6)
-            assert sigma.max() < 1e-6
-        previous = np.zeros(3)
-        for v in [(0.2, -0.1, 0.15), (0., 0., -0.15), (0., 0., 0.)]:
-            block = collect(100, *v)
-            dv = (block[:, :3]-[0, 0, 9.81]).sum(0)*.005
-            print('velocity change', dv, flush=True)
-            np.testing.assert_allclose(dv, v-previous, atol=.005)
-            previous = np.array(v)
-        turn = collect(150, x=.4, yaw=.5)[50:]
-        np.testing.assert_allclose(turn[:, 5].mean(), .5, atol=.002)
-        np.testing.assert_allclose(turn[:, 1].mean(), .2, atol=.01)
-        assert np.all(np.diff(np.array(samples)[:, 0]) == 5000000)
-        print(profile, 'passed', flush=True)
+        check(profile, collect, samples, node, env)
     finally:
         for p in processes:
             if p.poll() is None:
@@ -85,7 +67,31 @@ def check(profile, world):
         node.destroy_node()
 
 
-if __name__ == '__main__':
+def check_imu(profile, collect, samples, node, env):
+    rest = collect(800)
+    sigma = rest.std(axis=0)
+    print(profile, 'sigma', sigma, flush=True)
+    if profile == 'mid360':
+        np.testing.assert_allclose(sigma, [.00980665]*3+[.000785398]*3, rtol=.15)
+        assert np.max(abs(np.corrcoef(rest.T)-np.eye(6))) < .18
+    else:
+        np.testing.assert_allclose(rest.mean(0), [0, 0, 9.81, 0, 0, 0], atol=1e-6)
+        assert sigma.max() < 1e-6
+    previous = np.zeros(3)
+    for v in [(0.2, -0.1, 0.15), (0., 0., -0.15), (0., 0., 0.)]:
+        block = collect(180, *v)
+        dv = (block[:, :3]-[0, 0, 9.81]).sum(0)*.005
+        print('velocity change', dv, flush=True)
+        np.testing.assert_allclose(dv, v-previous, atol=.005)
+        previous = np.array(v)
+    turn = collect(260, x=.4, yaw=.5)[160:]
+    np.testing.assert_allclose(turn[:, 5].mean(), .5, atol=.002)
+    np.testing.assert_allclose(turn[:, 1].mean(), .2, atol=.01)
+    assert np.all(np.diff(np.array(samples)[:, 0]) == 5000000)
+    print(profile, 'passed', flush=True)
+
+
+def run(check, profiles):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/'imu.sdf'
         path.write_text('''<sdf version="1.9"><world name="imu_test">
@@ -93,6 +99,10 @@ if __name__ == '__main__':
             <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
             <include><uri>model://lidar_platform</uri></include></world></sdf>''')
         rclpy.init()
-        for profile in ('ideal', 'mid360'):
-            check(profile, path)
+        for profile in profiles:
+            run_world(profile, path, check)
         rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    run(check_imu, ('ideal', 'mid360'))

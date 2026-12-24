@@ -1,7 +1,4 @@
 loop: false
-max_vel: 1.2
-max_yaw_rate: 1.0
-max_acc: 0.6
 pos_tol: 0.20
 
 # 航点: [x, y, z, yaw_deg]，第四列仅作备注，实际朝向由前进方向决定。

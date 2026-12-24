@@ -4,6 +4,7 @@
 import argparse
 import math
 import signal
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import rclpy
@@ -15,24 +16,16 @@ from rclpy.signals import SignalHandlerOptions
 from rclpy.utilities import remove_ros_args
 
 
-def default_config():
-    source = Path(__file__).resolve().parent.parent / 'config/waypoints.yaml'
-    if source.is_file():
+def package_share():
+    source = Path(__file__).resolve().parent.parent
+    if (source / 'config/waypoints.yaml').is_file():
         return source
     from ament_index_python.packages import get_package_share_directory
-    return Path(get_package_share_directory('navlab_simulation')) / 'config/waypoints.yaml'
-
-
-DT = 0.05              # 20 Hz
-MAX_PITCH = math.radians(20.0)  # 爬坡最大抬头角
+    return Path(get_package_share_directory('navlab_simulation'))
 
 
 def wrap(a: float) -> float:
     return math.atan2(math.sin(a), math.cos(a))
-
-
-def slew(cur: float, tgt: float, step: float) -> float:
-    return cur + max(-step, min(step, tgt - cur))
 
 
 def quat_to_rpy(q):
@@ -68,23 +61,45 @@ class WaypointFollower(Node):
         cfg = yaml.safe_load(cfg_path.read_text(encoding='utf-8'))
         self.wps = [tuple(float(v) for v in wp[:3]) for wp in cfg['waypoints']]
         self.loop = cfg.get('loop', False)
-        self.v_max = cfg.get('max_vel', 1.2)
-        self.w_max = cfg.get('max_yaw_rate', 1.0)
-        self.a_max = cfg.get('max_acc', 0.6)
+        model = ET.parse(package_share() / 'models/lidar_platform/model.sdf')
+        motion = model.find("./model/plugin[@name='navlab::MotionSystem']")
+        self.period = float(motion.findtext('command_period'))
+        speed = float(motion.findtext('max_linear_speed'))
+        rate = float(motion.findtext('max_angular_speed'))
+        self.brake = float(motion.findtext('max_linear_deceleration'))
+        self.max_pitch = math.radians(float(motion.findtext('max_pitch_deg')))
+        # Legacy routes may request a lower cruise speed or earlier braking.
+        self.v_max = min(speed, float(cfg.get('max_vel', speed)))
+        self.w_max = min(rate, float(cfg.get('max_yaw_rate', rate)))
+        self.brake = min(self.brake, float(cfg.get('max_acc', self.brake)))
         self.tol = cfg.get('pos_tol', 0.20)
 
         self.pose = None  # (x, y, z, q)
         self.idx = 0
-        self.cmd = [0.0] * 6  # vx, vy, vz, wx, wy, wz
+        self.stopping = False
+        self.still_frames = 0
+        self.last_stamp = None
 
         self.pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.create_subscription(Odometry, '/ground_truth/odom', self._odom_cb, 10)
-        self.create_timer(DT, self._step)
+        self.create_timer(self.period, self._step)
         self.get_logger().info(f'已加载 {len(self.wps)} 个航点（速度朝向模式）: {cfg_path}')
 
     def _odom_cb(self, msg: Odometry):
+        stamp = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
+        if self.last_stamp is not None and stamp < self.last_stamp:
+            self.idx = 0
+            self.stopping = False
+            self.still_frames = 0
+        if stamp == self.last_stamp:
+            return
+        self.last_stamp = stamp
         p = msg.pose.pose.position
         self.pose = (p.x, p.y, p.z, msg.pose.pose.orientation)
+        if self.stopping:
+            v, w = msg.twist.twist.linear, msg.twist.twist.angular
+            still = max(math.hypot(v.x, v.y, v.z), math.hypot(w.x, w.y, w.z)) < 1e-3
+            self.still_frames = self.still_frames + 1 if still else 0
 
     def _pub(self, vals=(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)):
         t = Twist()
@@ -102,18 +117,25 @@ class WaypointFollower(Node):
         dx, dy, dz = tx - x, ty - y, tz - z
         dist = math.sqrt(dx * dx + dy * dy + dz * dz)
 
-        if dist < self.tol:
+        final = not self.loop and self.idx == len(self.wps) - 1
+        if final and (self.stopping or dist < min(self.tol, 0.03)):
+            self.stopping = True
+            if self.still_frames >= 5:
+                self.stopping = False
+                self.still_frames = 0
+                if dist < self.tol:
+                    self.idx += 1
+                    self.get_logger().info(f'全部航点完成，停车。终点误差 {dist:.3f} m')
+            return self._pub()
+        if not final and dist < self.tol:
             self.get_logger().info(f'到达航点 {self.idx + 1}/{len(self.wps)}: ({tx}, {ty}, {tz})')
-            self.idx = (self.idx + 1) % len(self.wps) if self.loop else self.idx + 1
-            if self.idx >= len(self.wps):
-                self.get_logger().info('全部航点完成，停车。')
-                return self._pub()
+            self.idx = (self.idx + 1) % len(self.wps)
             return
 
         # 朝向自动对准前进方向；爬坡/下坡时自动抬头/低头（FLU 右手系抬头为负 pitch）
         horiz = math.hypot(dx, dy)
         tgt_yaw = math.atan2(dy, dx) if horiz > 0.15 else yaw
-        tgt_pitch = max(-MAX_PITCH, min(MAX_PITCH, -math.atan2(dz, horiz))) if horiz > 0.15 else 0.0
+        tgt_pitch = max(-self.max_pitch, min(self.max_pitch, -math.atan2(dz, horiz))) if horiz > 0.15 else 0.0
 
         dyaw = wrap(tgt_yaw - yaw)
         dpitch = wrap(tgt_pitch - pitch)
@@ -121,19 +143,20 @@ class WaypointFollower(Node):
 
         # 转弯角度大时先放慢线速度，模拟真实车辆/机器人先转正再走
         turn_scale = max(0.15, math.cos(dyaw)) if abs(dyaw) < math.pi / 2 else 0.0
-        spd = min(self.v_max, 0.9 * dist) * turn_scale
+        # Reserve one command period for feedback before braking: v*period + v²/(2a) <= d.
+        margin = self.brake * self.period
+        approach = math.sqrt(margin * margin + 2 * self.brake * dist) - margin
+        spd = min(self.v_max, approach, 0.9 * dist) * turn_scale
         wvx, wvy, wvz = (dx / dist * spd, dy / dist * spd, dz / dist * spd) if dist > 1e-6 else (0.0, 0.0, 0.0)
         bvx, bvy, bvz = world_to_body(q, wvx, wvy, wvz)
 
-        wx = max(-self.w_max, min(self.w_max, 2.0 * droll))
-        wy = max(-self.w_max, min(self.w_max, 1.8 * dpitch))
-        wz = max(-self.w_max, min(self.w_max, 1.5 * dyaw))
-
-        dv, dw = self.a_max * DT, 1.5 * DT
-        tgts = (bvx, bvy, bvz, wx, wy, wz)
-        steps = (dv, dv, dv, dw, dw, dw)
-        self.cmd = [slew(c, t, s) for c, t, s in zip(self.cmd, tgts, steps)]
-        self._pub(self.cmd)
+        # Convert Euler rates to body angular velocity, including yaw on slopes.
+        yaw_rate = max(-self.w_max, min(self.w_max, 1.5 * dyaw))
+        pitch_rate = 1.8 * dpitch
+        wx = 2.0 * droll - yaw_rate * math.sin(pitch)
+        wy = pitch_rate * math.cos(roll) + yaw_rate * math.sin(roll) * math.cos(pitch)
+        wz = -pitch_rate * math.sin(roll) + yaw_rate * math.cos(roll) * math.cos(pitch)
+        self._pub((bvx, bvy, bvz, wx, wy, wz))
 
 
 def main():
@@ -150,7 +173,7 @@ def main():
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
-    node = WaypointFollower(args.config or default_config())
+    node = WaypointFollower(args.config or package_share() / 'config/waypoints.yaml')
     try:
         while rclpy.ok() and not stopping:
             rclpy.spin_once(node, timeout_sec=0.1)

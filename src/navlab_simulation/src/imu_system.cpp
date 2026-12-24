@@ -1,5 +1,4 @@
-// VelocityControl sets the link velocity directly. Measure its change over each
-// IMU interval in world coordinates, including acceleration during turns.
+// Measure link motion after physics, including acceleration during turns.
 #include <chrono>
 #include <cstdlib>
 #include <optional>
@@ -81,7 +80,7 @@ class ImuSystem final : public System, public ISystemConfigure, public ISystemPo
       const auto v = (pose->Pos() - previous.Pos()) / dt;
       if (haveVelocity) {
         sensor.SetWorldPose(*pose);
-        sensor.SetAngularVelocity(pose->Rot() == previous.Rot() ?
+        sensor.SetAngularVelocity(pose->Rot().Equal(previous.Rot(), 1e-12) ?
             math::Vector3d::Zero : pose->Rot().RotateVectorReverse(*w));
         // ImuSensor subtracts gravity in the sensor frame and adds per-axis noise.
         sensor.SetLinearAcceleration(pose->Rot().RotateVectorReverse((v - velocity) / dt));

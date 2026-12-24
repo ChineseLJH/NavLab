@@ -49,8 +49,17 @@
       <accel_stddev>0.00980665</accel_stddev>
       <gyro_stddev>0.0007853981634</gyro_stddev>
     </plugin>
-    <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl">
+    <plugin filename="navlab_motion" name="navlab::MotionSystem">
       <topic>/cmd_vel</topic>
+      <!-- SI units except pitch. Also read by follow_waypoints. -->
+      <max_linear_speed>1.2</max_linear_speed>
+      <max_linear_acceleration>0.6</max_linear_acceleration>
+      <max_linear_deceleration>0.6</max_linear_deceleration>
+      <max_angular_speed>1.0</max_angular_speed>
+      <max_angular_acceleration>1.5</max_angular_acceleration>
+      <command_period>0.05</command_period>
+      <command_timeout>0.5</command_timeout>
+      <max_pitch_deg>20</max_pitch_deg>
     </plugin>
     <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
       <odom_frame>odom</odom_frame>

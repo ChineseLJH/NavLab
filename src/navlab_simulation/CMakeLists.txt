@@ -12,7 +12,11 @@ find_package(gz-plugin2 REQUIRED COMPONENTS register)
 add_library(navlab_imu SHARED src/imu_system.cpp)
 target_compile_features(navlab_imu PRIVATE cxx_std_17)
 target_link_libraries(navlab_imu PRIVATE gz-sim8::gz-sim8 gz-sensors8::gz-sensors8-imu gz-plugin2::register)
-install(TARGETS navlab_imu LIBRARY DESTINATION lib)
+
+add_library(navlab_motion SHARED src/motion_system.cpp)
+target_compile_features(navlab_motion PRIVATE cxx_std_17)
+target_link_libraries(navlab_motion PRIVATE gz-sim8::gz-sim8 gz-plugin2::register)
+install(TARGETS navlab_imu navlab_motion LIBRARY DESTINATION lib)
 
 install(DIRECTORY config launch models rviz worlds
   DESTINATION share/${PROJECT_NAME}
