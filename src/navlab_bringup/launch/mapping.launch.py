@@ -76,7 +76,7 @@ def generate_launch_description():
     sim = Path(get_package_share_directory('navlab_simulation'))
     cfg = LaunchConfiguration
     args = [
-        DeclareLaunchArgument('frontend', default_value='kiss_icp', choices=['kiss_icp', 'fastlio2']),
+        DeclareLaunchArgument('frontend', default_value='kiss_icp', choices=['kiss_icp', 'fastlio2', 'pointlio']),
         DeclareLaunchArgument('view_folder', default_value='', description='Open saved results without starting SLAM'),
         DeclareLaunchArgument('source', default_value='bag', choices=['bag', 'sim']),
         DeclareLaunchArgument('mode', default_value='offline', choices=['offline', 'realtime']),
@@ -120,7 +120,7 @@ def start_mapping(context, sim):
     mode = get('mode') if bag else 'realtime'
     rviz = IfCondition(LaunchConfiguration('rviz')).evaluate(context)
     name = get('frontend')
-    use_imu = name == 'fastlio2'
+    use_imu = name in ('fastlio2', 'pointlio')
     folder = str(Path(get('output') or f'data/{name}').resolve() / datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
     expected = 0
     if bag:
@@ -129,7 +129,7 @@ def start_mapping(context, sim):
                        if t['topic_metadata']['name'] == '/lidar/points')
         if use_imu and not any(t['topic_metadata']['name'] == '/lidar/imu' and t['message_count']
                                for t in meta['topics_with_message_count']):
-            raise ValueError('FAST-LIO2 requires /lidar/imu in the input MCAP')
+            raise ValueError(f'{name} requires /lidar/imu in the input MCAP')
         if not expected or meta['storage_identifier'] != 'mcap':
             raise ValueError('Expected an MCAP bag containing /lidar/points')
         if limit:

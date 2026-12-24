@@ -18,7 +18,7 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | 目录 | 用途及接入条件 |
 | --- | --- |
 | FAST_LIO_ROS2 | [Ericsii 的 ROS 2 移植](https://github.com/Ericsii/FAST_LIO_ROS2/tree/ros2)，使用 ros2 分支的 fast_lio 作为唯一 FAST-LIO2 前端，依赖 ikd-Tree 子模块。 |
-| point_lio_ros2 | Point-LIO 的 ROS 2 移植，上游报告在 Humble 测试。当前使用 PointCloud2，Livox CustomMsg 订阅已被上游注释。 |
+| point_lio_ros2 | dfloreaa 的 Point-LIO ROS 2 移植。仿真适配器直接编译估计器和 ikd-Tree，复用上游局部地图操作。 |
 | direct_lidar_inertial_odometry | DLIO 官方 feature/ros2 分支，上游环境为 Humble。 |
 | kiss-icp | 纯激光里程计，ros/ 提供 ROS 2 包，Python 模块提供 MCAP 读取器。 |
 | kiss-slam | 离线 Python 框架，通过 KISS-ICP 读取数据。单独安装 Python 依赖，不作为 ROS 2 节点编译。 |

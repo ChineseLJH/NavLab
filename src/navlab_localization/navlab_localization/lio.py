@@ -1,4 +1,4 @@
-"""Ericsii FAST_LIO_ROS2 binding for Gazebo snapshots with co-located IMU."""
+"""Shared C binding for snapshot-based lidar-inertial frontends."""
 import ctypes as ct
 from pathlib import Path
 
@@ -8,18 +8,22 @@ import numpy as np
 from .snapshot import outputs, xyz_array
 
 
-class FastLioAdapter:
-    def __init__(self, voxel):
-        lib = ct.CDLL(str(Path(get_package_prefix('navlab_localization')) / 'lib/libnavlab_fastlio.so'))
-        lib.fastlio_init.argtypes = [ct.c_double]
-        lib.fastlio_error.restype = ct.c_char_p
-        lib.fastlio_scan.argtypes = [
+class LioAdapter:
+    def __init__(self, name, voxel):
+        prefix = {'fastlio2': 'fastlio', 'pointlio': 'pointlio'}[name]
+        lib = ct.CDLL(str(Path(get_package_prefix('navlab_localization')) / f'lib/libnavlab_{prefix}.so'))
+        init = getattr(lib, prefix + '_init')
+        self.scan = getattr(lib, prefix + '_scan')
+        self.error = getattr(lib, prefix + '_error')
+        init.argtypes = [ct.c_double]
+        self.error.restype = ct.c_char_p
+        self.scan.argtypes = [
             np.ctypeslib.ndpointer(dtype=np.float32, ndim=2, flags='C_CONTIGUOUS'),
             ct.c_int, ct.c_int64,
             np.ctypeslib.ndpointer(dtype=np.float64, ndim=2, flags='C_CONTIGUOUS'),
             ct.c_int, np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags='C_CONTIGUOUS')]
-        if lib.fastlio_init(voxel) < 0:
-            raise RuntimeError(lib.fastlio_error().decode())
+        if init(voxel) < 0:
+            raise RuntimeError(self.error().decode())
         self.lib = lib
 
     def process(self, msg, imu):
@@ -29,9 +33,9 @@ class FastLioAdapter:
         if not np.isfinite(samples).all() or not 0 < len(xyz) <= 2**31-1:
             raise ValueError('Invalid scan or IMU sample')
         pose = np.empty(7, dtype=np.float64)
-        count = self.lib.fastlio_scan(xyz, len(xyz), stamp, samples, len(samples), pose)
+        count = self.scan(xyz, len(xyz), stamp, samples, len(samples), pose)
         if count < 0:
-            raise RuntimeError(self.lib.fastlio_error().decode())
+            raise RuntimeError(self.error().decode())
         if not count:
             return None
         return outputs(msg, pose, xyz, count)

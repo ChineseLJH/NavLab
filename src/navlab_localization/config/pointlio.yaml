@@ -1,0 +1,4 @@
+# Gazebo snapshots with co-located lidar and IMU. Distances in metres.
+/frontend:
+  ros__parameters:
+    pointlio_voxel: 0.30

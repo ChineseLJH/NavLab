@@ -43,7 +43,10 @@ def test_mapping():
     with tempfile.TemporaryDirectory(prefix='navlab-synthetic-') as tmp:
         root = Path(tmp)
         make_bag(root/'bag')
-        for frontend, mode in [('kiss_icp', 'offline'), ('fastlio2', 'offline'), ('fastlio2', 'realtime')]:
+        cases = [('kiss_icp', 'offline', 0)]
+        for name, warmup in [('fastlio2', 3), ('pointlio', 1)]:
+            cases.extend((name, mode, warmup) for mode in ('offline', 'realtime'))
+        for frontend, mode, warmup in cases:
             output = root/(frontend+'_'+mode)
             subprocess.run(['ros2','launch','navlab_bringup','mapping.launch.py',
                             'frontend:='+frontend, 'mode:='+mode, 'startup_delay:=0.0',
@@ -52,7 +55,6 @@ def test_mapping():
             meta = json.loads((folder/'run.json').read_text())
             stats = json.loads((folder/'performance.json').read_text())
             rows = list(csv.DictReader((folder/'timing.csv').read_text().splitlines()))
-            warmup = 3 if frontend=='fastlio2' else 0
             assert meta['status']=='complete' and meta['initializing']==warmup
             assert len(rows)==10 and stats['missing']==0 and meta['paired']==10-warmup
             assert stats['end_to_end_ms']['count']==10-warmup
@@ -60,7 +62,7 @@ def test_mapping():
             poses = np.loadtxt(folder/'frontend.tum')
             assert np.isfinite(poses).all()
             assert poses[-1, 1] - poses[0, 1] > 0.04, poses
-            assert all(int(r['imu_samples']) > 0 for r in rows[1:]) == (frontend=='fastlio2')
+            assert all(int(r['imu_samples']) > 0 for r in rows[1:]) == (frontend != 'kiss_icp')
             assert stats['frontend_ms']['over_budget'] == sum(
                 float(r['frontend_ms']) > 100 for r in rows if r['status']=='paired')
             assert all(float(r['frontend_ms'])>=0 for r in rows)

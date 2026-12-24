@@ -46,4 +46,24 @@ target_include_directories(navlab_fastlio PRIVATE ${generated} ${fastlio}/includ
 ament_target_dependencies(navlab_fastlio rclcpp nav_msgs sensor_msgs pcl_conversions)
 target_link_libraries(navlab_fastlio ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
 install(TARGETS navlab_fastlio LIBRARY DESTINATION lib)
+
+find_package(tf2_ros REQUIRED)
+set(pointlio ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/point_lio_ros2)
+set(point_map ${CMAKE_CURRENT_BINARY_DIR}/pointlio_map.inc)
+add_custom_command(
+  OUTPUT ${point_map}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/pointlio_map.py
+          ${pointlio}/src/laserMapping.cpp ${point_map}
+  DEPENDS cmake/pointlio_map.py ${pointlio}/src/laserMapping.cpp
+  VERBATIM)
+add_library(navlab_pointlio SHARED src/pointlio.cpp ${point_map}
+            ${pointlio}/src/Estimator.cpp ${pointlio}/include/ikd-Tree/ikd_Tree.cpp)
+target_compile_features(navlab_pointlio PRIVATE cxx_std_17)
+target_compile_options(navlab_pointlio PRIVATE -O2 -g0)
+target_compile_definitions(navlab_pointlio PRIVATE ROOT_DIR="")
+target_include_directories(navlab_pointlio PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
+                           ${pointlio}/include ${pointlio}/src ${PCL_INCLUDE_DIRS})
+ament_target_dependencies(navlab_pointlio rclcpp nav_msgs sensor_msgs pcl_conversions tf2_ros)
+target_link_libraries(navlab_pointlio ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
+install(TARGETS navlab_pointlio LIBRARY DESTINATION lib)
 ament_package()

@@ -2,7 +2,7 @@
 
 NavLab 面向四足机器人，将环境感知、离线建图和自主导航分开组织。仿真与实机共用传感器和里程计接口，具体雷达型号、扫描方式及消息格式由接入层处理。
 
-**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP 与 FAST-LIO2 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。两种前端均已用仿真录包验证。全局优化与导航尚待接入。第三方源码已纳入版本清单，编译与运行兼容性需要分别验证。
+**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP、FAST-LIO2 与 Point-LIO 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。三种前端均已用仿真录包验证。全局优化与导航尚待接入。第三方源码已纳入版本清单，编译与运行兼容性需要分别验证。
 
 ## 三种工作模式
 

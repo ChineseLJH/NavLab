@@ -16,7 +16,7 @@ from std_msgs.msg import Header
 from tf2_msgs.msg import TFMessage
 
 from navlab_evaluation.performance import Trace, ns, stats
-from navlab_localization.fastlio2 import FastLioAdapter
+from navlab_localization.lio import LioAdapter
 from navlab_localization.kiss_icp import KissAdapter
 
 
@@ -25,10 +25,11 @@ def main():
     node = rclpy.create_node('frontend')
     output = Path(node.declare_parameter('folder', '.').value)
     name = node.declare_parameter('frontend', 'kiss_icp').value
-    use_imu = name == 'fastlio2'
+    use_imu = name in ('fastlio2', 'pointlio')
     if use_imu:
-        voxel = node.declare_parameter('fastlio_voxel', 0.30).value
-        adapter = FastLioAdapter(voxel)
+        parameter = 'pointlio_voxel' if name == 'pointlio' else 'fastlio_voxel'
+        voxel = node.declare_parameter(parameter, 0.30).value
+        adapter = LioAdapter(name, voxel)
     elif name == 'kiss_icp':
         voxel = node.declare_parameter('icp_voxel', 1.0).value
         adapter = KissAdapter(voxel)

@@ -1,6 +1,6 @@
 # navlab_bringup
 
-本目录负责组合启动 NavLab 的各个模块，集中管理数据源、参数、话题映射和节点生命周期。当前已接入 KISS-ICP 和 FAST-LIO2，其他组合仍为设计方向。
+本目录负责组合启动 NavLab 的各个模块，集中管理数据源、参数、话题映射和节点生命周期。当前已接入 KISS-ICP、FAST-LIO2 和 Point-LIO，其他组合仍为设计方向。
 
 ## 组合方式
 
@@ -26,6 +26,7 @@
 
 ```bash
 ./navlab.sh fastlio2 source:=bag mode:=offline rviz:=true
+./navlab.sh pointlio source:=bag mode:=offline rviz:=true
 ./navlab.sh kiss_icp source:=bag mode:=offline rviz:=true
 ./navlab.sh kiss_icp source:=bag mode:=realtime rviz:=true
 ./navlab.sh kiss_icp source:=sim follow:=true rviz:=true
@@ -39,7 +40,7 @@
 | `bag` + `realtime` | 同一节点按雷达时间戳差调度扫描，目标为原速。发帧时不等拼图确认，结束时核对实际配对数。过载可能造成延迟或缺帧。 |
 | `sim` | 启动 [Gazebo](../navlab_simulation/README.md) 与桥接。默认静止，`follow:=true` 自动巡航，真值 TF 隔离到 `/ground_truth/tf`。 |
 
-KISS-ICP 只需雷达数据，FAST-LIO2 还要求同一时钟的 `/lidar/imu`。读包时按前端需求转发传感器消息，真值里程计仅供可视化与评估。按扫描时间发布 `/clock`，不回放控制指令或真值 TF。未指定 Fast DDS 配置时使用[建图进程专用配置](config/fastdds.xml)，每个参与者使用 32 MiB 共享内存段。
+KISS-ICP 只需雷达数据，FAST-LIO2 和 Point-LIO 还要求同一时钟的 `/lidar/imu`。读包时按前端需求转发传感器消息，真值里程计仅供可视化与评估。按扫描时间发布 `/clock`，不回放控制指令或真值 TF。未指定 Fast DDS 配置时使用[建图进程专用配置](config/fastdds.xml)，每个参与者使用 32 MiB 共享内存段。
 
 ## 显示与保存
 
