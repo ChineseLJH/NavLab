@@ -1,6 +1,6 @@
 # navlab_localization
 
-本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图上提供全局定位与重定位。当前提供 KISS-ICP 适配器，全局定位与重定位仍处于设计阶段。
+本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图上提供全局定位与重定位。当前提供 KISS-ICP 和 FAST-LIO2 适配器，全局定位与重定位仍处于设计阶段。
 
 ## 局部里程计
 
@@ -24,3 +24,11 @@
 [Python 接口](navlab_localization/kiss_icp.py)读取仿真 `PointCloud2` 中的 XYZ，通过[本地绑定](src/kiss.cpp)调用上游 KISS-ICP 核心库。每次处理返回同一时间戳的 `Odometry` 和机体点云。[独立里程计节点](scripts/frontend_node.py)订阅 `/lidar/points`，发布上述两个话题和估计 TF。输入来源与进程启停由 [navlab_bringup](../navlab_bringup/README.md) 管理。
 
 此适配器仅面向当前单连杆仿真模型，约定 `base_link` 与 `lidar_link` 重合，输出 XYZ 点云，不使用 IMU 或逐点运动补偿。接入其他安装方式时需按实际外参转换位姿和点云。里程计提供位姿，速度与协方差未估计。
+
+## FAST-LIO2 适配
+
+[前端节点](scripts/frontend_node.py)将扫描与截至该时刻的 IMU 数据配对，[适配器](navlab_localization/fastlio2.py)通过[本地绑定](src/fastlio.cpp)调用固定版本 Ericsii FAST_LIO_ROS2 的 IMU 积分、迭代滤波、点面匹配和 ikd-Tree。上游将算法和 ROS 节点写在同一源文件内，[构建脚本](cmake/fastlio_core.py)在构建目录提取所需部分，保留第三方源码原样。更新版本清单时需检查这些源码边界与合成测试。
+
+当前只支持 Gazebo 的同步快照，雷达和 IMU 共用 `lidar_link`，安装外参为单位变换。IMU 加速度使用 m/s²，角速度使用 rad/s。每帧按消息头时刻进行 IMU 预测，跳过帧内反向去畸变。此路径不适用于真实 Livox 滚动扫描。前端内部体素见 [fastlio2.yaml](config/fastlio2.yaml)，与保存地图的体素独立。
+
+起步时保持静止以初始化 IMU。建立时间基准、估计偏置和初始化局部地图期间，节点通过 `/lio/initializing` 发布原扫描的 `std_msgs/Header`，不填充虚假位姿。稳定输出沿用 `/lio/odom`、`/lio/cloud_body` 和 `odom → base_link`。

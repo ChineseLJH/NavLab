@@ -76,7 +76,7 @@ def generate_launch_description():
     sim = Path(get_package_share_directory('navlab_simulation'))
     cfg = LaunchConfiguration
     args = [
-        DeclareLaunchArgument('frontend', default_value='kiss_icp', choices=['kiss_icp']),
+        DeclareLaunchArgument('frontend', default_value='kiss_icp', choices=['kiss_icp', 'fastlio2']),
         DeclareLaunchArgument('view_folder', default_value='', description='Open saved results without starting SLAM'),
         DeclareLaunchArgument('source', default_value='bag', choices=['bag', 'sim']),
         DeclareLaunchArgument('mode', default_value='offline', choices=['offline', 'realtime']),
@@ -120,12 +120,16 @@ def start_mapping(context, sim):
     mode = get('mode') if bag else 'realtime'
     rviz = IfCondition(LaunchConfiguration('rviz')).evaluate(context)
     name = get('frontend')
+    use_imu = name == 'fastlio2'
     folder = str(Path(get('output') or f'data/{name}').resolve() / datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
     expected = 0
     if bag:
         meta = yaml.safe_load((Path(get('bag')) / 'metadata.yaml').read_text())['rosbag2_bagfile_information']
         expected = sum(t['message_count'] for t in meta['topics_with_message_count']
                        if t['topic_metadata']['name'] == '/lidar/points')
+        if use_imu and not any(t['topic_metadata']['name'] == '/lidar/imu' and t['message_count']
+                               for t in meta['topics_with_message_count']):
+            raise ValueError('FAST-LIO2 requires /lidar/imu in the input MCAP')
         if not expected or meta['storage_identifier'] != 'mcap':
             raise ValueError('Expected an MCAP bag containing /lidar/points')
         if limit:
@@ -143,9 +147,11 @@ def start_mapping(context, sim):
 
     recorder = process('navlab_mapping', 'map_recorder', **common, source=get('source'),
                        frames=limit, map_voxel=voxel, frontend=name, keep_view=rviz)
-    frontend = process('navlab_localization', 'frontend_node', folder=folder, frontend=name, icp_voxel=icp)
+    config = Path(get_package_share_directory('navlab_localization')) / 'config' / f'{name}.yaml'
+    options = {'config': config, 'live': not bag} if use_imu else {'icp_voxel': icp}
+    frontend = process('navlab_localization', 'frontend_node', folder=folder, frontend=name, **options)
     if bag:
-        source = process('navlab_bringup', 'bag_source', **common, keep_view=rviz)
+        source = process('navlab_bringup', 'bag_source', **common, keep_view=rviz, use_imu=use_imu)
     else:
         source = GroupAction(actions=[
             SetEnvironmentVariable('GZ_PARTITION', f'navlab_mapping_{os.getpid()}'),

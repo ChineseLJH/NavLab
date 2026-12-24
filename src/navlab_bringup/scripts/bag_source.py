@@ -10,7 +10,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.serialization import deserialize_message
 import rosbag2_py
 from rosgraph_msgs.msg import Clock
-from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import Imu, PointCloud2
 from std_msgs.msg import Header
 from std_srvs.srv import Trigger
 
@@ -26,6 +26,7 @@ def run(node):
     points = node.create_publisher(PointCloud2, '/lidar/points', 8)
     clock = node.create_publisher(Clock, '/clock', 10)
     truth = node.create_publisher(Odometry, '/ground_truth/odom', 64) if keep_view else None
+    imu = node.create_publisher(Imu, '/lidar/imu', 512) if param('use_imu', False) else None
     mode = param('mode', 'offline')
     offline = mode == 'offline'
     pending = set()
@@ -50,7 +51,7 @@ def run(node):
             rclpy.spin_once(node, timeout_sec=0.05)
 
     def ready():
-        return (points.get_subscription_count()
+        return (points.get_subscription_count() and (imu is None or imu.get_subscription_count())
                 and paired.get_publisher_count() and finish.service_is_ready() and all(
                     node.count_publishers(t) and any(s.node_name == 'map_recorder'
                         for s in node.get_subscriptions_info_by_topic(t))
@@ -60,12 +61,14 @@ def run(node):
     reader.open(rosbag2_py.StorageOptions(uri=path, storage_id='mcap'),
                 rosbag2_py.ConverterOptions('', ''))
     topics = ['/lidar/points', '/ground_truth/odom']
+    if imu is not None:
+        topics.append('/lidar/imu')
     reader.set_filter(rosbag2_py.StorageFilter(topics=topics))
     wait_for(ready, 'frontend and recorder')
-    sent = 0
+    sent = imu_count = 0
     origin = None
     first_stamp = None
-    last_truth = -1
+    last_truth = last_imu = -1
 
     def pace(t):
         nonlocal origin
@@ -82,7 +85,8 @@ def run(node):
     print(f'{mode}: {expected} scans', flush=True)
     with (folder / 'ground_truth.tum').open('w') as out:
         while reader.has_next():
-            if sent == expected and (last_truth < 0 or last_truth >= stamp):
+            if sent == expected and (last_truth < 0 or last_truth >= stamp) and (
+                    imu is None or last_imu >= stamp):
                 break
             topic, raw, _ = reader.read_next()
             if topic == '/ground_truth/odom':
@@ -94,8 +98,16 @@ def run(node):
                 if truth is not None:
                     truth.publish(msg)
                 continue
+            if topic == '/lidar/imu':
+                sample = deserialize_message(raw, Imu)
+                last_imu = ns(sample.header.stamp)
+                pace(last_imu)
+                imu.publish(sample)
+                imu_count += 1
+                continue
             if sent == expected:
                 break
+            # Only gate scans. IMU records following a scan may be needed to finish that scan.
             if offline:
                 wait_for(lambda: len(pending) < 4, 'map insertion')
             scan = deserialize_message(raw, PointCloud2)
@@ -111,10 +123,12 @@ def run(node):
             sent += 1
     if not sent or sent != expected:
         raise RuntimeError(f'Expected {expected} scans, read {sent}')
+    if imu is not None and last_imu < stamp:
+        raise RuntimeError('IMU stream does not cover the last scan timestamp')
     wait_for(lambda: not pending if offline else stamp not in pending, 'final scans')
     elapsed = (time.monotonic_ns()-start)/1e9
     trace.file.close()
-    stats = dict(mode=mode, sent=sent, confirmed=sent-len(pending),
+    stats = dict(mode=mode, sent=sent, confirmed=sent-len(pending), imu_samples=imu_count,
                  input_duration_s=(stamp-first_stamp)/1e9, first_send_to_last_ack_s=elapsed,
                  scans_per_second=sent/elapsed)
     (folder / 'source.json').write_text(json.dumps(stats, indent=2)+'\n')

@@ -1,0 +1,4 @@
+# Gazebo GPU snapshots, co-located IMU, identity extrinsic, SI units.
+/frontend:
+  ros__parameters:
+    fastlio_voxel: 0.30

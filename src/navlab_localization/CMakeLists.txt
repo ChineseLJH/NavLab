@@ -17,4 +17,33 @@ add_library(navlab_kiss SHARED src/kiss.cpp)
 target_link_libraries(navlab_kiss PRIVATE kiss_icp_pipeline)
 install(TARGETS navlab_kiss LIBRARY DESTINATION lib)
 install(PROGRAMS scripts/frontend_node.py DESTINATION lib/${PROJECT_NAME} RENAME frontend_node)
+install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(rclcpp REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+if(POLICY CMP0144)
+  cmake_policy(SET CMP0144 NEW)
+endif()
+find_package(pcl_conversions REQUIRED)
+find_package(PCL REQUIRED COMPONENTS common filters)
+find_package(OpenMP REQUIRED)
+set(fastlio ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/FAST_LIO_ROS2)
+set(generated ${CMAKE_CURRENT_BINARY_DIR}/fastlio)
+add_custom_command(
+  OUTPUT ${generated}/mapping_core.inc ${generated}/snapshot_imu.hpp ${generated}/common_lib.h
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/fastlio_core.py ${fastlio} ${generated}
+  DEPENDS cmake/fastlio_core.py ${fastlio}/src/laserMapping.cpp ${fastlio}/src/IMU_Processing.hpp
+          ${fastlio}/include/common_lib.h ${fastlio}/msg/Pose6D.msg
+  VERBATIM)
+add_library(navlab_fastlio SHARED src/fastlio.cpp ${generated}/mapping_core.inc
+            ${fastlio}/include/ikd-Tree/ikd_Tree.cpp)
+target_compile_features(navlab_fastlio PRIVATE cxx_std_17)
+target_compile_options(navlab_fastlio PRIVATE -O2 -g0)
+target_compile_definitions(navlab_fastlio PRIVATE MP_EN MP_PROC_NUM=3 ROOT_DIR="")
+target_include_directories(navlab_fastlio PRIVATE ${generated} ${fastlio}/include ${PCL_INCLUDE_DIRS})
+ament_target_dependencies(navlab_fastlio rclcpp nav_msgs sensor_msgs pcl_conversions)
+target_link_libraries(navlab_fastlio ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
+install(TARGETS navlab_fastlio LIBRARY DESTINATION lib)
 ament_package()

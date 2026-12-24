@@ -18,10 +18,10 @@
 
 ## 使用方式
 
-在已加载工作区的开发容器内执行以下命令，可评估最近一次 KISS-ICP 结果。其他前端替换对应的目录名。
+在已加载工作区的开发容器内执行以下命令，可评估最近一次 FAST-LIO2 结果。其他前端替换对应的目录名。
 
 ```bash
-ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/kiss_icp/*/ | head -1)"
+ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/fastlio2/*/ | head -1)"
 ```
 
 读包节点提取 `ground_truth.tum`。也可传入 `--truth 文件路径`。评估使用首个共同位姿对齐，位置线性插值，姿态球面插值，不外推，不跨越超过 0.1 秒的真值空缺。输出 `evaluation.json` 和 `trajectory.png`。RViz 的黄色轨迹仅用于目视对照。

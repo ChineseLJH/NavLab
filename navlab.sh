@@ -4,8 +4,8 @@ set -eo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
     "") exec python3 src/navlab_bringup/scripts/mapping_menu.py ;;
-    kiss_icp|view) ;;
-    -h|--help) echo "Usage: ./navlab.sh [kiss_icp [launch arguments...]] or ./navlab.sh view [run directory]"; exit 0 ;;
+    kiss_icp|fastlio2|view) ;;
+    -h|--help) echo "Usage: ./navlab.sh [kiss_icp|fastlio2 [launch arguments...]] or ./navlab.sh view [run directory]"; exit 0 ;;
     *) echo "Unknown frontend: $1" >&2; exit 2 ;;
 esac
 if [[ ! -f /.dockerenv || ! -f /opt/ros/jazzy/setup.bash ]]; then
@@ -21,6 +21,7 @@ export ROS_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}"
 if [[ ! -x install/navlab_mapping/lib/navlab_mapping/saved_map ||
       ! -x install/navlab_localization/lib/navlab_localization/frontend_node ||
       ! -x install/navlab_bringup/lib/navlab_bringup/bag_source ||
+      ( $frontend == fastlio2 && ! -f install/navlab_localization/lib/libnavlab_fastlio.so ) ||
       ${NAVLAB_REBUILD:-0} == 1 ]]; then
     CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths src/navlab_* --packages-up-to navlab_bringup
 fi
