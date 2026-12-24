@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Publish selected sensor streams with bounded offline or original-time playback."""
+from collections import deque
 import json
 from pathlib import Path
 import time
@@ -82,13 +83,32 @@ def run(node):
         rclpy.spin_once(node, timeout_sec=0.)
         return (time.monotonic_ns()-deadline)/1e6
 
+    def records():
+        # MCAP order is arrival order. When the offline window is full, keep
+        # reading until IMU covers outstanding scans before blocking on their ACKs.
+        buffered = deque()
+        while buffered or reader.has_next():
+            needs_imu = (offline and imu is not None and len(pending) >= 4
+                         and last_imu < max(pending))
+            if buffered and not needs_imu:
+                yield '/lidar/points', buffered.popleft()
+                continue
+            if not reader.has_next():
+                raise RuntimeError('IMU ended before outstanding scans')
+            topic, raw, _ = reader.read_next()
+            if needs_imu and topic == '/lidar/points':
+                if len(buffered) >= 32:
+                    raise RuntimeError('IMU lag exceeds 32 buffered scans')
+                buffered.append(raw)
+                continue
+            yield topic, raw
+
     print(f'{mode}: {expected} scans', flush=True)
     with (folder / 'ground_truth.tum').open('w') as out:
-        while reader.has_next():
+        for topic, raw in records():
             if sent == expected and (last_truth < 0 or last_truth >= stamp) and (
                     imu is None or last_imu >= stamp):
                 break
-            topic, raw, _ = reader.read_next()
             if topic == '/ground_truth/odom':
                 msg = deserialize_message(raw, Odometry)
                 t = msg.header.stamp

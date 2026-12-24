@@ -11,7 +11,7 @@ import rosbag2_py as rb
 from sensor_msgs.msg import Imu, PointCloud2, PointField
 
 
-def make_bag(path):
+def make_bag(path, delayed_imu=False):
     writer = rb.SequentialWriter()
     writer.open(rb.StorageOptions(uri=str(path), storage_id='mcap'), rb.ConverterOptions('', ''))
     for i, (topic, msg) in enumerate([('points', 'PointCloud2'), ('imu', 'Imu')]):
@@ -25,6 +25,7 @@ def make_bag(path):
     cloud.fields = [PointField(name=k, offset=i*4, datatype=7, count=1) for i,k in enumerate('xyz')]
     imu = Imu()
     imu.linear_acceleration.z = 9.81
+    delayed = []
     for i in range(181):
         stamp = 1000000000 + i*5000000
         for topic, msg in [('points', cloud), ('imu', imu)]:
@@ -36,21 +37,31 @@ def make_bag(path):
                 msg.data = shifted.tobytes()
             msg.header.frame_id = 'lidar_link'
             msg.header.stamp.sec, msg.header.stamp.nanosec = divmod(stamp, 1000000000)
-            writer.write('/lidar/'+topic, serialize_message(msg), stamp)
+            # One delayed IMU burst spans more scans than the offline ACK window.
+            if delayed_imu and topic == 'imu' and 0 < i <= 120:
+                delayed.append(serialize_message(msg))
+                if i == 120:
+                    for offset, raw in enumerate(delayed, 1):
+                        writer.write('/lidar/imu', raw, stamp+offset)
+            else:
+                writer.write('/lidar/'+topic, serialize_message(msg), stamp)
 
 
 def test_mapping():
     with tempfile.TemporaryDirectory(prefix='navlab-synthetic-') as tmp:
         root = Path(tmp)
         make_bag(root/'bag')
+        make_bag(root/'delayed', delayed_imu=True)
         cases = [('kiss_icp', 'offline', 0)]
         for name, warmup in [('fastlio2', 3), ('pointlio', 1)]:
             cases.extend((name, mode, warmup) for mode in ('offline', 'realtime'))
-        for frontend, mode, warmup in cases:
-            output = root/(frontend+'_'+mode)
+        runs = [(name, mode, warmup, 'bag') for name, mode, warmup in cases]
+        runs.append(('pointlio', 'offline', 1, 'delayed'))
+        for frontend, mode, warmup, bag in runs:
+            output = root/(frontend+'_'+mode+'_'+bag)
             subprocess.run(['ros2','launch','navlab_bringup','mapping.launch.py',
                             'frontend:='+frontend, 'mode:='+mode, 'startup_delay:=0.0',
-                            'bag:='+str(root/'bag'), 'output:='+str(output)], check=True, timeout=55)
+                            'bag:='+str(root/bag), 'output:='+str(output)], check=True, timeout=55)
             folder, = output.iterdir()
             meta = json.loads((folder/'run.json').read_text())
             stats = json.loads((folder/'performance.json').read_text())
@@ -66,7 +77,7 @@ def test_mapping():
             assert stats['frontend_ms']['over_budget'] == sum(
                 float(r['frontend_ms']) > 100 for r in rows if r['status']=='paired')
             assert all(float(r['frontend_ms'])>=0 for r in rows)
-            print(frontend, mode, 'verified', meta['paired'], 'pairs', flush=True)
+            print(frontend, mode, bag, 'verified', meta['paired'], 'pairs', flush=True)
 
 
 if __name__ == '__main__':
