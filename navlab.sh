@@ -18,7 +18,8 @@ frontend="$1"
 shift
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}"
-if [[ ! -x install/navlab_mapping/lib/navlab_mapping/saved_map ||
+if [[ ($frontend != view && ! -f install/navlab_simulation/lib/libnavlab_imu.so) ||
+      ! -x install/navlab_mapping/lib/navlab_mapping/saved_map ||
       ! -x install/navlab_localization/lib/navlab_localization/frontend_node ||
       ! -x install/navlab_bringup/lib/navlab_bringup/bag_source ||
       ( $frontend == fastlio2 && ! -f install/navlab_localization/lib/libnavlab_fastlio.so ) ||

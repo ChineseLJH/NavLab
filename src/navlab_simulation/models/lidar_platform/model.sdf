@@ -43,15 +43,12 @@
           <range><min>0.1</min><max>40</max><resolution>0.01</resolution></range>
         </lidar>
       </sensor>
-      <sensor name="imu" type="imu">
-        <topic>/lidar/imu</topic>
-        <gz_frame_id>lidar_link</gz_frame_id>
-        <update_rate>200</update_rate>
-        <always_on>true</always_on>
-        <visualize>false</visualize>
-        <imu/>
-      </sensor>
     </link>
+    <plugin filename="navlab_imu" name="navlab::ImuSystem">
+      <!-- ICM-40609-D typical RMS at 100 Hz bandwidth, in SI units. -->
+      <accel_stddev>0.00980665</accel_stddev>
+      <gyro_stddev>0.0007853981634</gyro_stddev>
+    </plugin>
     <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl">
       <topic>/cmd_vel</topic>
     </plugin>

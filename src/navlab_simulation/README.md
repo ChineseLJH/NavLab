@@ -34,3 +34,14 @@ ros2 launch navlab_simulation simulation.launch.py
 ```
 
 默认打开完整建筑场景和 RViz，平台静止。启动入口支持选择巡航路线、无界面运行及关闭 RViz。具体操作见[场景与采集笔记](../../docs/simulation_notes.md)。
+
+## IMU 仿真
+
+[IMU 插件](src/imu_system.cpp)根据载体在世界坐标系中的实际位置计算相邻 5 ms 区间的平均速度，再由速度变化估算三轴加速度。加速度和角速度转到 `lidar_link`，由 Gazebo ImuSensor 处理重力投影和噪声。输出仍为 200 Hz 的 `/lidar/imu`。位置差分使动态加速度约滞后一个采样周期，速度阶跃会产生短脉冲。
+
+- `imu_profile:=ideal` 为默认值，保留运动加速度和重力，关闭噪声。
+- `imu_profile:=mid360` 给六轴分别添加高斯白噪声。[模型参数](models/lidar_platform/model.sdf)参照 [Livox MID-360](https://www.livoxtech.com/cn/mid-360/specs) 所列 ICM40609，采用 [TDK ICM-40609-D 规格书](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/ds-000330_icm-40609-d_v1.2.pdf) 第 10–11 页的 100 Hz 带宽典型 RMS。加速度计为 0.00980665 m/s²，陀螺仪为 0.0007854 rad/s。整机滤波与零偏漂移未经标定，当前不额外注入零偏或随机游走。
+
+在仿真 launch 命令后追加上述参数，或在工作区根目录运行 `./navlab.sh pointlio source:=sim follow:=true imu_profile:=mid360 rviz:=true`。参数只对新仿真生效，旧录包保留原始测量。单独启动 Gazebo 时需将安装目录下的 `libnavlab_imu.so` 所在目录加入 `GZ_SIM_SYSTEM_PLUGIN_PATH`。
+
+[独立测试](test/check_imu.py)在空场景中验证采样间隔、静止噪声、加减速和转弯。请在加载工作区后使用空闲 ROS 域执行 `ROS_DOMAIN_ID=186 python3 src/navlab_simulation/test/check_imu.py`。

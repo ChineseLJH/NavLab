@@ -88,6 +88,7 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('startup_delay', default_value='2.0',
                               description='Wall seconds between stages, 0 disables delays'),
+        DeclareLaunchArgument('imu_profile', default_value='ideal', choices=['ideal', 'mid360']),
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('follow', default_value='false'),
     ]
@@ -159,7 +160,7 @@ def start_mapping(context, sim):
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(str(sim / 'launch/simulation.launch.py')),
                 launch_arguments={'rviz': 'false', 'headless': get('headless'),
-                                  'follow': get('follow'), 'stage_delay': str(delay)}.items()),
+                                  'follow': get('follow'), 'imu_profile': get('imu_profile'), 'stage_delay': str(delay)}.items()),
         ])
     stages = [recorder, TimerAction(period=delay, actions=[
         frontend, TimerAction(period=delay, actions=[source])])]

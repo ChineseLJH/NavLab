@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_share_directory, get_package_prefix
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, Shutdown, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
@@ -15,11 +15,15 @@ def generate_launch_description():
     share = Path(get_package_share_directory('navlab_simulation'))
     resources = os.pathsep.join(filter(None, [
         str(share / 'models'), os.getenv('GZ_SIM_RESOURCE_PATH')]))
+    plugins = os.pathsep.join(filter(None, [
+        str(Path(get_package_prefix('navlab_simulation')) / 'lib'), os.getenv('GZ_SIM_SYSTEM_PLUGIN_PATH')]))
     sim_time = [{'use_sim_time': True}]
     def gazebo(*options):
         return ExecuteProcess(
             cmd=['gz', 'sim', '-r', *options, str(share / 'worlds/building_full.sdf')],
-            additional_env={'GZ_SIM_RESOURCE_PATH': resources},
+            additional_env={'GZ_SIM_RESOURCE_PATH': resources,
+                            'GZ_SIM_SYSTEM_PLUGIN_PATH': plugins,
+                            'NAVLAB_IMU_PROFILE': LaunchConfiguration('imu_profile')},
             condition=(IfCondition if options else UnlessCondition)(LaunchConfiguration('headless')),
             on_exit=Shutdown(reason='Gazebo exited'))
 
@@ -45,6 +49,7 @@ def generate_launch_description():
         arguments=[LaunchConfiguration('waypoints')], parameters=sim_time,
         condition=IfCondition(LaunchConfiguration('follow')))
     return LaunchDescription([
+        DeclareLaunchArgument('imu_profile', default_value='ideal', choices=['ideal', 'mid360']),
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('follow', default_value='false'),

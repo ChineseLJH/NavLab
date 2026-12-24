@@ -2,6 +2,12 @@
 set -e
 cd "$(dirname "$0")"
 source /opt/ros/jazzy/setup.bash
+plugin_dir="$PWD/../../install/navlab_simulation/lib"
+if [[ ! -f "$plugin_dir/libnavlab_imu.so" ]]; then
+    echo "Build navlab_simulation before starting the IMU plugin." >&2
+    exit 1
+fi
+export GZ_SIM_SYSTEM_PLUGIN_PATH="$plugin_dir:${GZ_SIM_SYSTEM_PLUGIN_PATH:-}"
 
 # Stop only this demo's process groups when RViz closes.
 pids=()
