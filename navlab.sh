@@ -28,7 +28,7 @@ if [[ ($frontend != view && ! -f install/navlab_simulation/lib/libnavlab_imu.so)
     CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths src/navlab_* --packages-up-to navlab_bringup
 fi
 if [[ $frontend == glim && ! -f install/navlab_localization/lib/$library ]]; then
-    echo "GLIM GPU requires: bash src/navlab_localization/scripts/prepare_glim.sh (inside the container)" >&2
+    echo "GLIM GPU requires a dev container built with ENABLE_GLIM=1. Rebuild the container and run with NAVLAB_REBUILD=1." >&2
     exit 1
 fi
 source install/setup.bash

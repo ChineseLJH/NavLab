@@ -33,6 +33,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-rmw-cyclonedds-cpp \
     && rm -rf /var/lib/apt/lists/*
 
+# GLIM GPU 依赖单独解包，不注册全局 GTSAM 或 CUDA 库。
+ARG ENABLE_GLIM=1
+ENV NAVLAB_GLIM_ROOT=/opt/navlab/glim
+COPY scripts/prepare_glim.sh /tmp/prepare_glim.sh
+RUN case "$ENABLE_GLIM" in \
+        1) bash /tmp/prepare_glim.sh ;; \
+        0) true ;; \
+        *) echo "ENABLE_GLIM must be 0 or 1" >&2; exit 1 ;; \
+    esac && rm /tmp/prepare_glim.sh
+
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc
 
 WORKDIR /workspace

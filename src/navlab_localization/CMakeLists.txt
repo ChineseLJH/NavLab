@@ -85,7 +85,11 @@ target_link_libraries(navlab_dlio PRIVATE ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
 install(TARGETS navlab_dlio LIBRARY DESTINATION lib)
 
 # Optional binary GPU modules. Keep the other frontends buildable without CUDA.
-set(glim_root "${CMAKE_CURRENT_SOURCE_DIR}/../../build/glimdeps/root")
+set(glim_root "$ENV{NAVLAB_GLIM_ROOT}")
+if(NOT glim_root)
+  # Older containers used the workspace-local dependency cache.
+  set(glim_root "${CMAKE_CURRENT_SOURCE_DIR}/../../build/glimdeps/root")
+endif()
 set(glim_ros "${glim_root}/opt/ros/jazzy")
 if(EXISTS "${glim_ros}/lib/libodometry_estimation_gpu.so")
   add_library(navlab_glim SHARED src/glim.cpp)

@@ -29,14 +29,15 @@
 
 ### GLIM GPU 里程计
 
-在 Ubuntu 24.04 amd64 开发容器内，先用 `nvidia-smi` 确认 NVIDIA 驱动支持 CUDA 13.1。首次使用或清空构建目录后，从工作区根目录执行以下命令。
+[开发镜像](../../.devcontainer/Dockerfile)默认调用[安装脚本](../../.devcontainer/scripts/prepare_glim.sh)，校验固定版本的 GLIM 1.2.2、GTSAM、gtsam_points、METIS 和 CUDA 13.1 运行库，解包到镜像内的 `/opt/navlab/glim`。CMake 通过 `NAVLAB_GLIM_ROOT` 读取该目录，将适配器需要的动态库安装到包内。无需手动运行脚本，也无需设置全局库路径。
+
+首次切换到新版环境时重建 Dev Container，在容器内用 `nvidia-smi` 确认驱动支持 CUDA 13.1，再从工作区根目录执行：
 
 ```bash
-bash src/navlab_localization/scripts/prepare_glim.sh
 NAVLAB_REBUILD=1 ./navlab.sh glim source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false
 ```
 
-[依赖准备脚本](scripts/prepare_glim.sh)下载并校验上游 GLIM 1.2.2 GPU 二进制包、GTSAM、gtsam_points、METIS 和 CUDA 运行库，解包到 `build/glimdeps`。所需动态库随适配器安装在工作区内，不修改系统库。其余前端可以跳过此步骤。
+仅使用其他前端时可在构建镜像时传入 `--build-arg ENABLE_GLIM=0`。旧容器未设置 `NAVLAB_GLIM_ROOT` 时，CMake 仍可读取已有的 `build/glimdeps/root`。
 
 [适配器](src/glim.cpp)使用二进制包配套的 LOOSE 初始化与 GPU VGICP 里程计。起步时保持静止至少一秒，等待初始状态估计完成。仿真使用同帧同步曝光、单位外参和固定体素预处理。输出扫描时刻的最新位姿，公共地图不追溯更新历史帧。未启动 GLIM 的子地图和全局优化模块。
 

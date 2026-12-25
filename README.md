@@ -2,7 +2,7 @@
 
 NavLab 面向四足机器人，将环境感知、离线建图和自主导航分开组织。仿真与实机共用传感器和里程计接口，具体雷达型号、扫描方式及消息格式由接入层处理。
 
-**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP、FAST-LIO2、Point-LIO 与 DLIO 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。另可按[定位包说明](src/navlab_localization/README.md)启用 GLIM GPU 里程计。全局优化与导航尚待接入。第三方源码已纳入版本清单，编译与运行兼容性需要分别验证。
+**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP、FAST-LIO2、Point-LIO 与 DLIO 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。[开发镜像](.devcontainer/Dockerfile)默认准备 [GLIM GPU 里程计](src/navlab_localization/README.md#glim-gpu-里程计)所需的独立依赖。全局优化与导航尚待接入。第三方源码已纳入版本清单，编译与运行兼容性需要分别验证。
 
 ## 三种工作模式
 
