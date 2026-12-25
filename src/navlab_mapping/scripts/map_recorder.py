@@ -30,7 +30,7 @@ def main():
     limit = param('frames', 0)
     voxel = param('map_voxel', 0.05)
     expected = param('expected', 0)
-    rec = Recorder(folder, voxel)
+    rec = Recorder(folder, voxel, param('archive_stride', 0))
     trace = Trace(folder, 'mapping', ['map_start_ns', 'paired_ns'])
     warmup = set()
     meta = dict(source=source, mode=param('mode', 'offline'), bag=param('bag', ''), map_voxel=voxel, expected=expected,
@@ -106,7 +106,8 @@ def main():
             status = 'incomplete'
         if status in ('complete', 'limited') and expected and rec.matched + len(warmup) != expected:
             status = 'incomplete'
-        meta.update(status=status, initializing=len(warmup), received=rec.cloud_count, paired=rec.matched, points=len(rec.grid),
+        meta.update(archive_stride=rec.archive_stride, frames=rec.frames, status=status,
+                    initializing=len(warmup), received=rec.cloud_count, paired=rec.matched, points=len(rec.grid),
                     poses=len(stamps), max_gap_s=float(np.diff(stamps).max()/1e9) if len(stamps)>1 else 0.,
                     peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
         if samples:

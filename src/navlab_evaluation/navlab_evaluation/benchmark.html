@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五条建图路线 · NavLab</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.65 system-ui,sans-serif;color:#172f44;background:#f3f6f8;margin:0}
+main{max-width:1170px;margin:auto;padding:30px 3% 60px}
+header{border-top:5px solid #127c78;padding:19px 0 5px}small,.note{color:#526a7a}small{font-size:13px;font-weight:650;letter-spacing:.1em}h1{font-size:clamp(25px,3vw,36px);margin:4px 0}h2{font-size:20px;margin:0 0 14px}section{background:white;border:1px solid #dce6eb;border-radius:14px;margin-top:18px;padding:19px}p{margin:6px 0}select,button{border:1px solid #b7cbd3;color:inherit;background:white;border-radius:7px;padding:6px;font:inherit;max-width:100%;cursor:pointer}button.active{background:#185875;color:white}button{margin:3px 6px 3px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.a,.b{font-weight:650;margin:6px 0}.a{color:#007974}.b{color:#cb541f}.num{font-variant-numeric:tabular-nums}img{width:100%;display:block}canvas{display:block;width:100%;height:245px}input{width:100%;accent-color:#196e77}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid #e3ebef}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}th{background:#eef4f7}tr.sep td{border-top:2px solid #adc4d0}.best{font-weight:bold;color:#00776f;background:#edf9f5}.note{font-size:13px;margin-top:8px}#stamp{font-weight:600}summary{cursor:pointer}details{margin-top:15px}label{display:block}#maps{margin-top:12px}#maps img{border:1px solid #d5e2e7}#ref{width: min(540px,100%);margin:auto}@media(max-width:650px){.pair{gap:6px}section{padding:11px}select,button{font-size:13px}
+main{padding:14px 2%}td,th{padding:6px}.num{font-size:12px}}
+</style>
+<main>
+<header><small>NAVLAB　/　@@BAG@@</small><h1>五条路线，优化前后怎么变？</h1>
+@@NOTES@@</header>
+<section><h2>选择两组结果</h2>
+<div class="pair"><div><label class="a" for="left">A　青色实线</label><select id="left"></select><div class="a num" id="a"></div></div><div><label class="b" for="right">B　橙色虚线</label><select id="right"></select><div class="b num" id="b"></div></div></div>
+<canvas id="plot"></canvas><input id="cursor" aria-label="选取时间" type="range" min="0" value="0"><div class="num" id="stamp"></div>
+<p class="note">纵轴为三维位置误差（cm），横轴从首个共同位姿起计时（s）。拖动滑块读取同一时刻的误差。曲线重合时，橙线会覆盖部分青线。</p></section>
+<section><h2>同位置地图切片</h2>
+<div id="buttons"><button data-v="2" class="active">二楼</button><button data-v="4">四楼</button><button data-v="side">楼层侧视</button></div>
+<div class="pair" id="maps"><div><p class="a" id="ma"></p><img id="ia" alt="方案 A"></div><div><p class="b" id="mb"></p><img id="ib" alt="方案 B"></div></div>
+<p class="note" id="range"></p>
+<details><summary>展开相同观测按真值位姿生成的参考图</summary><img id="ref" alt="参考拼图"></details></section>
+<section><h2>全部 18 组结果</h2><div style="overflow:auto"><table class="num"><thead><tr><th>路线</th><th>阶段</th><th>RMSE (cm)</th><th>峰值 (cm)</th><th>末帧 (cm)</th><th>姿态 RMSE (°)</th><th>地图 F1 (%)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">浅绿标记各路线的最小位置 RMSE 和最高地图 F1，按显示精度并列。仅接 HBA 指跳过 RTAB-Map，直接从前端位姿开始精化。</p>
+</section>
+</main>
+<script>
+const data = @@DATA@@;
+const images = @@IMGS@@;
+const elapsed = @@TIME@@;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toFixed(2);
+const label = r => r.route + " · " + ({
+    "前端": "前端", "后端": r.backend, "仅接 HBA": "前端 + HBA", "后端 + HBA": r.backend + " + HBA"
+})[r.stage];
+let view = "2";
+$("cursor").max = elapsed.length - 1;
+$("cursor").value = Math.floor(elapsed.length / 2);
+for (const sel of [$("left"), $("right")]) {
+    for (const row of data) sel.add(new Option(label(row), row.id));
+    sel.onchange = render;
+}
+$("left").value = "glim_front";
+$("right").value = "glim_back";
+for (const row of data) {
+    const group = data.filter(x => x.route === row.route);
+    const tr = $("rows").insertRow();
+    if (row === group[0]) tr.className = "sep";
+    tr.insertCell().textContent = row.route;
+    tr.insertCell().textContent = row.stage;
+    for (const key of ["rmse_cm", "peak_cm", "end_cm", "angle_deg", "f1_pct"]) {
+        const cell = tr.insertCell();
+        cell.textContent = fmt(row[key]);
+        const best = key === "rmse_cm" ? Math.min : key === "f1_pct" ? Math.max : null;
+        if (best && cell.textContent === fmt(best(...group.map(x => x[key])))) cell.className = "best";
+    }
+}
+function selected(id) {
+    return data.find(row => row.id === $(id).value);
+}
+function draw() {
+    const canvas = $("plot"), ctx = canvas.getContext("2d");
+    const w = canvas.clientWidth, h = 245, scale = window.devicePixelRatio || 1;
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    ctx.scale(scale, scale);
+    const left = selected("left"), right = selected("right"), idx = +$("cursor").value;
+    const top = Math.max(4, Math.ceil(Math.max(left.peak_cm, right.peak_cm) / 4) * 4);
+    const X = i => 40 + (w - 57) * elapsed[i] / elapsed[elapsed.length - 1];
+    const Y = e => 218 - 202 * e / top;
+    ctx.font = "12px system-ui";
+    ctx.fillStyle = "#566d7c";
+    ctx.textAlign = "right";
+    for (let j = 0; j <= 4; j++) {
+        const n = top * j / 4;
+        ctx.fillText(n, 33, Y(n) + 4);
+        ctx.strokeStyle = "#dce6eb";
+        ctx.beginPath();
+        ctx.moveTo(40, Y(n));
+        ctx.lineTo(w - 16, Y(n));
+        ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    for (let i = 0; i <= 5; i++) {
+        const j = Math.round(i * (elapsed.length - 1) / 5);
+        ctx.fillText(elapsed[j], X(j), 239);
+    }
+    ctx.strokeStyle = "#708697";
+    ctx.beginPath();
+    ctx.moveTo(X(idx), 16);
+    ctx.lineTo(X(idx), 218);
+    ctx.stroke();
+    [left, right].forEach((row, j) => {
+        ctx.strokeStyle = j ? "#cb541f" : "#007974";
+        ctx.setLineDash(j ? [5, 3] : []);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        row.error.forEach((e, i) => ctx.lineTo(X(i), Y(e)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.arc(X(idx), Y(row.error[idx]), 4, 0, 2 * Math.PI);
+        ctx.fill();
+    });
+    $("stamp").textContent = elapsed[idx] + " s　 ·　A　" + fmt(left.error[idx]) + " cm　　B　" + fmt(right.error[idx]) + " cm";
+}
+function src(id) {
+    return "data:image/png;base64," + images[id + "_" + view];
+}
+function render() {
+    for (const [id, key] of [["left", "a"], ["right", "b"]]) {
+        const a = selected(id);
+        $(key).textContent = "RMSE " + fmt(a.rmse_cm) + " cm　F1 " + fmt(a.f1_pct) + "%";
+        $("m" + key).textContent = label(a);
+        $("i" + key).src = src(a.id);
+    }
+    $("ref").src = src("ref");
+    $("range").textContent = view === "side"
+        ? "侧视投影 · X 7–23 m，横轴 Y −6–7 m，纵轴 Z −0.5–6.5 m"
+        : "俯视投影 · X 7–23 m，Y −6–7 m，高度 " + (view === "2" ? "1.90–2.45" : "4.85–5.45") + " m";
+    draw();
+}
+document.querySelectorAll("button").forEach(b => b.onclick = () => {
+    view = b.dataset.v;
+    document.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+    render();
+});
+$("cursor").oninput = draw;
+window.onresize = draw;
+render();
+</script></html>

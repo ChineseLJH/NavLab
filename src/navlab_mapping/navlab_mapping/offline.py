@@ -1,0 +1,230 @@
+"""Offline graph optimization and optional HBA on matched body-frame scans."""
+import argparse
+from datetime import datetime
+from decimal import Decimal
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+
+import numpy as np
+
+from .recorder import VoxelMap, transform, write_pcd, xyz
+from .saved import read_xyz
+
+
+def read_tum(path):
+    poses = {}
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        stamp, *fields = line.split()
+        t = int((Decimal(stamp) * 10**9).to_integral_value())
+        if t < 0 or (poses and t <= next(reversed(poses))):
+            raise ValueError(f'Invalid timestamp order at {stamp}')
+        poses[t] = list(map(float, fields))
+    return list(poses), checked(list(poses.values()), len(poses))
+
+
+def checked(rows, count):
+    a = np.asarray(rows, dtype=float)
+    if not count or a.shape != (count, 7) or not np.isfinite(a).all():
+        raise ValueError(f'Expected {count} finite poses with seven components')
+    norms = np.linalg.norm(a[:, 3:], axis=1)
+    if np.any(abs(norms - 1) > 1e-4):
+        raise ValueError('Invalid pose quaternion')
+    a[:, 3:] /= norms[:, None]
+    return a
+
+
+def save_tum(path, stamps, poses):
+    with path.open('x') as f:
+        for t, p in zip(stamps, poses, strict=True):
+            sec, ns = divmod(t, 10**9)
+            print(f'{sec}.{ns:09d}', *p, file=f)
+
+
+def select(trajectory, selected):
+    stamps, poses = trajectory
+    if selected is None:
+        return stamps, poses
+    index = {t: i for i, t in enumerate(stamps)}
+    if not selected or any(b <= a for a, b in zip(selected, selected[1:])):
+        raise ValueError('Expected strictly increasing selection')
+    try:
+        return selected, poses[[index[t] for t in selected]]
+    except KeyError as e:
+        raise ValueError(f'Missing selected pose at {e.args[0]}') from e
+
+
+def archived(folder, out, meta, selected=None):
+    run = json.loads((folder / 'run.json').read_text())
+    stride = run.get('archive_stride', 0)
+    if run.get('status') not in ('limited', 'complete') or stride <= 0 or 'received' not in run:
+        raise ValueError('Requires a completed frontend run with archive_stride:=N (N > 0)')
+    stamps, poses = read_tum(folder / 'frontend.tum')
+    if len(stamps) != run['paired'] or run['received'] != run['paired']:
+        raise ValueError('Unpaired frontend archive')
+    meta.update(frontend=run['frontend'], frames=run['frames'], archive_stride=stride,
+                bag=run['bag'], input_run=str(folder), extrinsic=run['extrinsic'])
+    stamps, poses = select((stamps[::stride], poses[::stride]), selected)
+    for i, t in enumerate(stamps):
+        cloud = folder / 'clouds' / f'{t}.pcd'
+        if not np.isfinite(read_xyz(cloud)).all():
+            raise ValueError(f'Nonfinite points in {cloud}')
+        (out / 'pcd' / f'{i}.pcd').symlink_to(os.path.relpath(cloud.resolve(), out / 'pcd'))
+    return stamps, poses
+
+
+def native(bag, trajectory, stride, out, meta, selected=None):
+    # Gazebo snapshots only. Sensor and body coincide, no pointwise deskew.
+    from sensor_msgs.msg import PointCloud2
+    from .snapshots import messages
+
+    stamps, poses = select(read_tum(trajectory), selected)
+    stamps = stamps[::stride]
+    i = 0
+    for t, msg in messages(bag, '/lidar/points', PointCloud2):
+        if t < stamps[i]:
+            continue
+        if t != stamps[i]:
+            raise ValueError(f'No exact cloud for native timestamp {stamps[i]}')
+        points = xyz(msg)
+        if not len(points):
+            raise ValueError(f'Empty cloud at {t}')
+        write_pcd(out / 'pcd' / f'{i}.pcd', len(points), [points.astype('<f4').tobytes()])
+        i += 1
+        if i == len(stamps):
+            break
+    if i != len(stamps):
+        raise ValueError(f'Only {i}/{len(stamps)} native poses matched')
+    meta.update(bag=str(bag), trajectory=str(trajectory), archive_stride=stride,
+                frames=['map', 'base_link'], extrinsic='Gazebo snapshot, identity')
+    return stamps, poses[::stride]
+
+
+def rebuild(folder, poses, voxel, name):
+    grid = VoxelMap(voxel)
+    for i, pose in enumerate(poses):
+        body = read_xyz(folder / 'pcd' / f'{i}.pcd')
+        grid.insert(transform(body, pose))
+    write_pcd(folder / name, len(grid.grid), [grid.map_xyz])
+    return len(grid.grid)
+
+
+def run_native(name, bag, out, limit, meta):
+    from .glim_native import run_glim
+    from .kiss_native import run_kiss
+    start = time.monotonic()
+    runner = {'glim': run_glim, 'kiss_slam': run_kiss}[name]
+    path = runner(bag, out, limit, meta)
+    meta['native_seconds'] = time.monotonic() - start
+    return path
+
+
+def run(args, out, meta, selected=None):
+    (out / 'pcd').mkdir()
+    if args.native:
+        trajectory = args.trajectory
+        if not trajectory:
+            trajectory = run_native(args.native, args.input, out, args.frames, meta)
+        stamps, poses = native(args.input, trajectory, args.stride, out, meta, selected)
+        meta['frontend'] = args.native
+    else:
+        stamps, poses = archived(args.input, out, meta, selected)
+    count = len(stamps)
+    if selected is not None:
+        meta['selection'] = 'exact common timestamps from benchmark'
+    meta['paired'] = count
+    meta['map_frame'] = 'map' if args.native or args.hba or args.backend != 'none' else meta['frames'][0]
+    if args.hba and count < 55:
+        raise ValueError('Two-layer HBA requires >=55 archived scans for 10 upper windows')
+    save_tum(out / 'frontend.tum', stamps, poses)
+    np.savetxt(out / 'timestamps_ns.txt', stamps, fmt='%d')
+    initial = poses
+    bins = Path('build/navlab_offline').resolve()
+
+    def invoke(name, *params):
+        start = time.monotonic()
+        with (out / (name + '.log')).open('x') as log:
+            subprocess.run([bins / name, *params], cwd=out, stdout=log,
+                           stderr=subprocess.STDOUT, check=True)
+        meta[name + '_seconds'] = time.monotonic() - start
+
+    if args.backend == 'rtabmap':
+        if meta['frontend'] not in ('pointlio', 'dlio', 'fastlio2'):
+            raise ValueError('RTAB-Map expects FAST-LIO2, DLIO or Point-LIO')
+        params = json.loads(args.config.read_text())
+        if any(len(str(x).split()) != 1 for pair in params.items() for x in pair):
+            raise ValueError('Expected single-token RTAB-Map parameters')
+        (out / 'rtab.params').write_text(''.join(f'{k} {v}\n' for k,v in params.items()))
+        invoke('rtab')
+        poses = checked(np.loadtxt(out / 'rtab.txt', ndmin=2), count)
+        meta['closures'] = len((out / 'closures.csv').read_text().splitlines()) - 1
+        save_tum(out / 'rtab.tum', stamps, poses)
+        if args.hba:
+            meta['rtab_points'] = rebuild(out, poses, args.voxel, 'rtab.pcd')
+    if args.hba:
+        # HBA writes back to pose.json, which is actually whitespace-separated wxyz.
+        seed = out / 'pose.json'
+        np.savetxt(seed, poses[:, [0, 1, 2, 6, 3, 4, 5]], fmt='%.17g')
+        invoke('hba', '.', '2', '2')
+        rows = np.loadtxt(seed, ndmin=2)
+        if rows.shape != (count, 7):
+            raise ValueError('HBA output count or format mismatch')
+        poses = checked(rows[:, [0, 1, 2, 4, 5, 6, 3]], count)
+        save_tum(out / 'hba.tum', stamps, poses)
+    save_tum(out / 'optimized.tum', stamps, poses)
+    meta['baseline_points'] = rebuild(out, initial, args.voxel, 'baseline.pcd')
+    meta['points'] = rebuild(out, poses, args.voxel, 'map.pcd')
+    write_pcd(out / 'trajectory.pcd', count, [poses[:, :3].astype('<f4').tobytes()])
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('input', type=Path, help='frontend archive or native Gazebo MCAP directory')
+    parser.add_argument('--backend', choices=['none', 'rtabmap'], default='none')
+    parser.add_argument('--hba', action='store_true')
+    parser.add_argument('--native', choices=['glim', 'kiss_slam'])
+    parser.add_argument('--trajectory', type=Path, help='native optimized TUM (Gazebo snapshots only)')
+    parser.add_argument('--frames', type=int, default=0, help='limit native input to N scans')
+    parser.add_argument('--stride', type=int, default=1, help='subsample native trajectory')
+    parser.add_argument('--voxel', type=float, default=0.05)
+    parser.add_argument('--config', type=Path, default=Path('src/navlab_mapping/config/rtab.json'))
+    parser.add_argument('--output', type=Path, default=Path('data/backend'))
+    args = parser.parse_args(argv)
+    if args.frames < 0 or (args.frames and (not args.native or args.trajectory)):
+        parser.error('--frames only applies when running a native system')
+    if (args.trajectory and not args.native) or (args.native and args.backend != 'none'):
+        parser.error('--trajectory requires --native. Native modes cannot use RTAB-Map.')
+    if args.stride < 1 or (args.stride != 1 and not args.native) or not 0 < args.voxel < float('inf'):
+        parser.error('Invalid voxel or stride (archive stride is fixed during recording)')
+    return args
+
+
+def execute(args, out, selected=None):
+    out.mkdir(parents=True)
+    print(out, flush=True)
+    meta = dict(status='running', backend=args.native or args.backend, hba=args.hba, map_voxel=args.voxel)
+    if args.hba:
+        meta.update(hba_layers=2, hba_threads=2)
+    manifest = out / 'run.json'
+    manifest.write_text(json.dumps(meta, indent=2))
+    try:
+        run(args, out, meta, selected)
+        meta['status'] = 'complete'
+    except BaseException as e:
+        meta.update(status='cancelled' if isinstance(e, KeyboardInterrupt) else 'failed', error=str(e))
+        raise
+    finally:
+        manifest.write_text(json.dumps(meta, indent=2) + '\n')
+
+
+def main():
+    args = parse_args()
+    execute(args, args.output.resolve() / datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
+
+
+if __name__ == '__main__':
+    main()

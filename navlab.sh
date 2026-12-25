@@ -5,8 +5,14 @@ cd "$(dirname "$0")"
 registry=src/navlab_localization/navlab_localization/frontends.py
 case "${1:-}" in
     "") exec python3 src/navlab_bringup/scripts/mapping_menu.py ;;
-    view) ;;
-    -h|--help) exec python3 "$registry" "$1" ;;
+    view|backend|benchmark|report|prepare-backend) ;;
+    -h|--help)
+        python3 "$registry" "$1"
+        echo '  ./navlab.sh prepare-backend [rtab|hba|glim_native|kiss_slam|all]'
+        echo '  ./navlab.sh backend INPUT [--backend rtabmap | --native glim|kiss_slam] [--hba]'
+        echo '  ./navlab.sh benchmark BAG [--stride 10] [--frames N] [--output DIR]'
+        echo '  ./navlab.sh report BENCHMARK_DIR'
+        exit 0 ;;
     *) library=$(python3 "$registry" "$1") ;;
 esac
 if [[ ! -f /.dockerenv || ! -f /opt/ros/jazzy/setup.bash ]]; then
@@ -17,7 +23,16 @@ if [[ ! -f /.dockerenv || ! -f /opt/ros/jazzy/setup.bash ]]; then
 fi
 frontend="$1"
 shift
+if [[ $frontend == prepare-backend ]]; then exec bash src/navlab_mapping/scripts/prepare_backend.sh "$@"; fi
 source /opt/ros/jazzy/setup.bash
+if [[ $frontend == benchmark || $frontend == report ]]; then
+    export PYTHONPATH="$PWD/src/navlab_mapping:$PWD/src/navlab_evaluation:${PYTHONPATH:-}"
+    exec python3 src/navlab_bringup/scripts/benchmark.py "$frontend" "$@"
+fi
+if [[ $frontend == backend ]]; then
+    export PYTHONPATH="$PWD/src/navlab_mapping:${PYTHONPATH:-}"
+    exec python3 -m navlab_mapping.offline "$@"
+fi
 export ROS_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}"
 if [[ ($frontend != view && ! -f install/navlab_simulation/lib/libnavlab_imu.so) ||
       ! -x install/navlab_mapping/lib/navlab_mapping/saved_map ||

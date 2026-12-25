@@ -1,14 +1,14 @@
 # 离线建图实验与前端回放
 
-在工作区根目录执行 `./navlab.sh`，可用原始包 `bags/building_full_01` 运行 E1 的 FAST-LIO2、E2 的 Point-LIO、E3 的 DLIO、E4 的 KISS-ICP 或 E5 的 [GLIM GPU](../src/navlab_localization/README.md#glim-gpu-里程计) 前端并导出轨迹和累计地图。下表为五组计划，每次只运行一组。完整 SLAM 框架和独立后端尚待接入。
+在工作区根目录执行 `./navlab.sh`，可用原始包 `bags/building_full_01` 运行 E1 的 FAST-LIO2、E2 的 Point-LIO、E3 的 DLIO、E4 的 KISS-ICP 或 E5 的 [GLIM GPU](../src/navlab_localization/README.md#glim-gpu-里程计) 前端并导出轨迹和累计地图。下表为五组计划，每次只运行一组。离线后端通过[单独命令](backend_design.md)运行。
 
 | 实验 | 方案标识 | 前端 | 后端 | 运行方式 |
 | --- | --- | --- | --- | --- |
-| E1 | fastlio2 | [FAST-LIO2（Ericsii）](https://github.com/Ericsii/FAST_LIO_ROS2/tree/ros2) | 按需接入独立后端 | 前端独立运行，入选后可直连或回放 |
-| E2 | pointlio | Point-LIO | 按需接入独立后端 | 前端独立运行，入选后可直连或回放 |
-| E3 | dlio | DLIO | 按需接入独立后端 | 前端独立运行，入选后可直连或回放 |
-| E4 | kiss_slam | KISS-ICP | KISS-SLAM 原生后端 | 原生离线运行，仅用激光 |
-| E5 | glim | GLIM | GLIM 原生后端 | 原生离线运行，激光与 IMU |
+| E1 | fastlio2 | [FAST-LIO2（Ericsii）](https://github.com/Ericsii/FAST_LIO_ROS2/tree/ros2) | B3 · RTAB-Map，可选 B4 | 可选归档后离线处理 |
+| E2 | pointlio | Point-LIO | B3 · RTAB-Map、B4 · HBA | 可选归档后离线处理 |
+| E3 | dlio | DLIO | B3 · RTAB-Map，可选 B4 | 可选归档后离线处理 |
+| E4 | kiss_icp | KISS-ICP | B5 · KISS-SLAM，可选 B4 | 原生运行或导入轨迹，仅用激光 |
+| E5 | glim | GLIM | B2 · GLIM 原生后端，可选 B4 | 原生离线运行，激光与 IMU |
 
 ## 第一轮：前端里程计与基础建图
 
@@ -183,19 +183,42 @@ done
 
 ## 第二轮：按需优化与完整系统对比
 
-从原始包重跑入选前端，接入独立后端做回环检测和全局优化。后端另行选型，位姿图优化（PGO）是候选方案之一。单次建图可直接连接。后端支持关键帧输入时可只保留关键帧和位姿。需要反复逐帧回放时再录前端包。将优化结果写入新目录，保留第一轮结果用于对照。HBA 仅作为后续可选精化。
+**[五条建图路线的后端测试报告](reports/backend-04/README.md)** 汇总了 `building_full_04` 上 275 个共同时间戳的 18 组结果。[离线交互版](reports/backend-04/index.html)可任选两组查看误差曲线和地图切片。
 
-E4 的 KISS-SLAM 和 E5 的 GLIM 分别以 `native` 模式处理同一份原始数据，保留原生后端，参加最终地图和系统性能比较。独立运行 KISS-ICP 和 GLIM GPU 时只评估里程计。
+依照[后端设计](backend_design.md)，组内比较优化前后的变化，跨路线比较完整系统。此次覆盖 B2 至 B5，B1 待接入。这份历史报告的 B5 采用独立发布包运行并导入轨迹。现可通过[统一批量入口](backend_design.md#一次运行五条路线)使用固定源码复跑。源码版本与构建条件见[后端依赖表](../src/third_party/README.md#建图后端依赖)。
+
+| 实验 | 输入与路线 | 重点检查 |
+| --- | --- | --- |
+| B1 · GLIM Pose Graph（待接入） | E5 子地图 → 配准 → 相对位姿约束 | 记录候选、通过验证的回环数和优化前后误差。 |
+| B2 · GLIM Global Mapping GPU | E5 子地图 → 重叠区域 VGICP 几何因子 | 与 B1 使用相同里程计和子地图，记录 IMU 因子配置差异，比较少回环路段的墙面重影与轨迹误差。 |
+| B3 · RTAB-Map | E1 / E2 / E3 外部里程计和机体系点云 → RTAB-Map 核心库 | 验证外部激光惯性里程计与点云输入、时间同步、邻近匹配与地图数据库保存。 |
+| B4 · HBA | E2 逐帧或关键帧点云和对应初始位姿 → 离线分层优化 | 在相同帧集上重建优化前后的地图，比较墙面厚度、楼梯连接与轨迹误差。 |
+| B5 · KISS-SLAM | 原始激光包 → 原生完整流程 | 先比较本次原生运行的未修正轨迹和优化轨迹，再与 E4 比较系统表现。 |
+
+B3、B4 可复用三种外部前端的归档，B4 也可接在 B3 或原生系统之后。无归档时需从原始包重跑入选前端，或复用已保存的逐帧点云与位姿。累计 `map.pcd` 无法恢复各帧观测。B4 在独立工作目录准备 `pcd/0.pcd` 等编号文件和 `pose.json`，位姿顺序为 `tx ty tz qw qx qy qz`。上游会改写 `pose.json`，须另存初始位姿及帧号与时间戳的对应关系。
+
+### Point-LIO 整包后端对照（早期单项测试）
+
+在 `building_full_04` 上从首个有效配对（3.3 s）起每十帧选一帧。四组均有 276 个时间戳精确匹配真值，按首个共同位姿对齐。HBA 使用两层、两个线程。五条路线横评从 4.2 s 起选取 275 帧，采样时刻不同，两次精化结果应分开解读。
+
+| 处理方式 | 三维位置 RMSE (cm) | 最大误差 (cm) | 终点误差 (cm) |
+| --- | ---: | ---: | ---: |
+| Point-LIO | 6.66 | 12.05 | 7.67 |
+| + RTAB-Map | 6.66 | 12.05 | 7.67 |
+| + HBA | 12.07 | 21.84 | 19.26 |
+| + RTAB-Map → HBA | 12.49 | 21.03 | 14.49 |
+
+RTAB-Map 数据库包含 276 个节点和 275 对相邻边，无闭合边。另将前 30 帧按索引 0 到 29 再倒序到 0 重放，赋予递增时间戳，获得 25 条去重后的空间邻近闭合边。该合成测试仅验证接口。当前采样和参数下，HBA 增大了轨迹误差，保留为可选步骤。地图几何质量还需单独评估。
 
 ## 启动与回放
 
-拟由[启动模块](../src/navlab_bringup/README.md)协调以下四种运行方式。
+以下为规划分类，当前命令见[后端运行说明](backend_design.md#运行)。拟由[启动模块](../src/navlab_bringup/README.md)通过 `pipeline` 选择以下处理路径，现有 `mode` 继续控制播放节奏。
 
 | 模式 | 数据流 |
 | --- | --- |
 | `frontend` | 原始包 → 前端 → 估计轨迹与累计 PCD |
 | `direct` | 原始包 → 前端 → 独立后端 |
-| `backend` | 前端包 → 独立后端 |
+| `backend` | 前端包 → 独立后端或文件适配器 |
 | `native` | 原始包 → 完整 SLAM 框架 → 原生结果 |
 
 只改后端参数时可重放同一份前端包。更改传感器外参、时间处理、前端参数或代码后应重新生成对应输入。

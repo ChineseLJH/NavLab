@@ -52,7 +52,8 @@ def mapping_view(template, saved=None, namespace=None):
                          'Topic': topic(path), 'Line Style': 'Billboards', 'Line Width': 0.08,
                          'Color': color, 'Buffer Length': 1})
     if saved:
-        from navlab_mapping.saved import read_map
+        from navlab_mapping.saved import read_map, saved_frame
+        manager['Global Options']['Fixed Frame'] = saved_frame(saved)
         xyz = read_map(saved)
         low, high = xyz.min(axis=0), xyz.max(axis=0)
         orbit = manager['Views']['Current']
@@ -85,6 +86,7 @@ def generate_launch_description():
         DeclareLaunchArgument('output', default_value=''),
         DeclareLaunchArgument('frames', default_value='0', description='0 = no frame limit'),
         DeclareLaunchArgument('icp_voxel', default_value=str(FRONTENDS['kiss_icp'].voxel)),
+        DeclareLaunchArgument('archive_stride', default_value='0', description='Save every Nth paired body cloud, 0 disables'),
         DeclareLaunchArgument('map_voxel', default_value='0.05'),
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('startup_delay', default_value='2.0',
@@ -148,7 +150,8 @@ def start_mapping(context, sim):
                     on_exit=Shutdown(reason=f'{executable} exited'))
 
     recorder = process('navlab_mapping', 'map_recorder', **common, source=get('source'),
-                       frames=limit, map_voxel=voxel, frontend=name, keep_view=rviz)
+                       frames=limit, map_voxel=voxel, frontend=name, keep_view=rviz,
+                       archive_stride=int(get('archive_stride')))
     config = Path(get_package_share_directory('navlab_localization')) / 'config' / f'{name}.yaml'
     options = {'config': config, 'live': not bag} if use_imu else {'icp_voxel': icp}
     frontend = process('navlab_localization', 'frontend_node', folder=folder, frontend=name, **options)

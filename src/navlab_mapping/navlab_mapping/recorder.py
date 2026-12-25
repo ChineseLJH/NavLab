@@ -36,14 +36,38 @@ def write_pcd(path, count, chunks):
     temp.replace(path)
 
 
-class Recorder:
-    def __init__(self, folder, voxel):
-        self.folder, self.voxel = folder, voxel
-        folder.mkdir(parents=True, exist_ok=True)
-        self.file = (folder / 'frontend.tum').open('x', buffering=1)
-        self.poses, self.pending, self.grid = {}, {}, set()
-        # Packed XYZ is shared by the RViz snapshots and the binary PCD writer.
+class VoxelMap:
+    def __init__(self, voxel):
+        self.voxel = voxel
+        self.grid = set()
         self.map_xyz = array('B')
+
+    def insert(self, points):
+        # Signed 21-bit indices per axis. Keep one measured point in each output voxel.
+        cells = np.floor(points / self.voxel).astype(np.int64) + (1 << 20)
+        if np.any((cells < 0) | (cells >= 1 << 21)):
+            raise ValueError('Map exceeds voxel index range')
+        keys = (cells[:, 0] << 42) | (cells[:, 1] << 21) | cells[:, 2]
+        keys, idx = np.unique(keys, return_index=True)
+        values = points[idx].astype('<f4').view('V12').reshape(-1)
+        for key, value in zip(keys.tolist(), values.tolist()):
+            if key not in self.grid:
+                self.grid.add(key)
+                self.map_xyz.frombytes(value)
+
+
+class Recorder(VoxelMap):
+    def __init__(self, folder, voxel, archive_stride=0):
+        super().__init__(voxel)
+        if archive_stride < 0:
+            raise ValueError('archive_stride must be nonnegative')
+        self.archive_stride = archive_stride
+        self.folder = folder
+        folder.mkdir(parents=True, exist_ok=True)
+        if archive_stride:
+            (folder / 'clouds').mkdir()
+        self.file = (folder / 'frontend.tum').open('x', buffering=1)
+        self.poses, self.pending = {}, {}
         self.cloud_count = self.matched = 0
         self.last = [-1, -1]
         self.frames = None
@@ -73,18 +97,12 @@ class Recorder:
         cloud = self.pending.pop(t)
         if cloud.header.frame_id != self.frames[1]:
             raise ValueError('Cloud and odometry child frames differ.')
-        points = transform(xyz(cloud), self.poses[t])
-        # Signed 21-bit indices per axis. Keep one measured point in each output voxel.
-        cells = np.floor(points / self.voxel).astype(np.int64) + (1 << 20)
-        if np.any((cells < 0) | (cells >= 1 << 21)):
-            raise ValueError('Map exceeds voxel index range')
-        keys = (cells[:, 0] << 42) | (cells[:, 1] << 21) | cells[:, 2]
-        keys, idx = np.unique(keys, return_index=True)
-        values = points[idx].astype('<f4').view('V12').reshape(-1)
-        for key, value in zip(keys.tolist(), values.tolist()):
-            if key not in self.grid:
-                self.grid.add(key)
-                self.map_xyz.frombytes(value)
+        body = xyz(cloud)
+        self.insert(transform(body, self.poses[t]))
+        if self.archive_stride and self.matched % self.archive_stride == 0:
+            if not len(body):
+                raise ValueError('Empty archive frame')
+            write_pcd(self.folder / 'clouds' / f'{t}.pcd', len(body), [body.astype('<f4').tobytes()])
         self.matched += 1
         if self.matched == 1 or self.matched % 50 == 0:
             print(f'paired={self.matched} poses={len(self.poses)} points={len(self.grid)}', flush=True)

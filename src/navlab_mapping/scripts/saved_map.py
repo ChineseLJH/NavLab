@@ -10,7 +10,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import PointCloud2, PointField
 
-from navlab_mapping.saved import read_map
+from navlab_mapping.saved import read_map, saved_frame
 
 
 def main():
@@ -20,18 +20,22 @@ def main():
     qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     xyz = read_map(folder)
     cloud = PointCloud2(height=1, width=len(xyz), point_step=12, row_step=12*len(xyz), is_dense=True)
-    cloud.header.frame_id = 'odom'
+    trajectory = folder / 'optimized.tum'
+    frame = saved_frame(folder)
+    if not trajectory.is_file():
+        trajectory = folder / 'frontend.tum'
+    cloud.header.frame_id = frame
     cloud.fields = [PointField(name=k, offset=4*i, datatype=PointField.FLOAT32, count=1)
                     for i, k in enumerate('xyz')]
     cloud.data = xyz.tobytes()
     node.create_publisher(PointCloud2, 'map', qos).publish(cloud)
     node.get_logger().info(f'{folder}: {len(xyz)} points')
-    if (folder/'frontend.tum').is_file():
+    if trajectory.is_file():
         route = Route()
-        route.header.frame_id = 'odom'
-        for t, x, y, z, qx, qy, qz, qw in np.loadtxt(folder/'frontend.tum', ndmin=2).tolist():
+        route.header.frame_id = frame
+        for t, x, y, z, qx, qy, qz, qw in np.loadtxt(trajectory, ndmin=2).tolist():
             pose = PoseStamped()
-            pose.header.frame_id = 'odom'
+            pose.header.frame_id = frame
             pose.header.stamp.sec, pose.header.stamp.nanosec = divmod(round(t*1e9), 10**9)
             p, q = pose.pose.position, pose.pose.orientation
             p.x, p.y, p.z = x, y, z

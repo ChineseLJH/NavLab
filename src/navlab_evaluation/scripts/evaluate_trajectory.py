@@ -21,8 +21,9 @@ def relative(xyz, rotations):
     return origin.apply(xyz - xyz[0]), origin * rotations
 
 
-def evaluate(folder, truth_path):
-    est = load(folder / 'frontend.tum')
+def evaluate(folder, truth_path, stage='frontend'):
+    est = load(folder / f'{stage}.tum')
+    suffix = '' if stage == 'frontend' else '_' + stage
     gt = load(truth_path)
     t = est[:, 0]
     right = np.searchsorted(gt[:, 0], t).clip(1, len(gt)-1)
@@ -42,7 +43,7 @@ def evaluate(folder, truth_path):
                    exact=int(exact.sum()), position_rmse_m=float(np.sqrt(np.mean(pos**2))),
                    position_max_m=float(pos.max()), final_error_m=float(pos[-1]),
                    orientation_max_deg=float(angle.max()), orientation_peak_s=float(elapsed[angle.argmax()]))
-    (folder / 'evaluation.json').write_text(json.dumps(metrics, indent=2) + '\n')
+    (folder / f'evaluation{suffix}.json').write_text(json.dumps(metrics, indent=2) + '\n')
     print(json.dumps(metrics, indent=2))
 
     import matplotlib
@@ -50,7 +51,7 @@ def evaluate(folder, truth_path):
     import matplotlib.pyplot as plt
     fig, axes = plt.subplots(3, figsize=(10, 9), gridspec_kw={'height_ratios': [2, 1, 1]},
                              constrained_layout=True)
-    for route, name, color in [(ref, 'Ground truth', '#147577'), (pred, 'Frontend', '#d14c25')]:
+    for route, name, color in [(ref, 'Ground truth', '#147577'), (pred, stage.upper(), '#d14c25')]:
         axes[0].plot(*route[:, :2].T, label=name, color=color, lw=1.3)
     axes[0].set(xlabel='X (m)', ylabel='Y (m)', aspect='equal')
     axes[0].legend()
@@ -59,7 +60,7 @@ def evaluate(folder, truth_path):
         ax.set(xlabel='Elapsed time (s)', ylabel=label)
     for ax in axes:
         ax.grid(alpha=0.2)
-    fig.savefig(folder / 'trajectory.png', dpi=150)
+    fig.savefig(folder / f'trajectory{suffix}.png', dpi=150)
     plt.close(fig)
 
 
@@ -67,5 +68,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('--truth', type=Path, help='Reference TUM file')
+    parser.add_argument('--stage', choices=['frontend', 'rtab', 'hba', 'optimized'], default='frontend')
     args = parser.parse_args()
-    evaluate(args.folder, args.truth or args.folder / 'ground_truth.tum')
+    evaluate(args.folder, args.truth or args.folder / 'ground_truth.tum', args.stage)

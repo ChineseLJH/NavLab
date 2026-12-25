@@ -1,0 +1,18 @@
+{
+  "Optimizer/Strategy": "0",
+  "Reg/Strategy": "1",
+  "Icp/Strategy": "0",
+  "Icp/VoxelSize": "0.2",
+  "Icp/PointToPlane": "true",
+  "Icp/MaxCorrespondenceDistance": "0.5",
+  "Icp/CorrespondenceRatio": "0.4",
+  "Mem/GenerateIds": "false",
+  "Mem/RehearsalSimilarity": "1",
+  "Mem/STMSize": "10",
+  "RGBD/LinearUpdate": "0",
+  "RGBD/AngularUpdate": "0",
+  "RGBD/ProximityBySpace": "true",
+  "RGBD/ProximityMaxGraphDepth": "0",
+  "RGBD/ProximityPathMaxNeighbors": "1",
+  "RGBD/CreateOccupancyGrid": "false"
+}

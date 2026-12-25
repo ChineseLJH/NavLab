@@ -1,11 +1,15 @@
 """Read the binary XYZ format exported by Recorder, without changing the run."""
+import json
 from pathlib import Path
 
 import numpy as np
 
 
 def read_map(folder):
-    path = Path(folder) / 'map.pcd'
+    return read_xyz(Path(folder) / 'map.pcd')
+
+
+def read_xyz(path):
     with path.open('rb') as f:
         header = {}
         for _ in range(32):
@@ -21,3 +25,10 @@ def read_map(folder):
     if count <= 0 or path.stat().st_size != offset + 12 * count:
         raise ValueError(f'Empty or incomplete map: {path}')
     return np.memmap(path, dtype='<f4', mode='r', offset=offset, shape=(count, 3))
+
+
+def saved_frame(folder):
+    manifest = Path(folder) / 'run.json'
+    if manifest.exists():
+        return json.loads(manifest.read_text()).get('map_frame', 'odom')
+    return 'odom'

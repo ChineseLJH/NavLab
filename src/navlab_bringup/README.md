@@ -12,11 +12,11 @@
 
 ## 数据源切换
 
-前端可读取实时传感器或原始数据包。独立建图后端可直接订阅[前端输出](../navlab_localization/README.md)，也可读取录制的相同话题。完整 SLAM 框架可使用自己的运行入口，通过导出文件交接结果。
+前端可读取实时传感器或原始数据包。通过 `archive_stride:=10` 可每十个配对保存一帧机体系点云，默认关闭。[离线后端](../../docs/backend_design.md)通过 `./navlab.sh backend` 单独启动，读取前端归档或原生系统数据。
 
 启动时为每条输入选择一个来源，统一仿真或回放时钟，避免重复发布坐标变换和控制指令。结束回放后，等下游处理完积压数据再保存结果。数据格式转换由对应模块负责。
 
-录制与回放示例见[离线建图实验](../../docs/mapping_experiments.md)。
+通过 `./navlab.sh benchmark bags/building_full_04` 启动[五路线批量评估](../../docs/backend_design.md#一次运行五条路线)，根据精确共同时间戳选择后端输入，自动生成报告。录制与回放示例见[离线建图实验](../../docs/mapping_experiments.md)。
 
 ## 建图入口与模式切换
 

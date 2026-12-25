@@ -2,7 +2,7 @@
 
 NavLab 面向四足机器人，将环境感知、离线建图和自主导航分开组织。仿真与实机共用传感器和里程计接口，具体雷达型号、扫描方式及消息格式由接入层处理。
 
-**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP、FAST-LIO2、Point-LIO 与 DLIO 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。[开发镜像](.devcontainer/Dockerfile)默认准备 [GLIM GPU 里程计](src/navlab_localization/README.md#glim-gpu-里程计)所需的独立依赖。全局优化与导航尚待接入。第三方源码已纳入版本清单，编译与运行兼容性需要分别验证。
+**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP、FAST-LIO2、Point-LIO 与 DLIO 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。[开发镜像](.devcontainer/Dockerfile)默认准备 [GLIM GPU 里程计](src/navlab_localization/README.md#glim-gpu-里程计)所需的独立依赖。[离线后端](docs/backend_design.md)支持 RTAB-Map、原生 GLIM GPU 建图及可选 HBA 精化，KISS-SLAM 支持本地源码构建和原生运行。通过[批量入口](docs/backend_design.md#一次运行五条路线)可运行五条路线并生成报告。导航尚待接入。[五组后端实验的上游源码](src/third_party/README.md#建图后端依赖)已纳入版本清单，编译与运行兼容性需要分别验证。
 
 ## 三种工作模式
 
@@ -79,3 +79,4 @@ map → odom → base_link → 传感器坐标系
 - [仿真模块与启动方式](src/navlab_simulation/README.md)
 - [Gazebo 场景与采集笔记](docs/simulation_notes.md)
 - [前端测试、录包方法与调参指南](docs/mapping_experiments.md)
+- [后端测试报告 · 五条路线与 18 组结果](docs/reports/backend-04/README.md) · [首次横评](docs/reports/backend-04/index.html) · [统一入口复测](docs/reports/backend-04/source-run/index.html)

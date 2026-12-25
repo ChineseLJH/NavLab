@@ -26,6 +26,14 @@ ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/fastlio2/*/ | head
 
 读包节点提取 `ground_truth.tum`。也可传入 `--truth 文件路径`。评估使用首个共同位姿对齐，位置线性插值，姿态球面插值，不外推，不跨越超过 0.1 秒的真值空缺。输出 `evaluation.json` 和 `trajectory.png`。RViz 的黄色轨迹仅用于目视对照。
 
+## 五条路线的批量评估
+
+在项目根目录运行 `./navlab.sh benchmark bags/building_full_04`，或用 `./navlab.sh report 批次目录` 从已有批次重新生成报告。详见[准备与启动方式](../../docs/backend_design.md#一次运行五条路线)。
+
+[评估器](navlab_evaluation/benchmark.py)读取相同时间戳的位姿和点云，使用首姿变换同时对齐轨迹和地图。批量评估要求真值时间戳精确匹配。参考地图用对应的原始点云和真值位姿重建。估计图与参考图双向计算 10 cm 内近邻覆盖率，再取调和平均得到 F1。无匹配时为零。对于经过裁剪的点云，评估器先按相同的原始观测重新拼图。
+
+`metrics.csv` 汇总位置、姿态、地图指标与相对于批次根目录的 PCD 路径。`errors.csv` 使用原始时间戳秒数，图表横轴为相对首个共同位姿的秒数。`evaluation.json` 保留纳秒时间、结果来源和各阶段指标。HTML 内嵌切片，地图视窗固定为当前巡航建筑的二楼、四楼与侧视区域。其他场景需调整显示范围。原始观测和真值不随报告网页导出。
+
 ## 运行统计
 
 | 结果文件 | 含义 |

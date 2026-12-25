@@ -6,7 +6,7 @@
 
 ## 恢复源码
 
-在新工作区根目录执行以下命令，恢复固定版本并初始化前端依赖。
+在新工作区根目录执行以下命令，恢复固定版本并初始化 FAST-LIO2 子模块。
 
 ```bash
 vcs import src/third_party < src/third_party/third_party.repos
@@ -24,5 +24,19 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | kiss-slam | 离线 Python 框架，通过 KISS-ICP 读取数据。单独安装 Python 依赖，不作为 ROS 2 节点编译。 |
 | glim、glim_ros2 | GLIM 核心库与 ROS 2 接口，上游列出 Jazzy 安装方式。 |
 | livox_ros_driver2 | 原生硬件入口所需的 Livox 消息及驱动。NavLab 仿真快照适配器不依赖该驱动。上游 build.sh 支持 jazzy，需按 ROS 2 流程准备 package.xml。 |
+
+## 建图后端依赖
+
+B5 的发布包探索与固定源码构建分开记录，详见[源码与依赖设计](../../docs/backend_design.md#b5-源码与依赖)。
+
+下表列出[第二轮实验](../../docs/mapping_experiments.md#第二轮按需优化与完整系统对比)的主要依赖。五组均已固定源码版本，[当前可用命令](../../docs/backend_design.md#运行)按阶段单独构建。由于本目录有 `COLCON_IGNORE`，常规工作区构建会跳过这些仓库。
+
+| 实验 | 上游目录 | 主要依赖与接入条件 |
+| --- | --- | --- |
+| B1 · GLIM Pose Graph | `glim`、`glim_ros2` | 复用 GLIM 子地图，需 GTSAM、gtsam_points 和 `libglobal_mapping_pose_graph.so`。 |
+| B2 · GLIM Global Mapping GPU | 同 B1 | 使用 `libglobal_mapping.so`，需支持 CUDA 的 gtsam_points 和 VGICP GPU 因子。独立的 `glim_native` 适配器加载隔离镜像中的 GLIM 库与配套配置。 |
+| B3 · RTAB-Map | [rtabmap](https://github.com/introlab/rtabmap)（master）、[rtabmap_ros](https://github.com/introlab/rtabmap_ros/tree/ros2)（ros2） | 核心库依赖 OpenCV、PCL。当前离线适配只构建核心库，ROS 2 包保留供扩展。当前核心为 0.25.5，`rtabmap_conversions` 要求 RTABMap 0.25.1 或更高兼容版本。 |
+| B4 · HBA | [HBA](https://github.com/hku-mars/HBA)（main） | 上游使用 ROS 1 catkin、PCL、Eigen3、GTSAM。NavLab 在构建目录生成独立命令行版本，按文件交换点云和位姿。 |
+| B5 · KISS-SLAM | `kiss-slam`、`kiss-icp` | 从两个固定提交构建本地 wheel，独立 Python 环境使用 MapClosures 2.0.2、Open3D 0.20.0。由上游 CMake 处理 g2o、SuiteSparse、Bonxai 等依赖。 |
 
 清单不包含系统依赖。源码可用、Jazzy 编译通过和实际数据兼容需分别确认。只使用[仿真模块](../navlab_simulation/README.md)时可单独构建该包。

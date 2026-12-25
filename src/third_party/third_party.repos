@@ -31,3 +31,15 @@ repositories:
     type: git
     url: https://github.com/dfloreaa/point_lio_ros2.git
     version: a8e2d0d5090af97ead8dd4fac3d37cf3dbb33ff7
+  HBA:
+    type: git
+    url: https://github.com/hku-mars/HBA.git
+    version: a0cdd474996fd9bb76888c8d1839b49b70aa0818
+  rtabmap:
+    type: git
+    url: https://github.com/introlab/rtabmap.git
+    version: d9af94e189bb6b66ace541aed1c9898f058a6cf1
+  rtabmap_ros:
+    type: git
+    url: https://github.com/introlab/rtabmap_ros.git
+    version: 0a9e48f5e55768d47437721cf4779309c3cb50bb
