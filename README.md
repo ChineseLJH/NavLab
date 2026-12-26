@@ -1,6 +1,8 @@
-# NavLab · 三维激光雷达建图与评估
+<h1 align="center">
+  <img src="docs/images/navlab.svg" alt="NavLab" width="288">
+</h1>
 
-NavLab 是面向四足机器人导航的 ROS 2 实验平台。用 Gazebo 采集一次点云和 IMU 数据，就能在同一份 rosbag 上运行五条 SLAM 路线，对比轨迹漂移、楼层重影和逐帧耗时。
+NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图与评估平台**。用 Gazebo 采集一次点云和 IMU 数据，就能在同一份 rosbag 上运行五条 SLAM 路线，对比轨迹漂移、楼层重影和逐帧耗时。
 
 [查看实验报告](docs/reports/backend-04/README.md) · [快速开始](#快速开始) · [前端性能对比](docs/mapping_experiments.md#五个前端的整包测试) · [系统架构](docs/architecture.md)
 
@@ -10,13 +12,30 @@ NavLab 是面向四足机器人导航的 ROS 2 实验平台。用 Gazebo 采集�
 
 ## 五条路线如何比较
 
-在 `building_full_04` 实验中，五条路线分别处理同一份 rosbag 的 2,753 帧点云。NavLab 从五条轨迹共有的时间戳中每 10 帧选一帧，用相同的 275 帧重建地图、计算误差。每条路线都保留优化前后的结果，共 18 组。
+在 `building_full_04` 实验中，五条路线分别处理同一份 rosbag 的 2,753 帧点云。[前端对比](docs/mapping_experiments.md#五个前端的整包测试)使用 2,743 个共同位姿评估轨迹，逐帧统计耗时。[后端复测](docs/reports/backend-04/README.md#统一批量入口复测)单独运行五条路线，从共同时间戳中每 10 帧选一帧，用相同的 275 帧重建地图、计算误差，共 18 组结果。
 
 | 路线 | 建图后端 | 可选的 HBA 精化 |
 | --- | --- | --- |
 | FAST-LIO2、Point-LIO、DLIO | 统一接入 RTAB-Map | 直接精化前端轨迹，或精化后端轨迹 |
 | GLIM | 原生 GPU 全局建图 | 精化全局优化后的轨迹 |
 | KISS-ICP / KISS-SLAM | KISS-SLAM 原生图优化 | 精化图优化后的轨迹 |
+
+<details>
+<summary>展开查看 18 组复测结果 · 轨迹误差与地图重合度</summary>
+
+每格依次为 **三维位置 RMSE（cm，越低越好） / 全图 F1（%，越高越好）**。横线表示未测试该组合。
+
+| 路线 | 前端 | 接后端 | 前端直接接 HBA | 后端再接 HBA |
+| --- | ---: | ---: | ---: | ---: |
+| Point-LIO | 6.66 / 99.28 | 6.66 / 99.28 | 11.64 / 92.25 | 11.81 / 91.40 |
+| FAST-LIO2 | 13.52 / 94.49 | 13.52 / 94.49 | 10.83 / 92.60 | 11.60 / 91.69 |
+| DLIO | 14.25 / 78.60 | 14.25 / 78.60 | 12.29 / 87.44 | 12.35 / 87.99 |
+| GLIM | 6.11 / 97.04 | 8.07 / 93.66 | — | 12.04 / 88.82 |
+| KISS-SLAM | 178.51 / 55.91 | 178.51 / 55.91 | — | 172.14 / 51.04 |
+
+本轮三条 RTAB-Map 路线均未形成闭合边。GLIM 的位置误差在首次横评中下降，复测中上升。KISS-SLAM 只生成了一张子地图，未接受回环。两轮实验的差异见[后端报告](docs/reports/backend-04/README.md)，复测原始指标见 [CSV](docs/reports/backend-04/source-run/metrics.csv)。
+
+</details>
 
 **轨迹误差更小，地图就更准吗？** 在这次[复测](docs/reports/backend-04/source-run/metrics.csv)中，FAST-LIO2 直接接入 HBA 后，位置 RMSE 从 13.52 cm 降至 10.83 cm，地图 F1 却从 94.49% 降至 92.60%。可以结合[楼层切片](docs/reports/backend-04/README.md#地图效果)检查墙面和楼梯边缘的重影。
 
