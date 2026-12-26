@@ -1,0 +1,110 @@
+"""Host-side workflow checks. Never launch Docker or ROS."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import mapping
+import mapping_menu
+
+
+class MappingTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.enterContext(contextlib.chdir(self.tmp.name))
+        self.bag = Path('bags/demo')
+        self.bag.mkdir(parents=True)
+        (self.bag / 'data.mcap').touch()
+        self.create_metadata('/lidar/points', '/lidar/imu', '/ground_truth/odom')
+
+    def create_metadata(self, *topics):
+        info = dict(storage_identifier='mcap', topics_with_message_count=[
+            dict(topic_metadata=dict(name=topic), message_count=679) for topic in topics])
+        (self.bag / 'metadata.yaml').write_text(json.dumps(dict(rosbag2_bagfile_information=info)))
+
+    def route(self, frontend, backend='none', refine='none', *args):
+        return mapping.plan(mapping.parse(['--bag', 'demo', '--frontend', frontend,
+                                           '--backend', backend, '--refine', refine, *args]))
+
+    def test_compatibility_matrix(self):
+        for frontend in mapping.FRONTENDS:
+            for backend in mapping.BACKENDS:
+                for refine in ['none', 'hba']:
+                    native = {'glim': 'glim', 'kiss_icp': 'kiss_slam'}.get(frontend)
+                    valid = backend == (native or 'rtabmap') or (
+                        backend == 'none' and (not native or refine == 'none'))
+                    with self.subTest(route=(frontend, backend, refine)):
+                        if valid:
+                            plan = self.route(frontend, backend, refine)
+                            self.assertEqual(plan.bag, self.bag)
+                            self.assertFalse(plan.no_eval)
+                        else:
+                            with self.assertRaises(ValueError):
+                                self.route(frontend, backend, refine)
+
+    def test_realtime_and_input_guardrails(self):
+        self.create_metadata('/lidar/points')
+        self.assertTrue(self.route('kiss_icp').no_eval)
+        with self.assertRaisesRegex(ValueError, 'imu'):
+            self.route('pointlio')
+        for args in ('--sim --frontend dlio --backend rtabmap',
+                     '--bag demo --mode realtime --frontend pointlio --refine hba',
+                     '--bag demo --frontend glim --backend glim --stride 0',
+                     '--sim --frontend fastlio2 --voxel nan'):
+            with self.assertRaises(ValueError):
+                mapping.plan(mapping.parse(args.split()))
+        with self.assertRaisesRegex(ValueError, '55'):
+            self.route('kiss_icp', 'kiss_slam', 'hba', '--frames', '50')
+
+    def test_archive_plan_has_no_bag_dependency(self):
+        folder = Path('data/original/frontend')
+        (folder / 'clouds').mkdir(parents=True)
+        (folder / 'frontend.tum').touch()
+        meta = dict(frontend='dlio', status='complete', archive_stride=5, map_voxel=0.08,
+                    points=3, paired=900, received=900, bag='bags/missing')
+        (folder / 'run.json').write_text(json.dumps(meta))
+        args = ['--archive', str(folder), '--refine', 'hba']
+        plan = mapping.plan(mapping.parse(args))
+        self.assertEqual((plan.frontend, plan.stride, plan.voxel), ('dlio', 5, 0.08))
+        self.assertTrue(plan.no_eval)
+        for extra in (['--stride', '6'], ['--frontend', 'glim'], ['--frames', '3']):
+            with self.assertRaises(ValueError):
+                mapping.plan(mapping.parse(args + extra))
+
+    def menu(self, answers):
+        output = io.StringIO()
+        with patch('builtins.input', side_effect=answers), contextlib.redirect_stdout(output), \
+                patch.object(mapping_menu, 'launch', side_effect=SystemExit) as launch, \
+                patch.object(sys, 'argv', ['mapping_menu.py']), self.assertRaises(SystemExit):
+            mapping_menu.main()
+        return output.getvalue(), launch.call_args.args
+
+    def test_menu_dispatch_and_advanced_options(self):
+        text, args = self.menu(['2', '1', '2', '2', '2', '2', '0.08', '2', '160', 'y', 'n', '1'])
+        self.assertIn('RTAB-Map', text)
+        self.assertNotIn('KISS-SLAM', text)
+        self.assertEqual(args[0], 'mapping')
+        plan = mapping.plan(mapping.parse(args[1:]))
+        self.assertEqual((plan.frontend, plan.backend, plan.refine), ('pointlio', 'rtabmap', 'hba'))
+        self.assertEqual((plan.voxel, plan.stride, plan.frames), (0.08, 2, 160))
+        self.assertTrue(plan.rviz and plan.no_eval)
+
+    def test_menu_native_and_sim(self):
+        text, args = self.menu(['2', '1', '5', '2', '1', '1'])
+        self.assertIn('KISS-SLAM', text)
+        self.assertNotIn('RTAB-Map', text)
+        self.assertEqual(mapping.plan(mapping.parse(args[1:])).backend, 'kiss_slam')
+        text, args = self.menu(['2', '2', '2', '1', '1'])
+        self.assertNotIn('RTAB-Map', text)
+        self.assertIn('--sim', args)
+        self.assertIn('--rviz', args)
+
+
+if __name__ == '__main__':
+    unittest.main()

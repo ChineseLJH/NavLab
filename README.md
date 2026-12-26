@@ -60,16 +60,39 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 
 仓库不含原始 rosbag 和 BuildingFull 场景资源。保持 `lidar-simulation` 容器运行，在仓库根目录按手头的数据选择一种方式。
 
-- **已有仿真 MCAP 包**　把包目录放入 `bags/`，执行 `./navlab.sh`，依次选择前端、rosbag 和离线模式。KISS-ICP 只需要点云，其他前端还需要同步的 IMU。详见[输入话题与回放方式](src/navlab_bringup/README.md)。
-- **从 Gazebo 开始**　按[仿真说明](src/navlab_simulation/README.md#启动)准备 BuildingFull 模型及其依赖，再执行下面的命令。在 RViz 中可以看到当前扫描、估计轨迹和累计地图。
+运行 `./navlab.sh`，选择 **2 建图 → 1 离线建图 → 数据包 → 前端 → 后端 → 地图精化**。菜单按前端列出可用组合，确认前可修改体素、采样间隔、帧数、RViz 和真值评估。菜单和命令行共用[同一套配置检查与执行流程](src/navlab_bringup/README.md#建图入口与模式切换)。
 
 ```bash
-./navlab.sh pointlio source:=sim follow:=true imu_profile:=noisy rviz:=true
+# 用本地 MCAP 包预览配置，不启动 ROS
+./navlab.sh mapping --bag building_full_04 --frontend pointlio --backend rtabmap --refine hba --dry-run
+
+# 首次使用 RTAB-Map 和 HBA 时准备依赖，再执行整条路线
+./navlab.sh prepare-backend all
+./navlab.sh mapping --bag building_full_04 --frontend pointlio --backend rtabmap --refine hba
+
+# 也可以只运行前端，或从 Gazebo 实时建图
+./navlab.sh mapping --bag building_full_04 --frontend pointlio
+./navlab.sh mapping --sim --frontend pointlio --rviz
 ```
 
-单次建图的结果保存在 `data/<前端>/<时间戳>/`。用 `./navlab.sh view` 重新查看最近保存的 `map.pcd` 和 `frontend.tum`，用 `performance.json` 查看耗时分布。
+结果在 `data/mapping/<数据集>/<时间戳>/`，可分别查看 `frontend/`、`backend/` 和 `hba/` 中的地图。具备同步真值的多阶段路线会生成 `evaluation/metrics.csv`。实时建图只运行前端，可从已归档的 LIO 结果重新优化。原有的前端、后端和批量实验命令保留。
 
-### 3. 批量评估
+### 3. 保存一版三维定位地图
+
+运行 `./navlab.sh`，选择「地图管理 → 建图结果」，输入 `/pointlio building_full` 筛选，按编号选定结果，选择「导出为定位地图」并输入地图名。回到「地图库」可查看和校验各版本。也可以直接使用命令行，下面以地图名 `building_full` 为例。
+
+```bash
+./navlab.sh maps runs pointlio building_full
+./navlab.sh maps export "data/mapping/building_full_04/<时间戳>/frontend" building_full  # 替换为上一步列出的实际路径
+./navlab.sh maps
+./navlab.sh maps info building_full
+./navlab.sh maps check building_full/v001
+./navlab.sh maps view building_full/v001
+```
+
+同名再次导出会新增版本。定位使用 `maps/building_full/v001/map.pcd`，来源和坐标系见同目录的 `run.json`。当前仅导出三维地图，[楼层和导航栅格接口](src/navlab_mapping/README.md#三维定位地图库)预留。
+
+### 4. 批量评估
 
 按[录包步骤](docs/mapping_experiments.md#测试包如何采集)采集包含真值的仿真包。下面使用复录示例的目录名。前三条命令用于首次准备 RTAB-Map、HBA、GLIM GPU 和 KISS-SLAM，首次构建需要联网。
 
@@ -87,7 +110,7 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | 工作模式 | 当前进度 |
 | --- | --- |
 | A · 未知环境避障与采集 | 已支持仿真航点巡航和录包。自主避障与探索待接入。 |
-| B · 离线建图 | 已支持前端回放、点云拼接、后端优化和批量评估。 |
+| B · 离线建图 | 已支持前端回放、点云拼接、后端优化、批量评估和三维定位地图版本管理。 |
 | C · 已知环境导航 | 计划接入先验地图定位、全局规划和局部避障。 |
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。

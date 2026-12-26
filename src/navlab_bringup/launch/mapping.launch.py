@@ -62,7 +62,7 @@ def mapping_view(template, saved=None, namespace=None):
         orbit['Yaw'] = 1.5708
         orbit['Pitch'] = 1.15
         keep = {'Accumulated map': 'map'}
-        if (saved/'frontend.tum').is_file():
+        if any((saved / name).is_file() for name in ('frontend.tum', 'optimized.tum')):
             keep['Estimated Path'] = 'path'
         displays[:] = [d for d in displays if d['Name'] in keep]
         for display in displays:

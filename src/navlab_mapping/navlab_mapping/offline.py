@@ -10,6 +10,7 @@ import time
 
 import numpy as np
 
+from .catalog import partial_run
 from .recorder import VoxelMap, transform, write_pcd, xyz
 from .saved import read_xyz
 
@@ -58,16 +59,22 @@ def select(trajectory, selected):
         raise ValueError(f'Missing selected pose at {e.args[0]}') from e
 
 
-def archived(folder, out, meta, selected=None):
+def archived(folder, out, meta, selected=None, sample_stride=None):
     run = json.loads((folder / 'run.json').read_text())
     stride = run.get('archive_stride', 0)
-    if run.get('status') not in ('limited', 'complete') or stride <= 0 or 'received' not in run:
+    if (run.get('status') != 'complete' and not partial_run(run)) or stride <= 0 or 'received' not in run:
         raise ValueError('Requires a completed frontend run with archive_stride:=N (N > 0)')
+    if run.get('status') == 'interrupted':
+        meta['partial_simulation'] = True
     stamps, poses = read_tum(folder / 'frontend.tum')
     if len(stamps) != run['paired'] or run['received'] != run['paired']:
         raise ValueError('Unpaired frontend archive')
     meta.update(frontend=run['frontend'], frames=run['frames'], archive_stride=stride,
                 bag=run['bag'], input_run=str(folder), extrinsic=run['extrinsic'])
+    if sample_stride is not None:
+        if sample_stride <= 0 or sample_stride % stride:
+            raise ValueError('Requested sampling does not match the archived clouds')
+        stride = meta['sample_stride'] = sample_stride
     stamps, poses = select((stamps[::stride], poses[::stride]), selected)
     for i, t in enumerate(stamps):
         cloud = folder / 'clouds' / f'{t}.pcd'
@@ -123,16 +130,31 @@ def run_native(name, bag, out, limit, meta):
     return path
 
 
-def run(args, out, meta, selected=None):
-    (out / 'pcd').mkdir()
+def run(args, out, meta, selected=None, seed=None, sample_stride=None):
+    if seed is not None:
+        # Reuse the finished backend's poses and exact scan order for a separate HBA stage.
+        prior = json.loads((seed / 'run.json').read_text())
+        if (not args.hba or args.backend != 'none' or args.native or selected is not None
+                or prior['status'] not in ('complete', 'limited') or prior['hba']):
+            raise ValueError('Expected a completed backend before HBA')
+        stamps, poses = read_tum(seed / 'optimized.tum')
+        if stamps != list(map(int, (seed / 'timestamps_ns.txt').read_text().split())):
+            raise ValueError('Backend timestamps do not match the saved scans')
+        (out / 'pcd').symlink_to(os.path.relpath(seed / 'pcd', out))
+        meta.update({k: prior[k] for k in ('frontend', 'backend', 'bag', 'archive_stride', 'frames', 'extrinsic')})
+        meta['input_run'] = str(seed)
+        if 'sample_stride' in prior:
+            meta['sample_stride'] = prior['sample_stride']
+    else:
+        (out / 'pcd').mkdir()
     if args.native:
         trajectory = args.trajectory
         if not trajectory:
             trajectory = run_native(args.native, args.input, out, args.frames, meta)
         stamps, poses = native(args.input, trajectory, args.stride, out, meta, selected)
         meta['frontend'] = args.native
-    else:
-        stamps, poses = archived(args.input, out, meta, selected)
+    elif seed is None:
+        stamps, poses = archived(args.input, out, meta, selected, sample_stride)
     count = len(stamps)
     if selected is not None:
         meta['selection'] = 'exact common timestamps from benchmark'
@@ -203,7 +225,7 @@ def parse_args(argv=None):
     return args
 
 
-def execute(args, out, selected=None):
+def execute(args, out, selected=None, *, seed=None, partial=False, sample_stride=None):
     out.mkdir(parents=True)
     print(out, flush=True)
     meta = dict(status='running', backend=args.native or args.backend, hba=args.hba, map_voxel=args.voxel)
@@ -212,8 +234,8 @@ def execute(args, out, selected=None):
     manifest = out / 'run.json'
     manifest.write_text(json.dumps(meta, indent=2))
     try:
-        run(args, out, meta, selected)
-        meta['status'] = 'complete'
+        run(args, out, meta, selected, seed, sample_stride)
+        meta['status'] = 'limited' if partial or meta.get('partial_simulation') else 'complete'
     except BaseException as e:
         meta.update(status='cancelled' if isinstance(e, KeyboardInterrupt) else 'failed', error=str(e))
         raise

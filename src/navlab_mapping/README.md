@@ -27,3 +27,24 @@
 [评估模块](../navlab_evaluation/README.md)读取导出结果。供导航使用的地图需明确全局原点和楼层关系，使定位点云与导航栅格在同一全局参考系中对齐。
 
 [记录节点](scripts/map_recorder.py)按完全相同的时间戳配对 `/lio/odom` 和 `/lio/cloud_body`。读包时通过 `/mapping/paired` 确认已入图或明确标记为初始化的时间戳，读包结束时用 `/mapping/finish` 请求保存。`run.json` 分别记录入图帧数 `paired` 和初始化帧数 `initializing`，两者之和应与预期输入帧数相同。完整结果包含 `map.pcd`、`trajectory.pcd` 和 `frontend.tum`。有订阅时每隔至少 5 秒发布一次最多 10 万点的 `/mapping/preview`，读包正常保存完成时，若开启可视化，则在同一话题保留完整降采样点云供 RViz 显示。预览采样不改变磁盘地图。
+
+## 三维定位地图库
+
+`data/` 保留每次实验的原始输出。选定一份结果后，用根菜单「地图管理 → 建图结果 → 导出为定位地图」或 `./navlab.sh maps export RUN NAME` 将它复制到 `maps/NAME/v001/`。同名再次导出自动递增，历史版本保持不变。`maps info`、`maps check`、`maps view` 接受名称或明确的 `NAME/v001`。只给名称时读取编号最高的版本，复现实验应固定版本号。
+
+- **选图**　`./navlab.sh maps runs` 按 PCD 修改时间倒序列出 `data/` 中的结果，可追加多个关键词。检查数据包、算法和配对帧数。单路线实验可直接选择 `frontend/`、`backend/` 或 `hba/` 阶段目录。批量实验的 `raw/<前端>/<时间戳>/` 是前端全帧结果，`results/<路线>/` 使用选出的共同帧和该路线最终轨迹。导出始终使用所选目录的 `map.pcd`，不会选取同目录的 `baseline.pcd` 或 `rtab.pcd`。
+- **导出**　默认接受 `complete`。限帧结果和手动停止的仿真需要确认或显式加 `--allow-partial`。中断的读包、配对数不符、损坏的点云和轨迹均拒绝导出。导出和校验使用 Python 3.11+ 及 NumPy，可在宿主机或 Jazzy 容器执行。RViz 预览才需启动 ROS。
+- **复用**　每个版本独立保存二进制 XYZ `map.pcd`、对应的 `frontend.tum` 或 `optimized.tum` 和 `run.json`。无需保留原实验目录即可加载。地图只包含估计结果。真值轨迹、原始扫描和后端数据库留在实验目录。
+
+[地图清单](navlab_mapping/catalog.py)使用 `navlab.map.v1` 格式，沿用已保存地图查看器的 `run.json` 入口。
+
+| 字段 | 含义 |
+| --- | --- |
+| `id`、`created_utc` | 名称和版本、UTC 导出时刻 |
+| `source_run`、`source` | 原实验路径及其运行清单快照，含传感器来源、前端和可选后端 |
+| `map_frame`、`source_frame`、`map_from_source_xyz_xyzw` | 固定参考系 `map`、建图时的参考系、从原坐标到地图坐标的平移和四元数。当前采用单位变换，保留原点和轴向 |
+| `map_voxel`、`bounds_m`、`points` | 体素边长（米）、XYZ 最小值和最大值（米）、点数 |
+| `trajectory`、`paired`、`sha256` | 轨迹文件、入图帧数、点云及轨迹的 SHA-256。地图库预览前自动校验 |
+| `floors`、`navigation_grids` | 预留楼层与导航栅格列表，空数组表示尚未生成。后续栅格应关联楼层并在该版本的 `map` 系中标明原点和分辨率 |
+
+导出时的单位变换只定义这份静态地图的坐标。新一轮定位的 `odom` 可能从不同位置和朝向开始，实时 `map → odom` 仍需定位模块估计。不同版本之间也不能默认共用同一原点。

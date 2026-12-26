@@ -21,7 +21,7 @@ if __name__ == '__main__':
     import sys
     name = sys.argv[1]
     if name in ('-h', '--help'):
-        print('Usage: ./navlab.sh [' + '|'.join(FRONTENDS) + ' [launch arguments...]] or ./navlab.sh view [run directory]')
+        print('  ./navlab.sh {' + '|'.join(FRONTENDS) + '} [launch arguments...]')
     elif name in FRONTENDS:
         print('libnavlab_' + FRONTENDS[name].prefix + '.so')
     else:
