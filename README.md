@@ -1,82 +1,76 @@
-# NavLab · 三维激光雷达仿真、建图与导航
+# NavLab · 三维激光雷达建图与评估
 
-NavLab 面向四足机器人，将环境感知、离线建图和自主导航分开组织。仿真与实机共用传感器和里程计接口，具体雷达型号、扫描方式及消息格式由接入层处理。
+NavLab 是面向四足机器人导航的 ROS 2 实验平台。用 Gazebo 采集一次点云和 IMU 数据，就能在同一份 rosbag 上运行五条 SLAM 路线，对比轨迹漂移、楼层重影和逐帧耗时。
 
-**当前状态**　已提供 [Gazebo 仿真与数据采集](src/navlab_simulation/README.md)、[建图入口](src/navlab_bringup/README.md)、KISS-ICP、FAST-LIO2、Point-LIO 与 DLIO 基础拼图、[逐帧性能统计和轨迹评估](src/navlab_evaluation/README.md)。[开发镜像](.devcontainer/Dockerfile)默认准备 [GLIM GPU 里程计](src/navlab_localization/README.md#glim-gpu-里程计)所需的独立依赖。[离线后端](docs/backend_design.md)支持 RTAB-Map、原生 GLIM GPU 建图及可选 HBA 精化，KISS-SLAM 支持本地源码构建和原生运行。通过[批量入口](docs/backend_design.md#一次运行五条路线)可运行五条路线并生成报告。导航尚待接入。[五组后端实验的上游源码](src/third_party/README.md#建图后端依赖)已纳入版本清单，编译与运行兼容性需要分别验证。
+[查看实验报告](docs/reports/backend-04/README.md) · [快速开始](#快速开始) · [前端性能对比](docs/mapping_experiments.md#五个前端的整包测试) · [系统架构](docs/architecture.md)
 
-## 三种工作模式
+[![Point-LIO 在 BuildingFull 场景中的三维点云地图，白线从室外绕过立柱，进入楼内并逐层上升](docs/images/pointlio-04.png)](docs/reports/backend-04/README.md#地图效果)
 
-| 模式 | 运行位置 | 数据流 |
+*从室外到四楼，采集路线全长 226.12 m。白线为 Point-LIO 估计轨迹，点云按高度着色。图中使用复测时选取的 275 帧，未接后端优化。*
+
+## 五条路线如何比较
+
+在 `building_full_04` 实验中，五条路线分别处理同一份 rosbag 的 2,753 帧点云。NavLab 从五条轨迹共有的时间戳中每 10 帧选一帧，用相同的 275 帧重建地图、计算误差。每条路线都保留优化前后的结果，共 18 组。
+
+| 路线 | 建图后端 | 可选的 HBA 精化 |
 | --- | --- | --- |
-| A · 未知环境避障与采集 | 仿真主机或机载计算机 | 相对目标 → 局部规划与实时避障 → 到达目标，按需录制原始数据 |
-| B · 离线建图 | 工作站 | 原始数据 → 轨迹估计与点云拼接 → 按需优化并导出地图 |
-| C · 已知环境导航 | 仿真主机或机载计算机 | 已有地图与实时观测 → 确定初始位姿 → 全局规划、跟踪与局部避障 |
+| FAST-LIO2、Point-LIO、DLIO | 统一接入 RTAB-Map | 直接精化前端轨迹，或精化后端轨迹 |
+| GLIM | 原生 GPU 全局建图 | 精化全局优化后的轨迹 |
+| KISS-ICP / KISS-SLAM | KISS-SLAM 原生图优化 | 精化图优化后的轨迹 |
 
-**A · 先到点，再探索**　没有先验地图时，先让机器人绕开障碍，到达相对出发位置和朝向给定的目标。后续由探索模块自主选择下一个目标，复用到点导航能力。两种任务都可为 B 采集数据。
+**轨迹误差更小，地图就更准吗？** 在这次[复测](docs/reports/backend-04/source-run/metrics.csv)中，FAST-LIO2 直接接入 HBA 后，位置 RMSE 从 13.52 cm 降至 10.83 cm，地图 F1 却从 94.49% 降至 92.60%。可以结合[楼层切片](docs/reports/backend-04/README.md#地图效果)检查墙面和楼梯边缘的重影。
 
-**B · 从数据到地图**　可直接使用已有 rosbag。先比较各前端的轨迹、降采样累计地图和运行开销，再按需对入选方案做回环与全局优化，导出供 C 加载的地图。开发容器运行时，在工作区根目录执行 `./navlab.sh` 进入[建图菜单](src/navlab_bringup/README.md)，选择 rosbag 后默认离线处理，也可切换实时回放。
+地图 F1 衡量估计地图与真值位姿拼图在 10 cm 阈值下的重合程度。真值只用于仿真巡航和独立评估，不输入里程计或建图算法。以上结果来自单条仿真路线，各算法在其他场景的表现仍需验证。
 
-**C · 先定位，再导航**　在已建图的室内外环境中，支持给定初始位姿或从任意位置启动。起点未知时，先在全图中匹配。若多个位置相似，可在局部避障保护下短距离移动，收集更多观测。定位可信后再沿全局路径导航，复用 A 的实时避障能力。定位丢失时暂停任务并重新定位。
+**离线查看**　在 GitHub 打开[复测交互报告](docs/reports/backend-04/source-run/index.html)或[首次横评](docs/reports/backend-04/index.html)，点击 **Download raw file**，再用浏览器打开下载的 HTML。可切换楼层、拖动时间轴对比两组轨迹，也可直接查看[逐帧误差 CSV](docs/reports/backend-04/source-run/errors.csv)。无需安装 ROS 2。
 
-```mermaid
-flowchart TD
-    sensor["仿真或实机传感器"] -->|实时| input["输入适配"]
-    sensor -->|录制| bag[("原始 rosbag")]
-    bag -->|回放| input
-    input --> odom["局部里程计"]
-    odom --> local["环境感知与滚动局部地图"]
-    goal["相对目标或探索目标"] --> control
-    local --> control["局部规划与运动控制"]
-    odom --> basic["轨迹与累计点云"]
-    odom -->|直连或回放| backend["可选的全局优化"]
-    basic --> export["地图导出与转换"]
-    backend --> export
-    export --> maps[("版本化地图")]
-    input --> loc
-    maps --> loc["全局定位"]
-    odom --> loc
-    maps --> planner["全局路径规划"]
-    loc --> planner
-    planner --> control
+## 快速开始
+
+### 1. 准备开发容器和源码
+
+默认[开发容器](.devcontainer/devcontainer.json)使用 Ubuntu 24.04、ROS 2 Jazzy 和 Gazebo Harmonic。宿主机需要 Docker、NVIDIA GPU 容器支持、X11 和可挂载的 `~/Datasets` 目录。
+
+用 VS Code Dev Containers 打开仓库，在容器的 `/workspace` 下用 `vcstool` 恢复[固定版本的上游源码](src/third_party/README.md)。首次运行建图命令时会自动构建工作区。
+
+```bash
+vcs import src/third_party < src/third_party/third_party.repos
+git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 ```
 
-## 模块职责
+### 2. 运行一次建图
 
-优先复用开源算法。NavLab 负责传感器适配、坐标系约定、模块组合、数据管理，以及四足机器人需要的地形分析。
+仓库不含原始 rosbag 和 BuildingFull 场景资源。保持 `lidar-simulation` 容器运行，在仓库根目录按手头的数据选择一种方式。
 
-| `src/` 下的目录 | 职责 | 使用场景 |
-| --- | --- | --- |
-| [navlab_simulation](src/navlab_simulation/README.md) | Gazebo 场景、传感器、ROS 2 桥接、采集轨迹和评估真值 | 仿真与录包 |
-| [navlab_bringup](src/navlab_bringup/README.md) | 选择数据源、算法和地图，组合启动节点并配置话题映射 | A/B/C |
-| `navlab_description` | 机器人几何、传感器安装外参、静态 TF | A/B/C |
-| [navlab_localization](src/navlab_localization/README.md) | 统一里程计输出，提供历史地图匹配和重定位 | 里程计用于 A/B/C，全局定位用于 C |
-| `navlab_perception` | 点云滤波、地面分割、障碍物提取、地形分析 | A/C |
-| [navlab_mapping](src/navlab_mapping/README.md) | 维护滚动局部地图，组织离线优化、全局拼图与地图转换 | 局部地图用于 A/C，离线建图用于 B |
-| `navlab_navigation` | 代价地图、全局规划、局部避障、路径跟踪与平台速度适配 | A/C |
-| [navlab_evaluation](src/navlab_evaluation/README.md) | 统一轨迹、地图和性能评估 | 跨模块 |
-| [navlab_interfaces](src/navlab_interfaces/README.md) | 仅在标准 ROS 2 接口无法表达数据时定义消息、服务或动作 | 按需 |
-| [third_party](src/third_party/README.md) | 管理上游算法、驱动与源码版本 | 按需 |
+- **已有仿真 MCAP 包**　把包目录放入 `bags/`，执行 `./navlab.sh`，依次选择前端、rosbag 和离线模式。KISS-ICP 只需要点云，其他前端还需要同步的 IMU。详见[输入话题与回放方式](src/navlab_bringup/README.md)。
+- **从 Gazebo 开始**　按[仿真说明](src/navlab_simulation/README.md#启动)准备 BuildingFull 模型及其依赖，再执行下面的命令。在 RViz 中可以看到当前扫描、估计轨迹和累计地图。
 
-## 模块如何协作
-
-- **传感器与里程计**　前端可使用纯激光里程计或激光惯性里程计。下游使用统一的机体位姿和单帧点云，根据消息时间戳配对。传感器外参、时间基准和运动补偿方式随数据来源记录。
-- **建图与存储**　默认保存估计轨迹和降采样点云地图。需要重做优化时可保留关键帧或录制前端输出。完整 SLAM 框架可以保留原生处理流程，通过文件与评估和地图导出模块交接。
-- **地图与导航**　三维定位地图与分层导航地图共享全局参考系。地图版本应记录数据来源、原点和楼层关系。跨层规划还需要楼层连接信息和经过验证的通行能力。
-- **仿真与评估**　仿真真值供采集脚本和独立评估使用。里程计、建图和导航只使用传感器与估计结果，回放时隔离真值变换和控制指令。
-
-## 坐标系与时间
-
-```text
-map → odom → base_link → 传感器坐标系
+```bash
+./navlab.sh pointlio source:=sim follow:=true imu_profile:=noisy rviz:=true
 ```
 
-里程计负责连续的 `odom → base_link`，机器人描述提供传感器外参。需要全局修正时，由建图后端或全局定位模块中的一方发布 `map → odom`。仅做局部估计和基础拼图时可以直接使用 `odom`。仿真与回放使用统一时钟。
+单次建图的结果保存在 `data/<前端>/<时间戳>/`。用 `./navlab.sh view` 重新查看最近保存的 `map.pcd` 和 `frontend.tum`，用 `performance.json` 查看耗时分布。
 
-## 目录与文档
+### 3. 批量评估
 
-工作区的 `bags/` 保存录制数据，`data/` 保存运行结果，`maps/` 保存供定位与导航加载的地图。三个目录均由 Git 忽略。
+按[录包步骤](docs/mapping_experiments.md#测试包如何采集)采集包含真值的仿真包。下面使用复录示例的目录名。前三条命令用于首次准备 RTAB-Map、HBA、GLIM GPU 和 KISS-SLAM，首次构建需要联网。
 
-- [仿真模块与启动方式](src/navlab_simulation/README.md)
-- [Gazebo 场景与采集笔记](docs/simulation_notes.md)
-- [前端测试、录包方法与调参指南](docs/mapping_experiments.md)
-- [后端测试报告 · 五条路线与 18 组结果](docs/reports/backend-04/README.md) · [首次横评](docs/reports/backend-04/index.html) · [统一入口复测](docs/reports/backend-04/source-run/index.html)
+```bash
+./navlab.sh prepare-backend all
+./navlab.sh prepare-backend glim_native
+./navlab.sh prepare-backend kiss_slam
+./navlab.sh benchmark bags/building_full_04_repeat
+```
+
+在 `data/benchmarks/<批次>/reports/` 查看交互报告、轨迹曲线、点云切片和 CSV。需要单独运行后端或重新生成报告时，参见[批量评估与输出目录](docs/backend_design.md#一次运行五条路线)。
+
+## 从建图到导航
+
+| 工作模式 | 当前进度 |
+| --- | --- |
+| A · 未知环境避障与采集 | 已支持仿真航点巡航和录包。自主避障与探索待接入。 |
+| B · 离线建图 | 已支持前端回放、点云拼接、后端优化和批量评估。 |
+| C · 已知环境导航 | 计划接入先验地图定位、全局规划和局部避障。 |
+
+当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
+
+[架构与模块职责](docs/architecture.md) · [场景与采集笔记](docs/simulation_notes.md) · [地图记录](src/navlab_mapping/README.md) · [评估方法](src/navlab_evaluation/README.md) · [GPL-2.0](LICENSE)
