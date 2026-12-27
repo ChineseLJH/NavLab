@@ -43,3 +43,11 @@ repositories:
     type: git
     url: https://github.com/introlab/rtabmap_ros.git
     version: 0a9e48f5e55768d47437721cf4779309c3cb50bb
+  small_gicp:
+    type: git
+    url: https://github.com/koide3/small_gicp.git
+    version: a8f2a42d4e022d5afd0b815ee2e2acb7dd479519
+  ndt_omp:
+    type: git
+    url: https://github.com/koide3/ndt_omp.git
+    version: 5495fd9214945afcb4b35d5a1da385e405c52bf9

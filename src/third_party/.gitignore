@@ -9,3 +9,5 @@
 /HBA/
 /rtabmap/
 /rtabmap_ros/
+/small_gicp/
+/ndt_omp/

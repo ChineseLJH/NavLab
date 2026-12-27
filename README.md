@@ -2,9 +2,9 @@
   <img src="docs/images/navlab.svg" alt="NavLab" width="288">
 </h1>
 
-NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图与评估平台**。用 Gazebo 采集一次点云和 IMU 数据，就能在同一份 rosbag 上运行五条 SLAM 路线，对比轨迹漂移、楼层重影和逐帧耗时。
+NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定位与评估平台**。用 Gazebo 采集一次点云和 IMU 数据，就能在同一份 rosbag 上运行五条 SLAM 路线，对比轨迹漂移、楼层重影和逐帧耗时。
 
-[查看实验报告](docs/reports/backend-04/README.md) · [快速开始](#快速开始) · [前端性能对比](docs/mapping_experiments.md#五个前端的整包测试) · [系统架构](docs/architecture.md)
+[查看实验报告](docs/reports/backend-04/README.md) · [快速开始](#快速开始) · [脚本操作手册](docs/navlab_workflows.md) · [前端性能对比](docs/mapping_experiments.md#五个前端的整包测试) · [系统架构](docs/architecture.md) · [模块输入输出总表](docs/module_io.md)
 
 [![Point-LIO 在 BuildingFull 场景中的三维点云地图，白线从室外绕过立柱，进入楼内并逐层上升](docs/images/pointlio-04.png)](docs/reports/backend-04/README.md#地图效果)
 
@@ -92,7 +92,16 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 
 同名再次导出会新增版本。定位使用 `maps/building_full/v001/map.pcd`，来源和坐标系见同目录的 `run.json`。当前仅导出三维地图，[楼层和导航栅格接口](src/navlab_mapping/README.md#三维定位地图库)预留。
 
-### 4. 批量评估
+### 4. 在先验地图上定位
+
+运行 `./navlab.sh`，选择「5. 已知初值定位」。已有工作区如缺少新库，在容器根目录执行 `vcs import src/third_party --skip-existing < src/third_party/third_party.repos`。
+
+- **在线定位**。选择地图版本、配准算法和初始 `map → odom`。另一个终端需要在相同 ROS 域提供 `/lio/odom` 和 `/lio/cloud_body`。仅当两个坐标系的原点、朝向一致时选择单位变换。
+- **离线复测**。选择一版地图和同起点、同朝向的独立前端归档，运行单个算法或同时选择三种算法依次对比。结果保存在 `data/localization/<时间戳>/`。
+
+[输入输出与命令示例](docs/localization_interfaces.md#6-构建与运行) · [定位实测](docs/reports/localization-03/README.md)
+
+### 5. 批量评估
 
 按[录包步骤](docs/mapping_experiments.md#测试包如何采集)采集包含真值的仿真包。下面使用复录示例的目录名。前三条命令用于首次准备 RTAB-Map、HBA、GLIM GPU 和 KISS-SLAM，首次构建需要联网。
 
@@ -111,7 +120,7 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | --- | --- |
 | A · 未知环境避障与采集 | 已支持仿真航点巡航和录包。自主避障与探索待接入。 |
 | B · 离线建图 | 已支持前端回放、点云拼接、后端优化、批量评估和三维定位地图版本管理。 |
-| C · 已知环境导航 | 计划接入先验地图定位、全局规划和局部避障。 |
+| C · 已知环境导航 | 已接入[已知初值的三维地图定位](docs/localization_interfaces.md)。无初值重定位、全局规划和局部避障仍在规划中。 |
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 

@@ -1,13 +1,15 @@
-"""Workspace menu and map commands. Start ROS only for mapping or RViz."""
+"""Workspace menu and map commands. Inspect data before starting ROS."""
 import argparse
+from datetime import datetime
 import json
+import math
 import os
 import re
 from pathlib import Path
 import shlex
 import sys
 
-from mapping import (BACKENDS, LIO, NATIVE, backends, can_refine, default_stride, parse, plan,
+from mapping import (BACKENDS, LIO, NATIVE, SRC, backends, can_refine, default_stride, parse, plan,
                      reusable, summary)
 from navlab_mapping.catalog import check, export_map, metadata, resolve_map, runs, versions
 
@@ -34,11 +36,11 @@ def choose(label, options, home=False):
         print(f'  {index}. {name}')
     while True:
         if home:
-            print('  5. 定位与重定位（待开发）\n  6. 导航（待开发）\n  0. 退出')
+            print('  6. 导航（待开发）\n  0. 退出')
         answer = ask('编号 [1]，' + ('' if home else 'b 返回主页，') + 'q 退出') or '1'
         if home and answer == '0':
             raise SystemExit
-        if home and answer in ('5', '6'):
+        if home and answer == '6':
             print('该功能尚未接入')
             raise Back
         if answer in map(str, range(1, len(options) + 1)):
@@ -183,6 +185,54 @@ def experiments():
 def manage():
     choices = ['建图结果 · 查看或导出', '地图库 · 查看版本或校验']
     browse(choose('地图管理', choices) == choices[1])
+
+
+def localize():
+    import yaml
+    items = entries(True)
+    if not items:
+        raise ValueError('请先从地图管理导出三维定位地图')
+    modes = ['在线定位 · 订阅已有前端', '离线复测 · 同起点独立归档']
+    online = choose('已知初值定位', modes) == modes[0]
+    print('选择先验地图版本')
+    folder, _ = pick(items)
+    info = check(folder)
+    ref = info['id']
+    config = SRC / 'navlab_localization/config/registration.yaml'
+    methods = [key for key in yaml.safe_load(config.read_text()) if key != 'common']
+    if online:
+        print('请在同一 ROS 域运行前端，提供 /lio/odom 和 /lio/cloud_body。')
+        method = choose('定位算法', methods)
+        origins = ['原点和朝向一致 · 单位变换', '手动输入 map → odom']
+        pose = [0., 0., 0., 0., 0., 0., 1.]
+        if choose('初始修正', origins) == origins[1]:
+            pose = list(map(float, ask('x y z qx qy qz qw（米，空格分隔）').split()))
+            if (len(pose) != 7 or not all(map(math.isfinite, pose))
+                    or abs(math.hypot(*pose[3:]) - 1) > 1e-4):
+                raise ValueError('请输入 7 个有限数，四元数模长应为 1')
+        launch('localize', '--ros-args', '-p', f'map_id:={ref}', '-p', f'method:={method}',
+               '-p', 'initial_map_odom:=' + json.dumps(pose))
+        return
+
+    if not info['source'].get('bag') or not (Path(info['source_run']) / 'ground_truth.tum').is_file():
+        raise ValueError('离线评分需要建图来源的 ground_truth.tum，在线定位不需要真值')
+    source_bag = Path(info['source'].get('bag') or '').resolve()
+    archives = [(p, m) for p, m in runs()
+                if m.get('bag') and Path(m['bag']).resolve() != source_bag
+                and m.get('archive_stride', 0) > 0 and m.get('frames') == ['odom', 'base_link']
+                and (p / 'clouds').is_dir() and (p / 'frontend.tum').is_file()
+                and (p / 'ground_truth.tum').is_file() and 'backend' not in m]
+    if not archives:
+        raise ValueError('未找到带真值和单帧点云的独立前端归档')
+    print('选择起点和朝向相同的独立归档')
+    query, meta = pick(archives)
+    method = choose('定位算法', ['全部'] + methods)
+    stride = meta['archive_stride']
+    output = Path('data/localization') / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    print(f'复测结果 · {output}')
+    launch('localize', '--replay', ref, str(query), str(output),
+           '--stride', str(10 if 10 % stride == 0 else stride),
+           '--methods', *(methods if method == '全部' else [method]))
 
 
 def describe(folder, meta):
@@ -331,7 +381,7 @@ def main():
             raise ValueError('data/ 下没有已完成的建图结果')
         return command()
     actions = {'仿真与数据采集': simulation, '建图': mapping,
-               '批量实验与评估': experiments, '地图管理': manage}
+               '批量实验与评估': experiments, '地图管理': manage, '已知初值定位': localize}
     while True:
         try:
             task = choose('\nNavLab', list(actions), home=True)

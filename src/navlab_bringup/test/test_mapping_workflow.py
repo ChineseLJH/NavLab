@@ -105,6 +105,33 @@ class MappingTest(unittest.TestCase):
         self.assertIn('--sim', args)
         self.assertIn('--rviz', args)
 
+    def test_localization_menu_online_and_replay(self):
+        source = Path('data/reference')
+        query = Path('data/query')
+        source.mkdir(parents=True)
+        (source / 'ground_truth.tum').touch()
+        info = dict(id='site/v001', source_run=str(source), source={'bag': 'bags/demo'})
+        meta = dict(frontend='pointlio', status='complete', frames=['odom', 'base_link'],
+                    paired=10, points=20, map_voxel=0.05, archive_stride=4)
+        archives = []
+        for folder, bag in [(source, 'bags/demo'), (query, 'bags/query')]:
+            (folder / 'clouds').mkdir(parents=True)
+            (folder / 'ground_truth.tum').touch()
+            (folder / 'frontend.tum').touch()
+            archives.append((folder, dict(meta, bag=bag)))
+        item = (Path('maps/site/v001'), dict(info, schema='navlab.map.v1', source=archives[0][1]))
+        with patch.object(mapping_menu, 'entries', return_value=[item]), \
+                patch.object(mapping_menu, 'check', return_value=info), \
+                patch.object(mapping_menu, 'runs', return_value=archives):
+            _, args = self.menu(['5', '1', '1', '2', '2', '1 -2 0 0 0 0 1'])
+            self.assertEqual(args[:2], ('localize', '--ros-args'))
+            self.assertIn('method:=vgicp', args)
+            self.assertIn('map_id:=site/v001', args)
+            self.assertEqual(json.loads(args[-1].split(':=')[1]), [1, -2, 0, 0, 0, 0, 1])
+            _, args = self.menu(['5', '2', '1', '1', '1'])
+            self.assertEqual(args[:4], ('localize', '--replay', 'site/v001', 'data/query'))
+            self.assertEqual(args[5:], ('--stride', '4', '--methods', 'gicp', 'vgicp', 'ndt'))
+
 
 if __name__ == '__main__':
     unittest.main()

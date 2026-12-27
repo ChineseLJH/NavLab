@@ -1,0 +1,77 @@
+{
+  "map": "building_full/v001",
+  "sha256": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "source_run": "data/repro-8c7f4c7/full/20261226_095323_208259/raw/pointlio/20261226_095323_854608",
+  "frontend": "pointlio",
+  "frames": [
+    "odom",
+    "base_link"
+  ],
+  "archive_stride": 10,
+  "bag": "bags/building_full_03",
+  "input_run": "data/mapping/building_full_03/20261227_083143_812205/frontend",
+  "extrinsic": "identity: simulated lidar_link coincides with base_link",
+  "sample_stride": 10,
+  "poses": 2745,
+  "updates": 275,
+  "results": {
+    "lio": {
+      "rmse_cm": 6.772294715165631,
+      "p95_cm": 11.530225214723,
+      "peak_cm": 13.345182285713744,
+      "end_cm": 6.645390439377043,
+      "rotation_rmse_deg": 0.3703355633914534
+    },
+    "icp": {
+      "rmse_cm": 6.56272757595107,
+      "p95_cm": 11.073994320140132,
+      "peak_cm": 14.917585084773515,
+      "end_cm": 4.90577180698623,
+      "rotation_rmse_deg": 0.32754384172761086,
+      "accepted": 275,
+      "p50_ms": 215.554286,
+      "p95_ms": 270.8339537,
+      "cpu_mean_ms": 214.58398181818183,
+      "rss_mib": 162.73828125
+    },
+    "gicp": {
+      "rmse_cm": 6.40940515464966,
+      "p95_cm": 10.209966974518249,
+      "peak_cm": 13.456672177987503,
+      "end_cm": 7.102081670602596,
+      "rotation_rmse_deg": 0.33558369186272785,
+      "accepted": 275,
+      "p50_ms": 8.169415,
+      "p95_ms": 16.650557800000005,
+      "cpu_mean_ms": 27.18385454545455,
+      "rss_mib": 310.50390625
+    },
+    "vgicp": {
+      "rmse_cm": 11.905052724569,
+      "p95_cm": 22.65369540277834,
+      "peak_cm": 26.547273008431215,
+      "end_cm": 5.749670961265203,
+      "rotation_rmse_deg": 0.4155595146036819,
+      "accepted": 269,
+      "p50_ms": 6.318305,
+      "p95_ms": 13.920360300000002,
+      "cpu_mean_ms": 21.705854545454546,
+      "rss_mib": 309.859375
+    },
+    "ndt": {
+      "rmse_cm": 7.247814440441702,
+      "p95_cm": 12.004533098332823,
+      "peak_cm": 14.770924564261776,
+      "end_cm": 5.868251928505533,
+      "rotation_rmse_deg": 0.34459642324758955,
+      "accepted": 275,
+      "p50_ms": 42.550183,
+      "p95_ms": 87.5254836,
+      "cpu_mean_ms": 116.52355999999999,
+      "rss_mib": 112.8828125
+    }
+  }
+}

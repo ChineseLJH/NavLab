@@ -7,6 +7,14 @@ menu=src/navlab_bringup/scripts/mapping_menu.py
 case "${1:-}" in
     "") exec python3 "$menu" ;;
     maps) shift; exec python3 "$menu" "${@:-list}" ;;
+    localize)
+        if [[ $# == 1 || $2 == -h || $2 == --help ]]; then
+            echo '在线定位 · 需要同域前端发布 /lio/odom 和 /lio/cloud_body，以下初值仅适合原点与朝向一致时'
+            echo '  ./navlab.sh localize --ros-args -p map_id:=building_full/v001 -p method:=gicp -p initial_map_odom:="[0.0,0.0,0.0,0.0,0.0,0.0,1.0]"'
+            echo '离线复测 · 同起点的独立前端归档，需要两次录制的真值'
+            echo '  ./navlab.sh localize --replay MAP QUERY OUTPUT [--methods gicp vgicp ndt] [--stride 10]'
+            exit 0
+        fi ;;
     view)
         if [[ $# == 1 ]]; then exec python3 "$menu" --latest-run; fi
         if [[ $# != 2 ]]; then echo "Usage: ./navlab.sh view [run directory]" >&2; exit 2; fi
@@ -19,7 +27,8 @@ case "${1:-}" in
         done ;;
     simulation|record|follow|check-bag|backend|benchmark|report|prepare-backend) ;;
     -h|--help)
-        echo 'NavLab · ./navlab.sh 打开建图与地图管理菜单'
+        echo 'NavLab · ./navlab.sh 打开建图、地图管理与定位菜单'
+        echo '  操作手册见 docs/navlab_workflows.md'
         echo '  ./navlab.sh simulation [launch arguments...] | record NAME | follow | check-bag BAG'
         echo '  ./navlab.sh mapping --bag BAG --frontend FRONTEND [--backend rtabmap|glim|kiss_slam] [--refine hba]'
         echo '  ./navlab.sh mapping --archive RUN [--backend rtabmap] [--refine hba]'
@@ -27,6 +36,7 @@ case "${1:-}" in
         echo '  ./navlab.sh maps [list | runs [关键词 ...]]'
         echo '  ./navlab.sh maps export RUN NAME [--allow-partial]'
         echo '  ./navlab.sh maps {info|check|view} NAME[/v001]'
+        echo '  ./navlab.sh localize --help  在线定位与离线复测'
         echo '  ./navlab.sh view [RUN]  默认打开最新完成的实验'
         python3 "$registry" "$1"
         echo '  ./navlab.sh prepare-backend [rtab|hba|glim_native|kiss_slam|all]'
@@ -59,6 +69,20 @@ if [[ $frontend == backend ]]; then
 fi
 export ROS_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}"
 case "$frontend" in
+    localize)
+        loc_prefix=install/navlab_localization
+        if [[ ! -x $loc_prefix/lib/navlab_localization/localization_node ||
+              ! -f $loc_prefix/lib/libnavlab_registration.so ||
+              ! -f $loc_prefix/share/navlab_localization/config/registration.yaml ||
+              ${NAVLAB_REBUILD:-0} == 1 ]]; then
+            CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths src/navlab_* --packages-up-to navlab_localization
+        fi
+        source install/setup.bash
+        if [[ $1 == --replay ]]; then
+            shift
+            exec python3 src/navlab_localization/benchmark/run.py "$@"
+        fi
+        exec "$loc_prefix/lib/navlab_localization/localization_node" "$@" ;;
     simulation|follow|record|check-bag)
         export FASTRTPS_DEFAULT_PROFILES_FILE="${FASTRTPS_DEFAULT_PROFILES_FILE:-$PWD/src/navlab_bringup/config/fastdds.xml}"
         if [[ $frontend == check-bag ]]; then

@@ -84,6 +84,23 @@ target_include_directories(navlab_dlio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${dli
 target_link_libraries(navlab_dlio PRIVATE ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
 install(TARGETS navlab_dlio LIBRARY DESTINATION lib)
 
+# Scan-to-map registration is independent of the odometry frontend.
+set(small_gicp ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/small_gicp)
+set(ndt_omp ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ndt_omp)
+if(NOT EXISTS "${small_gicp}/src/small_gicp/registration/registration_helper.cpp"
+   OR NOT EXISTS "${ndt_omp}/include/pclomp/ndt_omp.h")
+  message(FATAL_ERROR "Missing localization sources. Run vcs import src/third_party --skip-existing < src/third_party/third_party.repos")
+endif()
+add_library(navlab_registration SHARED src/registration/registration.cpp
+            src/registration/small.cpp src/registration/ndt.cpp
+            ${small_gicp}/src/small_gicp/registration/registration_helper.cpp)
+target_compile_features(navlab_registration PRIVATE cxx_std_17)
+target_compile_options(navlab_registration PRIVATE -O2 -g0)
+target_include_directories(navlab_registration PRIVATE ${small_gicp}/include ${ndt_omp}/include ${PCL_INCLUDE_DIRS})
+target_link_libraries(navlab_registration PRIVATE ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
+install(TARGETS navlab_registration LIBRARY DESTINATION lib)
+install(PROGRAMS scripts/localization_node.py DESTINATION lib/${PROJECT_NAME} RENAME localization_node)
+
 # Optional binary GPU modules. Keep the other frontends buildable without CUDA.
 set(glim_root "$ENV{NAVLAB_GLIM_ROOT}")
 if(NOT glim_root)

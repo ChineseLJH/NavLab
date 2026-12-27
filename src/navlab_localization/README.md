@@ -1,6 +1,14 @@
 # navlab_localization
 
-本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图上提供全局定位与重定位。当前提供 KISS-ICP、FAST-LIO2、Point-LIO、DLIO 和可选的 GLIM GPU 适配器，全局定位与重定位仍处于设计阶段。
+本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图和已知初值下提供持续定位。当前提供 KISS-ICP、FAST-LIO2、Point-LIO、DLIO 和可选的 GLIM GPU 适配器。
+
+## 先验地图定位
+
+[完整接口定义表](../../docs/localization_interfaces.md) · [构建与运行](../../docs/localization_interfaces.md#6-构建与运行) · [第一轮报告](../../docs/reports/localization-03/README.md)
+
+[ROS 2 节点](scripts/localization_node.py)与[离线回放](benchmark/run.py)通过[同一套适配器](navlab_localization/registration.py)调用 GICP、VGICP 和 NDT-OMP。已知初始修正量时，用前端的同戳里程计和机体系扫描持续匹配三维地图，输出地图系位姿、定位诊断及可选的 `map → odom`。无初值全局重定位仍在规划中。
+
+从根菜单「5. 已知初值定位」或 `./navlab.sh localize --help` 进入。配准被拒绝时，保留上次修正量供下一次尝试，暂停发布位姿和 TF。新观测再次匹配成功后恢复。偏差超出局部匹配范围时需要用新的初值重启。若已有其他模块发布 `map → odom`，设置 `publish_tf:=false`。
 
 ## 局部里程计
 
@@ -40,10 +48,6 @@ NAVLAB_REBUILD=1 ./navlab.sh glim source:=bag bag:=bags/building_full_04 mode:=o
 仅使用其他前端时可在构建镜像时传入 `--build-arg ENABLE_GLIM=0`。旧容器未设置 `NAVLAB_GLIM_ROOT` 时，CMake 仍可读取已有的 `build/glimdeps/root`。
 
 [适配器](src/glim.cpp)使用二进制包配套的 LOOSE 初始化与 GPU VGICP 里程计。起步时保持静止至少一秒，等待初始状态估计完成。仿真使用同帧同步曝光、单位外参和固定体素预处理。输出扫描时刻的最新位姿，公共地图不追溯更新历史帧。未启动 GLIM 的子地图和全局优化模块。
-
-## 全局定位与重定位
-
-全局定位将实时观测与已有地图匹配，通过 `map → odom` 修正全局位置，保持局部运动估计连续。初始化或跟踪丢失时，通过重定位恢复全局参考并向导航模块报告定位状态。建图后端负责全局修正时，定位模块不重复发布同一变换。
 
 ## KISS-ICP 适配
 
