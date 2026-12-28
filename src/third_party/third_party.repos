@@ -1,4 +1,8 @@
 repositories:
+  3d_bbs:
+    type: git
+    url: https://github.com/KOKIAOKI/3d_bbs.git
+    version: 41529a34a2fb9618b5ff560fb3c2363f1615666d
   FAST_LIO_ROS2:
     type: git
     url: https://github.com/Ericsii/FAST_LIO_ROS2.git

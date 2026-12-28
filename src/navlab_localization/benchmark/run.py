@@ -1,4 +1,4 @@
-"""Replay a same-start Gazebo archive against a separately recorded map."""
+"""Replay a Gazebo archive against a separately recorded map."""
 import argparse
 import json
 import multiprocessing
@@ -9,7 +9,8 @@ import time
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from navlab_localization.registration import IDENTITY, METHODS, Localizer, Registration, settings
+from navlab_localization.bbs import bbs_settings, localizer_from_map
+from navlab_localization.registration import IDENTITY, METHODS, settings
 from navlab_mapping.saved import read_xyz
 from navlab_mapping.catalog import check, resolve_map
 from navlab_mapping.offline import archived, checked, read_tum, save_tum
@@ -35,7 +36,7 @@ def exact_truth(path, stamps):
 
 
 def reference(folder, info, query, stamps):
-    # A single fixed coordinate transform for every method, including raw LIO.
+    # Keep the same map-to-world transform for every evaluated method.
     times, poses = read_tum(folder / info['trajectory'])
     truth = exact_truth(Path(info['source_run']) / 'ground_truth.tum', times[:1])
     origin = matrices(np.asarray([info['map_from_source_xyz_xyzw']]))[0]
@@ -66,20 +67,49 @@ def propagate(rows, sampled, stamps, odom):
     return offsets[indices] @ odom
 
 
-def replay(method, folder, config, out, sampled, poses):
+def replay(method, ref, config, out, sampled, poses, init, bbs_config):
     # No truth input. A fresh process per method isolates native state and peak RSS.
-    with Registration(method, read_xyz(folder / 'map.pcd'), config) as adapter, (
+    initial = IDENTITY if init == 'identity' else None
+    with localizer_from_map(method, ref, config, initial, bbs_config) as tracker, (
             out / f'{method}.txt').open('x') as log, (out / f'{method}.jsonl').open('x') as diagnostics:
-        tracker = Localizer(adapter, IDENTITY)
         for i, (stamp, pose) in enumerate(zip(sampled, poses, strict=True)):
             scan = read_xyz(out / 'pcd' / f'{i}.pcd')
             start, cpu = time.monotonic_ns(), time.process_time_ns()
             match = tracker.update(stamp, pose, scan)
             elapsed, cpu_ms = (time.monotonic_ns()-start)/1e6, (time.process_time_ns()-cpu)/1e6
             rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-            print(stamp, int(match.accepted), elapsed, cpu_ms, rss, *tracker.map_odom, file=log)
+            if tracker.map_odom is not None:
+                print(stamp, int(match.accepted), elapsed, cpu_ms, rss, *tracker.map_odom, file=log)
             print(json.dumps(dict(stamp_ns=stamp, status=match.status, iterations=match.iterations,
-                                  inliers=match.inliers, score=match.score), allow_nan=False), file=diagnostics)
+                                  inliers=match.inliers, score=match.score, elapsed_ms=elapsed,
+                                  cpu_ms=cpu_ms, rss_kib=rss, bbs_score=match.bbs_score,
+                                  bbs_ms=match.bbs_ms), allow_nan=False), file=diagnostics)
+
+
+def summarize(out, method, init, sampled, stamps, odom, truth):
+    """Count all attempts for timing, but score only poses with a defined correction."""
+    attempts = [json.loads(line) for line in (out / f'{method}.jsonl').read_text().splitlines()]
+    if not np.array_equal([a['stamp_ns'] for a in attempts], sampled):
+        raise ValueError('Missing or out-of-order registration diagnostics')
+    accepted = [a['status'] == 'accepted' for a in attempts]
+    skipped = 0 if init == 'identity' else next((i for i, ok in enumerate(accepted) if ok), len(attempts))
+    elapsed = [a['elapsed_ms'] for a in attempts]
+    stats = dict(accepted=sum(accepted), skipped_updates=skipped,
+                 p50_ms=np.median(elapsed), p95_ms=np.percentile(elapsed, 95),
+                 cpu_mean_ms=np.mean([a['cpu_ms'] for a in attempts]),
+                 rss_mib=max(a['rss_kib'] for a in attempts)/1024)
+    output = out / f'{method}.txt'
+    if skipped == len(attempts):
+        if output.stat().st_size:
+            raise ValueError('Uninitialized replay has a correction')
+        return dict(stats, status='uninitialized')
+    rows = np.loadtxt(output, ndmin=2)
+    if rows.shape != (len(attempts) - skipped, 12) or not np.array_equal(rows[:, 1], accepted[skipped:]):
+        raise ValueError('Corrections disagree with registration diagnostics')
+    first = int(np.searchsorted(stamps, sampled[skipped]))
+    trajectory = propagate(rows, sampled[skipped:], stamps[first:], odom[first:])
+    save_tum(out / f'{method}.tum', stamps[first:], as_tum(trajectory))
+    return dict(stats, first_stamp_ns=int(stamps[first]), **errors(trajectory, truth[first:]))
 
 
 def run(args):
@@ -88,6 +118,7 @@ def run(args):
     if len(set(args.methods)) != len(args.methods):
         raise ValueError('Duplicate method')
     options = {name: settings(name, args.config) for name in args.methods}
+    search = bbs_settings(args.bbs_config) if args.init == '3d_bbs' else None
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     (out / 'pcd').mkdir()
@@ -102,23 +133,18 @@ def run(args):
     truth = reference(folder, info, args.query, stamps)
     save_tum(out / 'truth.tum', stamps, as_tum(truth))
     save_tum(out / 'lio.tum', stamps, raw)
-    scores = {'lio': errors(odom, truth)}
-    meta.update(poses=len(raw), updates=len(sampled), results=scores, options=options)
+    scores = {'lio': errors(odom, truth)} if args.init == 'identity' else {}
+    meta.update(init=args.init, bbs=search, poses=len(raw), updates=len(sampled), results=scores, options=options)
     for method in args.methods:
         print(f'Running {method}', flush=True)
-        output = out / f'{method}.txt'
         worker = multiprocessing.get_context('spawn').Process(
-            target=replay, args=(method, folder, args.config, out, sampled, poses))
+            target=replay, args=(method, info['id'], args.config, out, sampled, poses,
+                                 args.init, args.bbs_config))
         worker.start()
         worker.join()
         if worker.exitcode:
             raise RuntimeError(f'{method} exited with code {worker.exitcode}')
-        rows = np.loadtxt(output, ndmin=2)
-        trajectory = propagate(rows, sampled, stamps, odom)
-        save_tum(out / f'{method}.tum', stamps, as_tum(trajectory))
-        scores[method] = dict(errors(trajectory, truth), accepted=int(rows[:, 1].sum()),
-                              p50_ms=np.median(rows[:, 2]), p95_ms=np.percentile(rows[:, 2], 95),
-                              cpu_mean_ms=rows[:, 3].mean(), rss_mib=rows[:, 4].max()/1024)
+        scores[method] = summarize(out, method, args.init, sampled, stamps, odom, truth)
     (out / 'results.json').write_text(json.dumps(meta, indent=2, allow_nan=False) + '\n')
     print(json.dumps(scores, indent=2))
     print(f'定位复测结果 · {out / "results.json"}')
@@ -131,6 +157,8 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path, help='New result directory')
     parser.add_argument('--stride', type=int, default=10)
     parser.add_argument('--methods', nargs='+', choices=METHODS, default=list(METHODS))
+    parser.add_argument('--init', choices=['3d_bbs', 'identity'], default='3d_bbs')
+    parser.add_argument('--bbs-config', type=Path, help='Alternative bbs.yaml')
     parser.add_argument('--config', type=Path, help='Alternative registration.yaml')
     try:
         run(parser.parse_args())

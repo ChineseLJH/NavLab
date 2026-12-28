@@ -19,6 +19,7 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | --- | --- |
 | FAST_LIO_ROS2 | [Ericsii 的 ROS 2 移植](https://github.com/Ericsii/FAST_LIO_ROS2/tree/ros2)，使用 ros2 分支的 fast_lio 作为唯一 FAST-LIO2 前端，依赖 ikd-Tree 子模块。 |
 | point_lio_ros2 | dfloreaa 的 Point-LIO ROS 2 移植。仿真适配器直接编译估计器和 ikd-Tree，复用上游局部地图操作。 |
+| 3d_bbs | [KOKIAOKI/3d_bbs](https://github.com/KOKIAOKI/3d_bbs) 的 CPU 核心负责全图初始化。直接编译 bbs3d.cpp 与 voxelmaps.cpp，使用 Eigen 和 OpenMP。随库安装 MIT 许可，未引入 CUDA 和上游 ROS 节点。Scan Context 仅作[外部实验对照](../../docs/reports/bbs-initialization/comparison/README.md)，不在依赖清单内。 |
 | small_gicp | [koide3/small_gicp](https://github.com/koide3/small_gicp) 提供 GICP 和 VGICP。定位包编译 registration_helper.cpp，复用上游预处理、索引和 OpenMP 求解器。 |
 | ndt_omp | [koide3/ndt_omp](https://github.com/koide3/ndt_omp) 提供 NDT-OMP。定位包直接实例化 PCL XYZ 模板，跳过上游 ROS 工程。两库共用[定位接口](../../docs/localization_interfaces.md)。 |
 | direct_lidar_inertial_odometry | DLIO 官方 feature/ros2 分支，上游环境为 Humble。定位包在 Jazzy 下编译 Nano-GICP 和同步里程计核心。 |

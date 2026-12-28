@@ -85,12 +85,25 @@ target_link_libraries(navlab_dlio PRIVATE ${PCL_LIBRARIES} OpenMP::OpenMP_CXX)
 install(TARGETS navlab_dlio LIBRARY DESTINATION lib)
 
 # Scan-to-map registration is independent of the odometry frontend.
+set(bbs ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/3d_bbs/bbs3d)
 set(small_gicp ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/small_gicp)
 set(ndt_omp ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ndt_omp)
-if(NOT EXISTS "${small_gicp}/src/small_gicp/registration/registration_helper.cpp"
+if(NOT EXISTS "${bbs}/src/cpu_bbs3d/bbs3d.cpp"
+   OR NOT EXISTS "${small_gicp}/src/small_gicp/registration/registration_helper.cpp"
    OR NOT EXISTS "${ndt_omp}/include/pclomp/ndt_omp.h")
   message(FATAL_ERROR "Missing localization sources. Run vcs import src/third_party --skip-existing < src/third_party/third_party.repos")
 endif()
+# Only the upstream CPU core. Its voxel hash relies on wrapping integer multiplication.
+find_package(Eigen3 REQUIRED)
+add_library(navlab_bbs SHARED src/registration/bbs.cpp
+            ${bbs}/src/cpu_bbs3d/bbs3d.cpp ${bbs}/src/cpu_bbs3d/voxelmaps.cpp)
+target_compile_features(navlab_bbs PRIVATE cxx_std_17)
+target_compile_options(navlab_bbs PRIVATE -O3 -g0 -fwrapv)
+target_include_directories(navlab_bbs PRIVATE ${bbs}/include)
+target_link_libraries(navlab_bbs PRIVATE Eigen3::Eigen OpenMP::OpenMP_CXX)
+install(TARGETS navlab_bbs LIBRARY DESTINATION lib)
+install(FILES ${bbs}/../LICENSE DESTINATION share/${PROJECT_NAME}/licenses/3d_bbs)
+
 add_library(navlab_registration SHARED src/registration/registration.cpp
             src/registration/small.cpp src/registration/ndt.cpp
             ${small_gicp}/src/small_gicp/registration/registration_helper.cpp)

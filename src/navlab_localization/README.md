@@ -1,14 +1,14 @@
 # navlab_localization
 
-本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图和已知初值下提供持续定位。当前提供 KISS-ICP、FAST-LIO2、Point-LIO、DLIO 和可选的 GLIM GPU 适配器。
+本目录负责接入里程计算法，统一位姿和点云输出，并在已有地图上提供全局初始化与持续定位。当前提供 KISS-ICP、FAST-LIO2、Point-LIO、DLIO 和可选的 GLIM GPU 适配器。
 
 ## 先验地图定位
 
-[完整接口定义表](../../docs/localization_interfaces.md) · [构建与运行](../../docs/localization_interfaces.md#6-构建与运行) · [第一轮报告](../../docs/reports/localization-03/README.md)
+[完整接口定义表](../../docs/localization_interfaces.md) · [构建与运行](../../docs/localization_interfaces.md#6-构建与运行) · [全局初始化验证](../../docs/reports/bbs-initialization/README.md) · [选型对照](../../docs/reports/bbs-initialization/comparison/README.md) · [第一轮报告](../../docs/reports/localization-03/README.md)
 
-[ROS 2 节点](scripts/localization_node.py)与[离线回放](benchmark/run.py)通过[同一套适配器](navlab_localization/registration.py)调用 GICP、VGICP 和 NDT-OMP。已知初始修正量时，用前端的同戳里程计和机体系扫描持续匹配三维地图，输出地图系位姿、定位诊断及可选的 `map → odom`。无初值全局重定位仍在规划中。
+[ROS 2 节点](scripts/localization_node.py)与[离线回放](benchmark/run.py)通过[同一套适配器](navlab_localization/registration.py)调用 GICP、VGICP 和 NDT-OMP。默认由 [3D-BBS](navlab_localization/bbs.py) 用单帧点云和里程计横滚、俯仰搜索整张地图，显式传入 `initial_map_odom` 则跳过全局搜索。用前端的同戳里程计和机体系扫描持续匹配三维地图，输出地图系位姿、定位诊断及可选的 `map → odom`。初始化失败只报告诊断，后续重试。首次成功后释放搜索索引。跟踪丢失后自动寻回仍在规划中。
 
-从根菜单「5. 已知初值定位」或 `./navlab.sh localize --help` 进入。配准被拒绝时，保留上次修正量供下一次尝试，暂停发布位姿和 TF。新观测再次匹配成功后恢复。偏差超出局部匹配范围时需要用新的初值重启。若已有其他模块发布 `map → odom`，设置 `publish_tf:=false`。
+从根菜单「5. 先验地图定位」或 `./navlab.sh localize --help` 进入。配准被拒绝时，保留上次修正量供下一次尝试，暂停发布位姿和 TF。新观测再次匹配成功后恢复。偏差超出局部匹配范围时需重启以重新搜索或提供初值。若已有其他模块发布 `map → odom`，设置 `publish_tf:=false`。
 
 ## 局部里程计
 

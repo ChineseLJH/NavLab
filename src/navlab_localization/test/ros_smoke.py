@@ -22,7 +22,7 @@ from navlab_mapping.offline import read_tum
 from navlab_mapping.saved import read_xyz
 
 
-def exercise(node, method, ref, points, pose):
+def exercise(node, method, ref, points, pose, auto=False):
     messages = {'pose': [], 'tf': [], 'diag': []}
     for kind, cls, topic in [('pose', PoseStamped, '/localization/pose'), ('tf', TFMessage, '/tf'),
                              ('diag', DiagnosticArray, '/localization/status')]:
@@ -52,13 +52,18 @@ def exercise(node, method, ref, points, pose):
     half_yaw = math.radians(5) / 2
     initial = [0.5, 0., 0., 0., 0., math.sin(half_yaw), math.cos(half_yaw)]
     process = subprocess.Popen(
-        ['./navlab.sh', 'localize', '--ros-args', '-p', f'map_id:={ref}', '-p', f'method:={method}',
-         '-p', f'initial_map_odom:={initial}'],
+        ['./navlab.sh', 'localize', '--ros-args', '-p', f'map_id:={ref}', '-p', f'method:={method}']
+        + ([] if auto else ['-p', f'initial_map_odom:={initial}']),
         env=dict(os.environ, NAVLAB_DOMAIN_ID=os.environ['ROS_DOMAIN_ID'], NAVLAB_REBUILD='0'))
     try:
         spin_until(lambda: odom.get_subscription_count() and cloud.get_subscription_count()
                    and all(node.count_publishers(t) for t in ('/tf', '/localization/pose', '/localization/status')))
-        send(0, mismatch=True)
+        if auto:
+            send(0, shift=200.)
+            spin_until(lambda: len(messages['diag']) == 1)
+            assert messages['diag'].pop().status[0].message == 'insufficient_points'
+            assert not messages['pose'] and not messages['tf']
+        send(0, 100_000_000, mismatch=True)
         send(1)
         spin_until(lambda: all(messages.values()))
         assert messages['pose'][0].header.stamp.sec == 1
@@ -70,6 +75,9 @@ def exercise(node, method, ref, points, pose):
         send(3)
         spin_until(lambda: all(len(v) >= 3 for v in messages.values()))
         statuses = [m.status[0].message for m in messages['diag']]
+        for i, msg in enumerate(messages['diag']):
+            keys = {v.key for v in msg.status[0].values}
+            assert ('bbs_ms' in keys) == (auto and i == 0)
         assert statuses == ['accepted', 'no_support', 'accepted'], statuses
         for msg, output in zip(messages['tf'], messages['pose'], strict=True):
             tf = msg.transforms[0]
@@ -104,10 +112,10 @@ def main():
     xyz = read_xyz(args.query / 'clouds' / f'{t[0]}.pcd')
     rclpy.init()
     try:
-        for method in METHODS:
+        for method, auto in [('gicp', True)] + [(m, False) for m in METHODS]:
             node = rclpy.create_node('check_map_localization')
             try:
-                exercise(node, method, args.map, xyz, poses[0])
+                exercise(node, method, args.map, xyz, poses[0], auto)
             finally:
                 node.destroy_node()
     finally:

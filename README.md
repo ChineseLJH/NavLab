@@ -94,12 +94,12 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 
 ### 4. 在先验地图上定位
 
-运行 `./navlab.sh`，选择「5. 已知初值定位」。已有工作区如缺少新库，在容器根目录执行 `vcs import src/third_party --skip-existing < src/third_party/third_party.repos`。
+运行 `./navlab.sh`，选择「5. 先验地图定位」。已有工作区如缺少新库，在容器根目录执行 `vcs import src/third_party --skip-existing < src/third_party/third_party.repos`。
 
-- **在线定位**。选择地图版本、配准算法和初始 `map → odom`。另一个终端需要在相同 ROS 域提供 `/lio/odom` 和 `/lio/cloud_body`。仅当两个坐标系的原点、朝向一致时选择单位变换。
-- **离线复测**。选择一版地图和同起点、同朝向的独立前端归档，运行单个算法或同时选择三种算法依次对比。结果保存在 `data/localization/<时间戳>/`。
+- **在线定位**。选择地图版本后，默认用 3D-BBS 搜索单帧初始位姿，再用 GICP 精配准和跟踪。可用 `./navlab.sh localize --ros-args -p map_id:=building_full/v001` 直接启动。传入 `initial_map_odom` 可跳过搜索。另一个终端需要在相同 ROS 域提供 `/lio/odom` 和 `/lio/cloud_body`。仅当两个坐标系的原点、朝向一致时选择单位变换。
+- **离线复测**。选择一版地图和独立前端归档，运行单个算法或同时选择三种算法依次对比。结果保存在 `data/localization/<时间戳>/`。
 
-[输入输出与命令示例](docs/localization_interfaces.md#6-构建与运行) · [定位实测](docs/reports/localization-03/README.md)
+[输入输出与命令示例](docs/localization_interfaces.md#6-构建与运行) · [全局初始化实测](docs/reports/bbs-initialization/README.md) · [3D-BBS 与 Scan Context 对照](docs/reports/bbs-initialization/comparison/README.md) · [已知初值实测](docs/reports/localization-03/README.md)
 
 ### 5. 批量评估
 
@@ -120,7 +120,7 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | --- | --- |
 | A · 未知环境避障与采集 | 已支持仿真航点巡航和录包。自主避障与探索待接入。 |
 | B · 离线建图 | 已支持前端回放、点云拼接、后端优化、批量评估和三维定位地图版本管理。 |
-| C · 已知环境导航 | 已接入[已知初值的三维地图定位](docs/localization_interfaces.md)。无初值重定位、全局规划和局部避障仍在规划中。 |
+| C · 已知环境导航 | 已接入[3D-BBS 全局初始化与三维地图定位](docs/localization_interfaces.md)。跟踪丢失后自动寻回、全局规划和局部避障仍在规划中。 |
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 

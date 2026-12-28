@@ -1,0 +1,11 @@
+# Gravity-aligned single-scan initialization, before local tracking.
+resolution_m: 0.35
+depth: 5
+threads: 4
+timeout_ms: 5000
+radius_m: 18.0
+max_points: 768
+min_points: 64
+min_score: 0.5
+max_refine_m: 1.0
+max_refine_deg: 10.0

@@ -123,14 +123,21 @@ class MappingTest(unittest.TestCase):
         with patch.object(mapping_menu, 'entries', return_value=[item]), \
                 patch.object(mapping_menu, 'check', return_value=info), \
                 patch.object(mapping_menu, 'runs', return_value=archives):
-            _, args = self.menu(['5', '1', '1', '2', '2', '1 -2 0 0 0 0 1'])
+            _, args = self.menu(['5', '1', '1', '', ''])
+            self.assertEqual(args[-1], 'method:=gicp')
+            self.assertNotIn('initial_map_odom', ' '.join(args))
+            _, args = self.menu(['5', '1', '1', '', '2'])
+            self.assertEqual(json.loads(args[-1].split(':=')[1]), [0, 0, 0, 0, 0, 0, 1])
+            _, args = self.menu(['5', '1', '1', '2', '3', '1 -2 0 0 0 0 1'])
             self.assertEqual(args[:2], ('localize', '--ros-args'))
             self.assertIn('method:=vgicp', args)
             self.assertIn('map_id:=site/v001', args)
             self.assertEqual(json.loads(args[-1].split(':=')[1]), [1, -2, 0, 0, 0, 0, 1])
-            _, args = self.menu(['5', '2', '1', '1', '1'])
+            _, args = self.menu(['5', '2', '1', '1', '1', ''])
             self.assertEqual(args[:4], ('localize', '--replay', 'site/v001', 'data/query'))
-            self.assertEqual(args[5:], ('--stride', '4', '--methods', 'gicp', 'vgicp', 'ndt'))
+            self.assertEqual(args[5:], ('--init', '3d_bbs', '--stride', '4', '--methods', 'gicp', 'vgicp', 'ndt'))
+            _, args = self.menu(['5', '2', '1', '1', '2', '2'])
+            self.assertEqual(args[5:], ('--init', 'identity', '--stride', '4', '--methods', 'gicp'))
 
 
 if __name__ == '__main__':

@@ -192,26 +192,30 @@ def localize():
     items = entries(True)
     if not items:
         raise ValueError('请先从地图管理导出三维定位地图')
-    modes = ['在线定位 · 订阅已有前端', '离线复测 · 同起点独立归档']
-    online = choose('已知初值定位', modes) == modes[0]
+    modes = ['在线定位 · 订阅已有前端', '离线复测 · 独立前端归档']
+    online = choose('先验地图定位', modes) == modes[0]
     print('选择先验地图版本')
     folder, _ = pick(items)
     info = check(folder)
     ref = info['id']
     config = SRC / 'navlab_localization/config/registration.yaml'
     methods = [key for key in yaml.safe_load(config.read_text()) if key != 'common']
+    origins = ['3D-BBS · 自动全图搜索', '原点和朝向一致 · 单位变换']
     if online:
         print('请在同一 ROS 域运行前端，提供 /lio/odom 和 /lio/cloud_body。')
         method = choose('定位算法', methods)
-        origins = ['原点和朝向一致 · 单位变换', '手动输入 map → odom']
+        origin = choose('初始修正', origins + ['手动输入 map → odom'])
+        args = ['localize', '--ros-args', '-p', f'map_id:={ref}', '-p', f'method:={method}']
+        if origin == origins[0]:
+            launch(*args)
+            return
         pose = [0., 0., 0., 0., 0., 0., 1.]
-        if choose('初始修正', origins) == origins[1]:
+        if origin != origins[1]:
             pose = list(map(float, ask('x y z qx qy qz qw（米，空格分隔）').split()))
             if (len(pose) != 7 or not all(map(math.isfinite, pose))
                     or abs(math.hypot(*pose[3:]) - 1) > 1e-4):
                 raise ValueError('请输入 7 个有限数，四元数模长应为 1')
-        launch('localize', '--ros-args', '-p', f'map_id:={ref}', '-p', f'method:={method}',
-               '-p', 'initial_map_odom:=' + json.dumps(pose))
+        launch(*args, '-p', 'initial_map_odom:=' + json.dumps(pose))
         return
 
     if not info['source'].get('bag') or not (Path(info['source_run']) / 'ground_truth.tum').is_file():
@@ -224,13 +228,14 @@ def localize():
                 and (p / 'ground_truth.tum').is_file() and 'backend' not in m]
     if not archives:
         raise ValueError('未找到带真值和单帧点云的独立前端归档')
-    print('选择起点和朝向相同的独立归档')
+    print('选择独立前端归档')
     query, meta = pick(archives)
     method = choose('定位算法', ['全部'] + methods)
+    init = '3d_bbs' if choose('初始修正', origins) == origins[0] else 'identity'
     stride = meta['archive_stride']
     output = Path('data/localization') / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     print(f'复测结果 · {output}')
-    launch('localize', '--replay', ref, str(query), str(output),
+    launch('localize', '--replay', ref, str(query), str(output), '--init', init,
            '--stride', str(10 if 10 % stride == 0 else stride),
            '--methods', *(methods if method == '全部' else [method]))
 
@@ -381,7 +386,7 @@ def main():
             raise ValueError('data/ 下没有已完成的建图结果')
         return command()
     actions = {'仿真与数据采集': simulation, '建图': mapping,
-               '批量实验与评估': experiments, '地图管理': manage, '已知初值定位': localize}
+               '批量实验与评估': experiments, '地图管理': manage, '先验地图定位': localize}
     while True:
         try:
             task = choose('\nNavLab', list(actions), home=True)

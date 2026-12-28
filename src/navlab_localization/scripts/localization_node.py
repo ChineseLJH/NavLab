@@ -13,7 +13,7 @@ from sensor_msgs.msg import PointCloud2
 from tf2_msgs.msg import TFMessage
 
 from navlab_evaluation.performance import ns
-from navlab_localization.registration import Localizer, Registration
+from navlab_localization.bbs import localizer_from_map
 from navlab_mapping.recorder import xyz
 
 
@@ -25,10 +25,12 @@ def run(node):
     ref = node.declare_parameter('map_id', '').value
     method = node.declare_parameter('method', 'gicp').value
     config = node.declare_parameter('config', '').value
-    initial = node.declare_parameter('initial_map_odom', Parameter.Type.DOUBLE_ARRAY).value
+    bbs_config = node.declare_parameter('bbs_config', '').value
+    node.declare_parameter('initial_map_odom', Parameter.Type.DOUBLE_ARRAY)
+    initial = node.get_parameter_or('initial_map_odom').value
     hz = node.declare_parameter('update_hz', 1.0).value
-    if not ref or initial is None or not math.isfinite(hz) or hz <= 0:
-        raise ValueError('Set map_id, initial_map_odom (xyz xyzw) and a positive update_hz')
+    if not ref or not math.isfinite(hz) or hz <= 0:
+        raise ValueError('Set map_id and a positive update_hz')
     interval = round(1e9 / hz)
     publish_tf = node.declare_parameter('publish_tf', True).value
     tf = node.create_publisher(TFMessage, '/tf', 16) if publish_tf else None
@@ -44,8 +46,8 @@ def run(node):
         msg.header.stamp = stamp
         status.publish(msg)
 
-    with Registration.from_map(method, ref, config) as adapter:
-        tracker = Localizer(adapter, initial)
+    with localizer_from_map(method, ref, config, initial, bbs_config) as tracker:
+        adapter = tracker.registration
         last_pair = None
         tracking = False
 
@@ -68,6 +70,7 @@ def run(node):
                     report(stamp, DiagnosticStatus.OK if tracking else DiagnosticStatus.WARN,
                            match.status, iterations=match.iterations, inliers=match.inliers,
                            score=match.score, elapsed_ms=match.elapsed_ms,
+                           bbs_ms=match.bbs_ms, bbs_score=match.bbs_score,
                            last_accepted_ns=tracker.last_accepted)
                 if not tracking:
                     return

@@ -9,10 +9,12 @@ case "${1:-}" in
     maps) shift; exec python3 "$menu" "${@:-list}" ;;
     localize)
         if [[ $# == 1 || $2 == -h || $2 == --help ]]; then
-            echo '在线定位 · 需要同域前端发布 /lio/odom 和 /lio/cloud_body，以下初值仅适合原点与朝向一致时'
+            echo '在线定位 · 需要同域前端发布 /lio/odom 和 /lio/cloud_body，默认 3D-BBS 全图搜索 + GICP 精配准'
+            echo '  ./navlab.sh localize --ros-args -p map_id:=building_full/v001'
+            echo '可选 -p bbs_config:=路径。显式传入 initial_map_odom 将跳过搜索，以下单位初值仅适合原点与朝向一致时'
             echo '  ./navlab.sh localize --ros-args -p map_id:=building_full/v001 -p method:=gicp -p initial_map_odom:="[0.0,0.0,0.0,0.0,0.0,0.0,1.0]"'
-            echo '离线复测 · 同起点的独立前端归档，需要两次录制的真值'
-            echo '  ./navlab.sh localize --replay MAP QUERY OUTPUT [--methods gicp vgicp ndt] [--stride 10]'
+            echo '离线复测 · 独立前端归档，需要两次录制的真值。默认 3d_bbs，同起点可选 identity'
+            echo '  ./navlab.sh localize --replay MAP QUERY OUTPUT [--init 3d_bbs|identity] [--bbs-config PATH] [--methods gicp vgicp ndt] [--stride 10]'
             exit 0
         fi ;;
     view)
@@ -73,6 +75,8 @@ case "$frontend" in
         loc_prefix=install/navlab_localization
         if [[ ! -x $loc_prefix/lib/navlab_localization/localization_node ||
               ! -f $loc_prefix/lib/libnavlab_registration.so ||
+              ! -f $loc_prefix/lib/libnavlab_bbs.so ||
+              ! -f $loc_prefix/share/navlab_localization/config/bbs.yaml ||
               ! -f $loc_prefix/share/navlab_localization/config/registration.yaml ||
               ${NAVLAB_REBUILD:-0} == 1 ]]; then
             CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths src/navlab_* --packages-up-to navlab_localization

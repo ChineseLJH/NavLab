@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md) · [模块输入输出总表](module_io.md) · [建图实验](mapping_experiments.md) · [离线后端设计](backend_design.md)
 
-以下是面向四足机器人导航的整体设计。当前已实现 A 中的仿真采集和 B 中的离线建图与评估。C 已接入[已知初值的三维地图定位](localization_interfaces.md)。A 的自主避障、探索和 C 的无初值重定位与导航仍在规划中。仿真与实机的接入层负责适配不同雷达型号、扫描方式和消息格式。
+以下是面向四足机器人导航的整体设计。当前已实现 A 中的仿真采集和 B 中的离线建图与评估。C 已接入[3D-BBS 初始化与三维地图定位](localization_interfaces.md)。A 的自主避障、探索和 C 的跟踪丢失后自动寻回与导航仍在规划中。仿真与实机的接入层负责适配不同雷达型号、扫描方式和消息格式。
 
 ## 三种工作模式
 
@@ -16,7 +16,7 @@
 
 **B · 从数据到地图**　可直接使用已有 rosbag。先比较各前端的轨迹、降采样累计地图和运行开销，再按需对入选方案做回环与全局优化，导出供 C 加载的地图。开发容器运行时，在工作区根目录执行 `./navlab.sh` 进入[建图菜单](../src/navlab_bringup/README.md)，在「建图」选择离线建图、实时建图或归档重新优化。
 
-**C · 先定位，再导航**　在已建图的室内外环境中，当前可指定初始 `map → odom`，使用 GICP、VGICP 或 NDT-OMP 持续定位。后续计划在起点未知时先在全图中匹配。若多个位置相似，可在局部避障保护下短距离移动，收集更多观测。定位可信后再沿全局路径导航，复用 A 的实时避障能力。定位丢失时暂停任务并重新定位。
+**C · 先定位，再导航**　在已建图的室内外环境中，默认用 3D-BBS 搜索机体初值，或指定初始 `map → odom`，使用 GICP、VGICP 或 NDT-OMP 持续定位。后续若多个位置相似，可在局部避障保护下短距离移动，收集更多观测。定位可信后再沿全局路径导航，复用 A 的实时避障能力。定位丢失时暂停任务并重新定位。
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,10 @@ flowchart TD
     basic --> export["地图导出与转换"]
     backend --> export
     export --> maps[("版本化地图")]
-    init["初始 map → odom"] --> loc["先验地图定位"]
+    maps --> init["3D-BBS 全图搜索"]
+    odom -->|重力方向与单帧| init
+    manual["可选初始 map → odom"] --> loc
+    init -->|候选位姿| loc["先验地图定位"]
     maps -->|三维定位地图| loc
     odom -->|同戳位姿和机体系扫描| loc
     maps -.->|规划中的分层导航地图| planner["全局路径规划"]
@@ -52,7 +55,7 @@ NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组�
 | [navlab_simulation](../src/navlab_simulation/README.md) | Gazebo 场景、传感器、ROS 2 桥接、采集轨迹和评估真值 | 仿真与录包 |
 | [navlab_bringup](../src/navlab_bringup/README.md) | 选择数据源、算法和地图，组合启动节点并配置话题映射 | A/B/C，定位可由根菜单第 5 项启动 |
 | `navlab_description` | 机器人几何、传感器安装外参、静态 TF | A/B/C |
-| [navlab_localization](../src/navlab_localization/README.md) | 统一里程计输出，提供已知初值的地图匹配和持续定位 | 里程计用于 A/B/C，全局定位用于 C |
+| [navlab_localization](../src/navlab_localization/README.md) | 统一里程计输出，提供全图搜索、精配准和持续定位 | 里程计用于 A/B/C，全局定位用于 C |
 | `navlab_perception` | 点云滤波、地面分割、障碍物提取、地形分析 | A/C |
 | [navlab_mapping](../src/navlab_mapping/README.md) | 维护滚动局部地图，组织离线优化、全局拼图与地图转换 | 局部地图用于 A/C，离线建图用于 B |
 | `navlab_navigation` | 代价地图、全局规划、局部避障、路径跟踪与平台速度适配 | A/C |

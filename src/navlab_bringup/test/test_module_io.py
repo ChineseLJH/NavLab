@@ -60,5 +60,7 @@ class ModuleIOTest(unittest.TestCase):
         self.assertFalse(missing, f'Add algorithms to docs/module_io.md: {missing}')
         config = yaml.safe_load((LOCALIZATION / 'config/registration.yaml').read_text())
         self.assertEqual(set(config), methods | {'common'})
-        keys = methods.union(*config.values())
+        search = yaml.safe_load((LOCALIZATION / 'config/bbs.yaml').read_text())
+        self.assertIn('3d_bbs', self.io)
+        keys = methods.union(*config.values(), search)
         self.assertFalse(keys - self.localization, f'Update localization_interfaces.md: {keys - self.localization}')

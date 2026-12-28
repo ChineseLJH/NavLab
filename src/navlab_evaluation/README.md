@@ -52,3 +52,5 @@ ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/fastlio2/*/ | head
 - `end_to_end_ms` 从读包节点发出点云开始，到记录器入图为止，包含传输与等待，不含 RViz 和文件保存。仿真无读包节点时用 `callback_to_map_ms`。离线模式允许多帧并行，判断 10 Hz 实时性时应看实时模式的超时数、缺帧和积压。
 - `pending_scans` 是前端等待同步的扫描数。`in_flight` 是读包端尚未收到确认的扫描数，包含当前帧。两者不代表 DDS 内部队列长度。
 - CPU 占用按首末记录之间的进程 CPU 时间与实际时间之比计算，100% 对应一个逻辑核。峰值常驻内存以 KiB 计。
+
+先验地图定位的评分由[定位回放](../../docs/localization_interfaces.md#离线接口)独立生成。自动初始化时只评估首次得到修正量之后的轨迹，比较方法时同时检查起始时间和跳过的更新数。耗时和资源统计覆盖全部尝试，包括首次成功前的搜索超时。

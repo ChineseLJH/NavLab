@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | A 采集 | Gazebo 场景、载体、采集航点或人工控制 | 运动指令、仿真时间 | 传感器观测和可复用的 MCAP 录包 |
 | B 离线建图 | 录包、前端选择、可选的后端与精化配置 | 按时间读取点云，惯性前端还要 IMU | 轨迹、累计点云；选定阶段导出为独立三维地图版本 |
-| C 已知初值定位 | 已导出地图、初始 `map → odom`、配准方法 | 同戳的里程计位姿和机体系单帧点云 | 地图系机体位姿、定位诊断、可选的全局修正 TF |
+| C 先验地图定位 | 已导出地图，可选初始 `map → odom` 和配准方法 | 同戳的里程计位姿和机体系单帧点云 | 地图系机体位姿、定位诊断、可选的全局修正 TF |
 | 独立评估 | 估计结果、参考轨迹或参考地图、运行记录 | 可直接读取文件 | 误差、地图质量、性能统计和图表 |
 
 ```mermaid
@@ -28,7 +28,10 @@ flowchart LR
   refine --> export
   export --> maps[("三维地图版本")]
   maps -->|启动时加载| loc["持续定位"]
-  init["初始全局修正"] --> loc
+  maps --> search["3D-BBS 全图初始化"]
+  frontend -->|重力方向与单帧| search
+  search -->|候选位姿| loc
+  init["可选初始全局修正"] --> loc
   frontend -->|"同戳位姿 + 单帧点云"| loc
   loc --> out["全局位姿、TF、诊断"]
 ```
@@ -73,23 +76,26 @@ flowchart LR
 
 ## C 先验地图定位
 
-使用 `./navlab.sh localize --ros-args` 指定地图和初始修正量，在线订阅现有前端。使用 `./navlab.sh localize --replay` 读取独立归档。单独运行 `./navlab.sh localize` 显示帮助。[定位节点](../src/navlab_localization/scripts/localization_node.py)负责 ROS 消息，[Localizer 和 Registration](../src/navlab_localization/navlab_localization/registration.py)负责位姿更新与配准。算法门限、消息类型和异常码见[定位详细接口](localization_interfaces.md)。
+使用 `./navlab.sh localize --ros-args` 指定地图，可选初始修正量，在线订阅现有前端。使用 `./navlab.sh localize --replay` 读取独立归档。单独运行 `./navlab.sh localize` 显示帮助。[定位节点](../src/navlab_localization/scripts/localization_node.py)负责 ROS 消息，[Localizer 和 Registration](../src/navlab_localization/navlab_localization/registration.py)负责位姿更新与配准。算法门限、消息类型和异常码见[定位详细接口](localization_interfaces.md)。
 
-在线启动必填 `map_id` 和 `initial_map_odom`，可选 `method`、`config`、`update_hz`、`publish_tf`。地图校验、目标索引构建或初值检查失败时终止启动。运行中遇到无效位姿、坐标系错误或时间戳回退时发布错误诊断，暂停位姿和 TF，直到再次配准成功。
+在线启动必填 `map_id`，可选 `initial_map_odom`、`bbs_config`、`method`、`config`、`update_hz`、`publish_tf`。地图校验、目标索引构建或初值检查失败时终止启动。运行中遇到无效位姿、坐标系错误或时间戳回退时发布错误诊断，暂停位姿和 TF，直到再次配准成功。
 
 | 模块 | 谁给它数据 | 它需要什么 | 它输出什么 | 谁使用输出 |
 | --- | --- | --- | --- | --- |
 | 地图加载与校验 | 地图库 | `map_id`、地图版本目录 | 校验过的 `map` 系 XYZ、实际版本号 | 配准器、诊断 |
 | 目标地图预处理 | 地图加载器、算法配置 | 地图点云、方法、体素和方法参数 | GICP（`gicp`）的 KD 树和协方差点云、VGICP（`vgicp`）的高斯体素地图，或 NDT（`ndt`）网格。启动时建立一次 | 所选方法每次配准复用 |
-| 初始修正 | 启动参数 | `initial_map_odom`，平移 xyz 和四元数 xyzw | 初始 `T_map_odom` | 位姿预测器 |
+| [3D-BBS](../src/navlab_localization/navlab_localization/bbs.py)（`3d_bbs`） | 地图库、同步器 | 默认读取地图 XYZ、机体系扫描、同戳里程计的横滚与俯仰，可选 `bbs_config` | 地图系机体候选、得分、耗时。搜索超时、无解或精配准被拒时保持未初始化，不发位姿和 TF | 首次精配准、诊断，下一次更新重试 |
+| 手动初始修正 | 可选启动参数，提供时跳过搜索 | `initial_map_odom`，平移 xyz 和四元数 xyzw | 初始 `T_map_odom` | 位姿预测器 |
 | 时间同步 | 里程计前端 | 同戳 `/lio/odom` 和 `/lio/cloud_body` | 时间戳、`T_odom_body`、机体系扫描 | 预测器与配准器。未配对不触发 |
 | 位姿预测 | 当前里程计和修正量 | `T_odom_body`、最近一次有效的 `T_map_odom` 或初值 | `T_map_body_guess = T_map_odom × T_odom_body` | 配准初值、两次更新间的位姿推算 |
 | 扫描配准 | 同步器、预测器、目标地图索引 | 一帧机体系 XYZ、预测位姿、已准备的目标索引 | `Match`，含状态、成功时的 `T_map_body`、迭代数、可用的内点数与得分、耗时 | 修正量更新、状态发布、离线统计 |
 | 修正量更新 | 配准器、同步器 | 接受的 `T_map_body` 和**同一时刻**的 `T_odom_body` | `T_map_odom = T_map_body × inverse(T_odom_body)`，拒绝时保持原值 | 下一帧预测、TF 发布 |
 | 在线发布 | 定位器 | 当前修正量、里程计、配准状态 | `/localization/pose`（地图系机体位姿）、可选 `/tf`（`map → odom`）、`/localization/status` | 可视化、诊断，后续供导航使用。拒绝后暂停位姿和 TF，恢复成功后继续 |
-| [离线回放](../src/navlab_localization/benchmark/run.py) | 地图库、独立前端归档 | 地图、查询归档、全新输出路径，评分端另读建图和查询真值。可选方法、采样间隔和配置 | 全频修正轨迹、逐次配准日志、`results.json` | 评估与方法对比。拒绝时沿用旧修正并记录状态。输入校验或算法进程失败时中止，可能留下部分文件 |
+| [离线回放](../src/navlab_localization/benchmark/run.py) | 地图库、独立前端归档 | 地图、查询归档、全新输出路径，评分端另读建图和查询真值。可选 `--init`、`--bbs-config`、方法、采样间隔和配置 | 首次得到修正量后的全频轨迹、每次尝试的计时与诊断日志、`results.json` | 评估与方法对比。全程初始化失败时保留诊断、耗时和 uninitialized 摘要，不生成修正轨迹。已有修正时若配准被拒，则保留旧修正并记录状态。输入校验或算法进程失败时中止，可能留下部分文件 |
 
 ### 一帧数据走完定位链路
+
+以下展示显式单位初值的历史样例。默认自动模式先执行 3D-BBS 搜索，流程见[全局初始化验证](reports/bbs-initialization/README.md)。
 
 取 [Point-LIO 复测](reports/localization-03/adapters.json)中 `building_full_03` 的 0.700 s，先验地图是用另一次录包生成的 `building_full/v001`。下面仅展示平移，实际计算包含旋转。
 
@@ -122,7 +128,7 @@ flowchart LR
 | 环境感知 navlab_perception | 机体系扫描、外参、运动估计 | 地面、障碍物、地形观测 | 滚动局部地图、避障 |
 | 滚动局部地图 navlab_mapping | 连续位姿、局部环境观测 | 机器人附近的可通行区域与障碍信息 | 局部规划 |
 | 分层导航地图 navlab_mapping | 版本化三维地图、楼层范围、通行条件 | 楼层栅格、地图原点与分辨率、跨层连接 | 全局规划 |
-| 无初值重定位 navlab_localization | 先验地图、当前扫描或短时子图 | 经过验证的初始地图系位姿或失败状态 | 持续定位 |
+| 跟踪丢失检测与自动寻回 navlab_localization | 先验地图、当前扫描或短时子图 | 经过验证的初始地图系位姿或失败状态 | 持续定位 |
 | 全局规划 navlab_navigation | 全局位姿、目标、导航地图 | 全局路径或规划失败 | 局部规划与跟踪 |
 | 局部规划与控制 navlab_navigation | 路径或相对目标、里程计、局部障碍信息 | 速度指令、到达或受阻状态 | 仿真平台或实机控制器 |
 

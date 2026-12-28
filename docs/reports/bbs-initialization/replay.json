@@ -1,0 +1,108 @@
+{
+  "map": "building_full/v001",
+  "sha256": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "source_run": "data/repro-8c7f4c7/full/20261226_095323_208259/raw/pointlio/20261226_095323_854608",
+  "frontend": "pointlio",
+  "frames": [
+    "odom",
+    "base_link"
+  ],
+  "archive_stride": 10,
+  "bag": "bags/building_full_03",
+  "input_run": "data/mapping/building_full_03/20261227_083143_812205/frontend",
+  "extrinsic": "identity: simulated lidar_link coincides with base_link",
+  "sample_stride": 10,
+  "init": "3d_bbs",
+  "bbs": {
+    "resolution_m": 0.35,
+    "depth": 5,
+    "threads": 4,
+    "timeout_ms": 5000,
+    "radius_m": 18.0,
+    "max_points": 768,
+    "min_points": 64,
+    "min_score": 0.5,
+    "max_refine_m": 1.0,
+    "max_refine_deg": 10.0
+  },
+  "poses": 2745,
+  "updates": 275,
+  "results": {
+    "gicp": {
+      "rmse_cm": 6.409405820523625,
+      "p95_cm": 10.209966974517512,
+      "peak_cm": 13.45667217798707,
+      "end_cm": 7.102081670601587,
+      "rotation_rmse_deg": 0.33558377857801236,
+      "accepted": 275,
+      "skipped_updates": 0,
+      "first_stamp_ns": 700000000,
+      "p50_ms": 7.879735,
+      "p95_ms": 14.2092741,
+      "cpu_mean_ms": 28.28104554909091,
+      "rss_mib": 343.3984375
+    },
+    "vgicp": {
+      "rmse_cm": 11.905052730412539,
+      "p95_cm": 22.65369540277793,
+      "peak_cm": 26.547273008430754,
+      "end_cm": 5.74967096126437,
+      "rotation_rmse_deg": 0.41555951514668854,
+      "accepted": 269,
+      "skipped_updates": 0,
+      "first_stamp_ns": 700000000,
+      "p50_ms": 6.500077,
+      "p95_ms": 13.4356184,
+      "cpu_mean_ms": 24.514784894545453,
+      "rss_mib": 343.3359375
+    },
+    "ndt": {
+      "rmse_cm": 7.3022083982061,
+      "p95_cm": 12.085214943994105,
+      "peak_cm": 14.931992551079173,
+      "end_cm": 5.868251928504875,
+      "rotation_rmse_deg": 0.34822886932692715,
+      "accepted": 275,
+      "skipped_updates": 0,
+      "first_stamp_ns": 700000000,
+      "p50_ms": 56.484668,
+      "p95_ms": 117.43760690000002,
+      "cpu_mean_ms": 148.89374579999998,
+      "rss_mib": 205.7578125
+    }
+  },
+  "options": {
+    "gicp": {
+      "voxel_m": 0.1,
+      "threads": 4,
+      "neighbors": 10,
+      "min_inliers": 3,
+      "max_iterations": 20,
+      "max_distance_m": 1.0,
+      "translation_eps_m": 0.001,
+      "rotation_eps_rad": 0.0017453292519943296
+    },
+    "vgicp": {
+      "voxel_m": 0.1,
+      "threads": 4,
+      "neighbors": 10,
+      "min_inliers": 3,
+      "max_iterations": 20,
+      "max_distance_m": 1.0,
+      "translation_eps_m": 0.001,
+      "rotation_eps_rad": 0.0017453292519943296,
+      "resolution_m": 1.0
+    },
+    "ndt": {
+      "voxel_m": 0.1,
+      "threads": 4,
+      "max_iterations": 30,
+      "resolution_m": 1.0,
+      "step_size": 0.1,
+      "transformation_eps": 0.01
+    }
+  }
+}

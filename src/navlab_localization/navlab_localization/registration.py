@@ -1,4 +1,4 @@
-"""Known-initial-pose registration. Poses are xyz, xyzw in metres."""
+"""Local registration and global correction tracking. Poses are xyz, xyzw in metres."""
 import ctypes as ct
 from dataclasses import dataclass
 from pathlib import Path
@@ -100,6 +100,8 @@ class Match:
     inliers: int | None
     score: float | None
     elapsed_ms: float
+    bbs_ms: float | None = None
+    bbs_score: float | None = None
 
     @property
     def accepted(self):
@@ -157,13 +159,18 @@ class Registration:
 
 class Localizer:
     """Track map <- odom. Only an accepted update can move the correction."""
-    def __init__(self, registration, initial_map_odom):
+    def __init__(self, registration, initial_map_odom, search=None):
+        if (initial_map_odom is None) == (search is None):
+            raise ValueError('Provide either an initial correction or a global search')
+        self.search = search
         self.registration = registration
-        self.map_odom = _pose(initial_map_odom)
+        self.map_odom = None if initial_map_odom is None else _pose(initial_map_odom)
         self.last_stamp = None
         self.last_accepted = None
 
     def predict(self, odom_body):
+        if self.map_odom is None:
+            raise RuntimeError('Global pose not initialized')
         return compose(self.map_odom, _pose(odom_body))
 
     def update(self, stamp_ns, odom_body, scan):
@@ -171,9 +178,15 @@ class Localizer:
                 or (self.last_stamp is not None and stamp_ns <= self.last_stamp)):
             raise ValueError('Expected increasing nonnegative timestamps in ns')
         odom = _pose(odom_body)
-        match = self.registration.align(scan, compose(self.map_odom, odom))
+        if self.map_odom is None:
+            match = self.search.initialize(self.registration, odom, scan)
+        else:
+            match = self.registration.align(scan, compose(self.map_odom, odom))
         if match.accepted:
             self.map_odom = compose(match.map_body, inverse(odom))
             self.last_accepted = stamp_ns
+            if self.search is not None:
+                self.search.close()
+                self.search = None
         self.last_stamp = stamp_ns
         return match
