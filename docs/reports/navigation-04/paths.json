@@ -1,0 +1,113 @@
+{
+  "replay": {
+    "bag": "bags/building_full_03",
+    "stamp_ns": 50700000000,
+    "xyz_xyzw": [
+      21.514947857299198,
+      -19.10177545165897,
+      0.006545425506890914,
+      0.0009328398459277316,
+      -7.885375154996672e-05,
+      -0.6776377599541595,
+      0.7353952609829743
+    ],
+    "tum_sha256": "dba12f13c757b12039f7c54500f1d3e9b1341bd958805cdd8400795f8e753eec"
+  },
+  "radius_m": 0.3,
+  "sampling_step_m": 0.01,
+  "paths": {
+    "entrance": {
+      "start": [
+        0.05,
+        0.05
+      ],
+      "goal": [
+        33.05,
+        0.85
+      ],
+      "error_code": 0,
+      "status": 4,
+      "poses": 331,
+      "direct_m": 33.00969554539999,
+      "straight_hits_obstacle": false,
+      "length_m": 33.33704432041195,
+      "off_free_samples": 0,
+      "start_error_m": 0.0707103620174919,
+      "goal_error_m": 0.07071000587662502,
+      "blocked_m": 0.5660269917438505,
+      "unknown_m": 0.6106281015135872
+    },
+    "detour": {
+      "start": [
+        0.05,
+        0.05
+      ],
+      "goal": [
+        28.05,
+        -11.95
+      ],
+      "error_code": 0,
+      "status": 4,
+      "poses": 281,
+      "direct_m": 30.463092423455635,
+      "straight_hits_obstacle": true,
+      "length_m": 31.449740285208144,
+      "off_free_samples": 0,
+      "start_error_m": 0.0707103620174919,
+      "goal_error_m": 0.07071019343035007,
+      "blocked_m": 0.6595452018675602,
+      "unknown_m": 0.8308801267577882
+    },
+    "pillar": {
+      "start": [
+        0.05,
+        0.05
+      ],
+      "goal": [
+        15.05,
+        1.05
+      ],
+      "error_code": 206,
+      "status": 6,
+      "poses": 0,
+      "direct_m": 15.033296378372908,
+      "straight_hits_obstacle": true
+    },
+    "unknown": {
+      "start": [
+        0.05,
+        0.05
+      ],
+      "goal": [
+        41.05,
+        -5.95
+      ],
+      "error_code": 206,
+      "status": 6,
+      "poses": 0,
+      "direct_m": 41.43669871020132,
+      "straight_hits_obstacle": true
+    },
+    "gicp": {
+      "start": [
+        21.514947857299198,
+        -19.10177545165897
+      ],
+      "goal": [
+        33.05,
+        0.85
+      ],
+      "error_code": 0,
+      "status": 4,
+      "poses": 208,
+      "direct_m": 23.04627457113726,
+      "straight_hits_obstacle": true,
+      "length_m": 23.89604654317852,
+      "off_free_samples": 0,
+      "start_error_m": 0.09935530441199845,
+      "goal_error_m": 0.07071000587662502,
+      "blocked_m": 0.5876789146434472,
+      "unknown_m": 0.6069527445038115
+    }
+  }
+}

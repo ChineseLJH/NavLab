@@ -1,0 +1,82 @@
+{
+  "map": "building_full/v001",
+  "files": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "frames": 2752,
+  "points": 2509225,
+  "observations": 184316020,
+  "results": {
+    "pcl": {
+      "ground": 1065387,
+      "hits": {
+        "outdoor": 525307,
+        "raised": 0,
+        "stairs12": 0,
+        "floor2": 28934,
+        "overhead": 0,
+        "stairs23": 158,
+        "stairs34": 260,
+        "floor3": 28897,
+        "floor4": 57101
+      },
+      "p50_ms": 1.911482,
+      "p95_ms": 4.678845449999999,
+      "over_100ms": 0,
+      "mask_sha256": "5fac76c57e5957a26b86290ffe2023a1070806ca1af18ad37347c1a599cbafc7"
+    },
+    "patchwork": {
+      "ground": 1125870,
+      "hits": {
+        "outdoor": 441444,
+        "raised": 9926,
+        "stairs12": 585,
+        "floor2": 43704,
+        "overhead": 751,
+        "stairs23": 871,
+        "stairs34": 266,
+        "floor3": 30883,
+        "floor4": 53702
+      },
+      "p50_ms": 7.2678455,
+      "p95_ms": 8.14919765,
+      "over_100ms": 0,
+      "mask_sha256": "2bbc8161b6cda2428a5d4e20e09a661da8e9db0e160728bb985c9e91ad850d49"
+    },
+    "csf": {
+      "ground": 1225428,
+      "hits": {
+        "outdoor": 525207,
+        "raised": 992,
+        "stairs12": 1036,
+        "floor2": 45650,
+        "overhead": 3642,
+        "stairs23": 718,
+        "stairs34": 697,
+        "floor3": 31424,
+        "floor4": 55356
+      },
+      "p50_ms": 108.7889075,
+      "p95_ms": 565.9750323999999,
+      "over_100ms": 1415,
+      "mask_sha256": "afe2d2cf5d501742da13177a46df4c0835dffb0953e20723d11303d5a6247e59"
+    }
+  },
+  "packages": {
+    "pypatchworkpp": "1.4.1",
+    "cloth-simulation-filter": "1.1.7"
+  },
+  "reference_sha256": "7afc72bace095817695d5679502039a6ee6a45d9f108a86f9571df90456e3774",
+  "reference_points": {
+    "outdoor": 525315,
+    "raised": 154574,
+    "stairs12": 1155,
+    "floor2": 52064,
+    "overhead": 184724,
+    "stairs23": 946,
+    "stairs34": 851,
+    "floor3": 32149,
+    "floor4": 57147
+  }
+}

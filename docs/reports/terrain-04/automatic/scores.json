@@ -1,0 +1,151 @@
+{
+  "reference_sha256": "7afc72bace095817695d5679502039a6ee6a45d9f108a86f9571df90456e3774",
+  "view": {
+    "outdoor": {
+      "unknown": 11786,
+      "flat": 490145,
+      "slope": 17621,
+      "rough": 1652,
+      "edge": 4111,
+      "stairs": 0
+    },
+    "raised": {
+      "unknown": 145625,
+      "flat": 10,
+      "slope": 19,
+      "rough": 0,
+      "edge": 8920,
+      "stairs": 0
+    },
+    "stairs12": {
+      "unknown": 3,
+      "flat": 0,
+      "slope": 10,
+      "rough": 4,
+      "edge": 1,
+      "stairs": 1137
+    },
+    "floor2": {
+      "unknown": 1169,
+      "flat": 48718,
+      "slope": 1384,
+      "rough": 3,
+      "edge": 790,
+      "stairs": 0
+    },
+    "overhead": {
+      "unknown": 173007,
+      "flat": 4326,
+      "slope": 885,
+      "rough": 118,
+      "edge": 6388,
+      "stairs": 0
+    },
+    "stairs23": {
+      "unknown": 6,
+      "flat": 0,
+      "slope": 18,
+      "rough": 0,
+      "edge": 0,
+      "stairs": 922
+    },
+    "stairs34": {
+      "unknown": 62,
+      "flat": 27,
+      "slope": 238,
+      "rough": 97,
+      "edge": 53,
+      "stairs": 374
+    },
+    "floor3": {
+      "unknown": 10065,
+      "flat": 15841,
+      "slope": 4647,
+      "rough": 830,
+      "edge": 766,
+      "stairs": 0
+    },
+    "floor4": {
+      "unknown": 6559,
+      "flat": 45144,
+      "slope": 1674,
+      "rough": 50,
+      "edge": 3720,
+      "stairs": 0
+    }
+  },
+  "pcl": {
+    "outdoor": {
+      "unknown": 11535,
+      "flat": 490170,
+      "slope": 17738,
+      "rough": 1761,
+      "edge": 4111,
+      "stairs": 0
+    },
+    "raised": {
+      "unknown": 145649,
+      "flat": 0,
+      "slope": 5,
+      "rough": 0,
+      "edge": 8920,
+      "stairs": 0
+    },
+    "stairs12": {
+      "unknown": 1097,
+      "flat": 0,
+      "slope": 0,
+      "rough": 0,
+      "edge": 58,
+      "stairs": 0
+    },
+    "floor2": {
+      "unknown": 12500,
+      "flat": 37735,
+      "slope": 1036,
+      "rough": 3,
+      "edge": 790,
+      "stairs": 0
+    },
+    "overhead": {
+      "unknown": 173081,
+      "flat": 4296,
+      "slope": 849,
+      "rough": 110,
+      "edge": 6388,
+      "stairs": 0
+    },
+    "stairs23": {
+      "unknown": 726,
+      "flat": 220,
+      "slope": 0,
+      "rough": 0,
+      "edge": 0,
+      "stairs": 0
+    },
+    "stairs34": {
+      "unknown": 231,
+      "flat": 12,
+      "slope": 144,
+      "rough": 37,
+      "edge": 53,
+      "stairs": 374
+    },
+    "floor3": {
+      "unknown": 10298,
+      "flat": 15661,
+      "slope": 4599,
+      "rough": 825,
+      "edge": 766,
+      "stairs": 0
+    },
+    "floor4": {
+      "unknown": 6588,
+      "flat": 45118,
+      "slope": 1671,
+      "rough": 50,
+      "edge": 3720,
+      "stairs": 0
+    }
+  }
+}

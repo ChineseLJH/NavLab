@@ -1,0 +1,91 @@
+{
+  "schema": "navlab.terrain.v1",
+  "frame": "map",
+  "source": {
+    "map": "building_full/v001",
+    "files": {
+      "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+      "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+    },
+    "method": "pcl",
+    "schema": "legacy",
+    "parameters": null,
+    "mask_sha256": "5fac76c57e5957a26b86290ffe2023a1070806ca1af18ad37347c1a599cbafc7",
+    "points": 2509225
+  },
+  "settings": {
+    "cell_m": 0.1,
+    "split_m": 0.045,
+    "max_span_m": 0.075,
+    "fit_gap_m": 0.06,
+    "neighbor_gap_m": 0.3,
+    "min_support": 5,
+    "flat_deg": 5.0,
+    "rough_m": 0.015,
+    "step_m": 0.075,
+    "max_step_m": 0.23,
+    "min_patch_m2": 0.13,
+    "min_run_m": 0.22,
+    "max_run_m": 1.35,
+    "rise_tolerance_m": 0.04,
+    "min_width_m": 0.4,
+    "max_gap_m": 0.5,
+    "turn_deg": 35.0,
+    "run_ratio": 0.55,
+    "vote_fraction": 0.25
+  },
+  "numpy": "2.3.5",
+  "compute_s": 1.0800866480003606,
+  "layers": 414424,
+  "kinds": [
+    "unknown",
+    "flat",
+    "slope",
+    "rough",
+    "edge",
+    "stairs"
+  ],
+  "counts": {
+    "unknown": 204898,
+    "flat": 170782,
+    "slope": 13839,
+    "rough": 3223,
+    "edge": 21415,
+    "stairs": 267
+  },
+  "flights": [
+    {
+      "id": 1,
+      "centers_m": [
+        [
+          48.0595121383667,
+          -8.03633737564087,
+          2.438097655773163
+        ],
+        [
+          47.96469259262085,
+          -7.254456698894501,
+          2.5694659948349
+        ],
+        [
+          47.869062423706055,
+          -6.432219743728638,
+          2.7020195722579956
+        ]
+      ],
+      "ground_fractions": [
+        0.6752777777777776,
+        0.31717687074829926,
+        0.0
+      ],
+      "rises_m": [
+        0.13136833906173706,
+        0.1325535774230957
+      ],
+      "spacings_m": [
+        0.7876091282640192,
+        0.8277794027680936
+      ]
+    }
+  ]
+}

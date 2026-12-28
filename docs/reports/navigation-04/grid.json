@@ -1,0 +1,18 @@
+{
+  "map": "building_full/v001",
+  "sha256": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "points": 2509225,
+  "origin": [
+    -7.0,
+    -23.0
+  ],
+  "resolution": 0.1,
+  "counts": {
+    "free": 154828,
+    "blocked": 7196,
+    "unknown": 62376
+  }
+}

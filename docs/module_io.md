@@ -27,6 +27,9 @@ flowchart LR
   native --> refine
   refine --> export
   export --> maps[("三维地图版本")]
+  maps -->|完整 XYZ| terrain["离线地形分析"]
+  maps --> ground["地面标签归档"]
+  ground -->|同序掩码| terrain
   maps -->|启动时加载| loc["持续定位"]
   maps --> search["3D-BBS 全图初始化"]
   frontend -->|重力方向与单帧| search
@@ -117,6 +120,41 @@ flowchart LR
 | [批量评估](../src/navlab_bringup/scripts/benchmark.py) | 各条路线的结果、共同时间戳、参考轨迹与点云 | 轨迹误差、地图质量、对比报告 | 算法选型与回归验证 |
 
 仿真真值用于采集巡航、可视化和独立评估。前端、后端求解器和在线定位器都不依赖真值。
+
+## 地面分割离线实验
+
+[输入、版本、指标和复现](reports/ground-segmentation/README.md)。[分割接口](../src/navlab_perception/README.md#地面分割接口)保留完整 XYZ。整图和逐帧回放的同序标签供离线地形分析读取，不发布 ROS 话题。规划中的在线环境感知仍未接通。
+
+| 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [地面分割](../src/navlab_perception/benchmark/methods.py) | 单帧组取 03 的机体系 XYZ 按同戳 Point-LIO 姿态旋转至 odom 轴向，原点为传感器。整图组取 04 地图的室外部分。单位 m | 按组固定高度法、PCL 及 Patchwork++ 或 CSF，无运行时切换 | 每点一个布尔值，顺序与输入一致。只送评估器，原点云完整保留 | 无候选记录为空帧。输出越界、重复、形状或类型异常、中途修改输入均终止 |
+| [实验与评分](../src/navlab_perception/benchmark/run.py) | 03 前端归档、同戳仿真真值、04 正式地图、PCL 适配库、全新输出目录。真值仅用于评分 | 无 | 逐帧 scans.csv、汇总 summary.json，供报告复核 | 缺帧、缺同戳位姿、地图校验失败、目录已存在时中止，可能留有部分文件。无参考点的比例记 null |
+| [完整 PCD 分割](../src/navlab_perception/benchmark/full_map.py) | 04 正式地图版本，map 系 XYZ，单位 m | `--sources` 使用同版轨迹与帧索引过滤头顶回波，`--library` 加入 PCL 和 CSF，`--reference` 仅评分 | [离线复核](reports/ground-segmentation/full-map/README.md)读取 ground.pcd、remaining.pcd、masks.npz 和 summary.json。未选中不等于障碍 | 版本、索引、掩码或写盘复核异常时中止，已有输出目录不覆写 |
+| [原始帧索引与评分参考](../src/navlab_perception/benchmark/map_reference.py) | 04 原包、同版地图、前端轨迹及同戳仿真真值 | 已有索引可跳过回放 | sources.npz 给分割器，真值仅用于独立参考掩码 | 缺帧、坐标或顺序不一致时停止 |
+| [04 逐帧分割与拼图对比](reports/ground-segmentation/replay-04/README.md) | 04 录包、同戳 Point-LIO 轨迹与原始地图、PCL 适配库、全新目录。调平 XYZ 以雷达为原点，单位 m | `--reference` 仅用于回放结束后评分 | 对比 PCL、Patchwork++、CSF。输出 timing.csv、masks.npz（按地图点顺序）、summary.json，供离线评估与绘图 | 时戳或代表点不符、回放不完整、参考图不符时停止。已有目录不覆写 |
+| [04 近场覆盖复核](reports/ground-segmentation/near-04/README.md) | 原始 04 录包、地图元数据、同戳前端姿态、评分用仿真位姿、PCL 适配库、新输出路径 | 无 | 各水平距离段的观测数和地面候选数，JSON 供离线复核 | 缺帧、位姿或地图不符时停止，不覆盖文件。无样本不判定 |
+| [04 地形剖面实验](reports/terrain-04/README.md) | 04 完整 map 系 XYZ（m）、逐帧 PCL 与整图分割掩码、对应摘要，取预设剖面 | 无 | 高度峰、相邻高差、起始位置间距（m），标准输出 JSON 仅供离线对照 | 输入缺失或摘要不符时停止。峰不足两处时差值列表为空，不输出通行结论 |
+
+## 离线地形分析
+
+[运行方式与字段](../src/navlab_perception/README.md) · [04 自动搜索结果](reports/terrain-04/automatic/README.md)。当前仅通过文件交接。在线感知、可通行性判定与代价地图接入仍在规划中。
+
+| 模块 | 来源与必需输入 | 可选输入 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [地面标签读取](../src/navlab_perception/navlab_perception/ground.py) | 三维定位地图版本、分割目录的 summary.json 与 masks.npz，同一地图和轨迹 | 默认 `view` 局部水平面加观测高度，可选 `pcl` 逐帧 RANSAC 入图标签。兼容旧实验 | 完整 map 系 XYZ（m）、同序布尔标签与来源摘要，给地形计算 | 地图、类型、点数、方法或摘要不符时拒绝读取。整图单平面不能替代逐帧结果 |
+| [多层地形分析](../src/navlab_perception/navlab_perception/analyze.py) | 完整 XYZ、逐点地面标签及新目录 | 无需真值、楼层高度或楼梯位置 | `navlab.terrain.v1` 的 terrain.npz、summary.json，含高程、坡度（度）、粗糙度和高差（m）、楼梯候选，供离线复核 | 输入无效、写入失败时中止，不覆盖已有目录。无观测保留未知，无法拟合记 NaN，未检出返回空列表 |
+| [04 地形复核](reports/terrain-04/automatic/review.py) | 04 地图、两种地形输出、仅用于评分的同版仿真参考掩码、新目录 | 无 | scores.json、stairs.png 供开发者复核 | 版本、起始点序或高度对不上时停止，不回写地图或地形 |
+| [04 楼梯入口对照](reports/terrain-04/approach/README.md) | 04 原始录包、同戳估计轨迹、地图、开源测试库、仅用于评分的仿真位姿、新目录 | 可选绘制逐帧图 | 输入摘要和逐帧上行候选，汇总提前量与检测耗时供离线复核 | 地图不符、缺帧、窗口不完整或无有效越线时停止。未连续命中不报告提前量 |
+
+## C4 单层静态规划实验
+
+[独立实验与复现](reports/navigation-04/README.md)在隔离 ROS 域运行，只产出评估数据。没有接入 `navlab.sh`、正式地图导出或运动控制。
+
+| 模块 | 输入来自哪里 | 必需输入与可选项 | 输出 | 下游与失败行为 |
+| --- | --- | --- | --- | --- |
+| [平地投影](reports/navigation-04/grid.py) | 04 的 Point-LIO 地图库 | 完整 `building_full/v001`、固定参考高度和网格范围 | `ground.pgm`、`ground.yaml`、`grid.json` | 供 map_server 加载。地图校验失败、越界或输出目录已存在时停止，无地面证据且无障碍的格子保留未知 |
+| [路径请求](reports/navigation-04/run.py) | map_server、实验用例，可选 03 定位归档 | `/map`、地图系起终点、[规划配置](reports/navigation-04/planner.yaml)。可选 `--replay` 额外读取同地图的 GICP 已接受位姿 | `/compute_path_to_pose` 返回路径或错误，保存 `paths.json` 和成功路径的 XY CSV | 仅供离线复核与制图。无效归档、地图不一致、超时或断言不符时实验失败，障碍和未知目标预期无路径 |
+| [拱门复核](reports/navigation-04/arches.py) | 04 点云与入口路径 | 同版地图、栅格摘要、半径、入口路径 | `arches.json`、`arches.png` | 仅评估三处截面。缺少地面、顶部证据或未按预期穿过时停止，不反馈给规划器 |
 
 ## 规划中的模块
 

@@ -2,6 +2,8 @@
 
 本目录负责维护机器人附近的局部地图、拼接离线点云、接入可选的建图后端，并导出定位与导航所需的地图。当前由[独立记录节点](scripts/map_recorder.py)调用[累计点云与轨迹记录器](navlab_mapping/recorder.py)支持基础拼图和轨迹保存，通过 `archive_stride` 可额外归档机体系点云。[离线入口](navlab_mapping/offline.py)支持 RTAB-Map、原生 GLIM GPU、原生 KISS-SLAM、已有轨迹导入和可选 HBA。滚动局部地图和导航地图转换仍在规划中。
 
+[离线地形分析](../navlab_perception/README.md)只读已导出的地图与同序地面标签，地形结果另存至独立目录，不改变 `navlab.map.v1`。
+
 ## 地图如何生成
 
 [离线后端设计](../../docs/backend_design.md)说明配对观测复用、原生 SLAM 接入、结果导出和对照实验。

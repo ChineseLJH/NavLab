@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md) · [模块输入输出总表](module_io.md) · [建图实验](mapping_experiments.md) · [离线后端设计](backend_design.md)
 
-以下是面向四足机器人导航的整体设计。当前已实现 A 中的仿真采集和 B 中的离线建图与评估。C 已接入[3D-BBS 初始化与三维地图定位](localization_interfaces.md)。A 的自主避障、探索和 C 的跟踪丢失后自动寻回与导航仍在规划中。仿真与实机的接入层负责适配不同雷达型号、扫描方式和消息格式。
+以下是面向四足机器人导航的整体设计。当前已实现 A 中的仿真采集和 B 中的离线建图与评估。C 已接入[3D-BBS 初始化与三维地图定位](localization_interfaces.md)。C 的[单层静态规划实验](reports/navigation-04/README.md)已使用定位归档的起点按目标求路。在线规划、局部避障和探索待接入，跟踪丢失后自动寻回暂缓。仿真与实机的接入层负责适配不同雷达型号、扫描方式和消息格式。
 
 ## 三种工作模式
 
@@ -33,6 +33,13 @@ flowchart TD
     basic --> export["地图导出与转换"]
     backend --> export
     export --> maps[("版本化地图")]
+    maps -->|04 室外裁剪或完整点云| ground["地面分割离线实验"]
+    odom -->|03 单帧归档或 04 同戳轨迹| ground
+    bag -->|04 逐帧分割或重建入图帧索引| ground
+    ground --> assess["候选掩码评估"]
+    maps -->|04 完整 XYZ| terrain["多层高程与楼梯候选"]
+    ground -->|逐点标签| terrain
+    terrain -->|地形特征与候选序列| review["离线几何复核"]
     maps --> init["3D-BBS 全图搜索"]
     odom -->|重力方向与单帧| init
     manual["可选初始 map → odom"] --> loc
@@ -40,15 +47,20 @@ flowchart TD
     maps -->|三维定位地图| loc
     odom -->|同戳位姿和机体系扫描| loc
     maps -.->|规划中的分层导航地图| planner["全局路径规划"]
-    loc --> planner
-    planner --> control
+    maps -->|04 点云投影| study["C4 单层 Nav2 独立实验"]
+    loc -->|03 离线定位归档| study
+    target["地图系目标点"] --> study
+    study --> result["路径核验与绘图"]
+    target -.-> planner
+    loc -.-> planner
+    planner -.-> control
 ```
 
 ## 模块职责
 
 具体数据来源、必需输入、输出与消费者见[模块输入输出总表](module_io.md)。
 
-NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description`、`navlab_perception` 和 `navlab_navigation` 目前仅预留目录。
+NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 `navlab_navigation` 目前仅预留目录。[navlab_perception](../src/navlab_perception/README.md) 已有[地面分割离线对比](reports/ground-segmentation/README.md)和[全图地形分析](reports/terrain-04/automatic/README.md)，尚未提供在线节点。
 
 | `src/` 下的目录 | 职责 | 使用场景 |
 | --- | --- | --- |
@@ -56,7 +68,7 @@ NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组�
 | [navlab_bringup](../src/navlab_bringup/README.md) | 选择数据源、算法和地图，组合启动节点并配置话题映射 | A/B/C，定位可由根菜单第 5 项启动 |
 | `navlab_description` | 机器人几何、传感器安装外参、静态 TF | A/B/C |
 | [navlab_localization](../src/navlab_localization/README.md) | 统一里程计输出，提供全图搜索、精配准和持续定位 | 里程计用于 A/B/C，全局定位用于 C |
-| `navlab_perception` | 点云滤波、地面分割、障碍物提取、地形分析 | A/C |
+| [navlab_perception](../src/navlab_perception/README.md) | 点云滤波、地面分割、障碍物提取、地形分析 | A/C |
 | [navlab_mapping](../src/navlab_mapping/README.md) | 维护滚动局部地图，组织离线优化、全局拼图与地图转换 | 局部地图用于 A/C，离线建图用于 B |
 | `navlab_navigation` | 代价地图、全局规划、局部避障、路径跟踪与平台速度适配 | A/C |
 | [navlab_evaluation](../src/navlab_evaluation/README.md) | 统一轨迹、地图和性能评估 | 跨模块 |
@@ -80,4 +92,4 @@ map → odom → base_link → 传感器坐标系
 
 ## 本地数据
 
-工作区的 `bags/` 保存录制数据，`data/` 保存运行结果，`maps/<名称>/vNNN/` 保存独立的[三维定位地图版本](../src/navlab_mapping/README.md#三维定位地图库)。楼层关系与导航栅格尚未生成。三个目录均由 Git 忽略。
+工作区的 `bags/` 保存录制数据，`data/` 保存运行结果，`maps/<名称>/vNNN/` 保存独立的[三维定位地图版本](../src/navlab_mapping/README.md#三维定位地图库)。正式地图尚未包含楼层关系与导航栅格。C4 的实验栅格单独保存在 `data/navigation/`。三个目录均由 Git 忽略。

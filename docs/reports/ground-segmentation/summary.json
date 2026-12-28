@@ -1,0 +1,289 @@
+{
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "packages": {
+    "pypatchworkpp": "1.4.1",
+    "cloth-simulation-filter": "1.1.7"
+  },
+  "scan03": {
+    "archive": "data/mapping/building_full_03/20261227_083143_812205/frontend",
+    "frames": 275,
+    "points": 18414434,
+    "scans_sha256": "2cc931a258f05fe590b8e000441995e6b2e6308dba1e001019947ec2ba56d49a",
+    "files": {
+      "run.json": "41db3756a007a799b84c33c233e873d44255fdef7f1b079306c5580623433b39",
+      "frontend.tum": "91e4d54b14a0fb652bfff55f8ec8456a7c2a74c3e8e1242b809abbefe647fe03",
+      "ground_truth.tum": "c12680f6fcb21a6f8efb5111a8d6358bfa8cb9d15511a536513580e4732e5b55"
+    },
+    "results": {
+      "height": {
+        "p50_ms": 0.102891,
+        "p95_ms": 0.263287,
+        "empty_frames": 3,
+        "probes": {
+          "floor2": {
+            "hits": 32397,
+            "points": 32408,
+            "fraction": 0.9996605776351518,
+            "frames": 58
+          },
+          "floor3": {
+            "hits": 60140,
+            "points": 60513,
+            "fraction": 0.9938360352320988,
+            "frames": 43
+          },
+          "floor4": {
+            "hits": 69809,
+            "points": 70750,
+            "fraction": 0.9866996466431095,
+            "frames": 52
+          },
+          "front": {
+            "hits": 0,
+            "points": 1347,
+            "fraction": 0.0,
+            "frames": 11
+          },
+          "near_front": {
+            "hits": 0,
+            "points": 0,
+            "fraction": null,
+            "frames": 0
+          },
+          "outdoor": {
+            "hits": 336126,
+            "points": 336154,
+            "fraction": 0.9999167048436134,
+            "frames": 84
+          },
+          "overhead": {
+            "hits": 0,
+            "points": 6432981,
+            "fraction": 0.0,
+            "frames": 157
+          },
+          "raised": {
+            "hits": 174,
+            "points": 909616,
+            "fraction": 0.0001912895111783434,
+            "frames": 84
+          },
+          "stairs12": {
+            "hits": 0,
+            "points": 1495,
+            "fraction": 0.0,
+            "frames": 9
+          },
+          "stairs23": {
+            "hits": 0,
+            "points": 651,
+            "fraction": 0.0,
+            "frames": 7
+          },
+          "stairs34": {
+            "hits": 0,
+            "points": 916,
+            "fraction": 0.0,
+            "frames": 8
+          },
+          "treads": {
+            "hits": 0,
+            "points": 3062,
+            "fraction": 0.0,
+            "frames": 24
+          }
+        }
+      },
+      "patchwork": {
+        "p50_ms": 7.285032,
+        "p95_ms": 8.4789641,
+        "empty_frames": 0,
+        "probes": {
+          "floor2": {
+            "hits": 25980,
+            "points": 32408,
+            "fraction": 0.8016539126141693,
+            "frames": 58
+          },
+          "floor3": {
+            "hits": 58500,
+            "points": 60513,
+            "fraction": 0.9667344207029894,
+            "frames": 43
+          },
+          "floor4": {
+            "hits": 60771,
+            "points": 70750,
+            "fraction": 0.8589540636042403,
+            "frames": 52
+          },
+          "front": {
+            "hits": 1310,
+            "points": 1347,
+            "fraction": 0.9725315515961396,
+            "frames": 11
+          },
+          "near_front": {
+            "hits": 0,
+            "points": 0,
+            "fraction": null,
+            "frames": 0
+          },
+          "outdoor": {
+            "hits": 276205,
+            "points": 336154,
+            "fraction": 0.8216620953491555,
+            "frames": 84
+          },
+          "overhead": {
+            "hits": 760,
+            "points": 6432981,
+            "fraction": 0.00011814118524522302,
+            "frames": 157
+          },
+          "raised": {
+            "hits": 20838,
+            "points": 909616,
+            "fraction": 0.02290856801111678,
+            "frames": 84
+          },
+          "stairs12": {
+            "hits": 804,
+            "points": 1495,
+            "fraction": 0.5377926421404682,
+            "frames": 9
+          },
+          "stairs23": {
+            "hits": 617,
+            "points": 651,
+            "fraction": 0.9477726574500768,
+            "frames": 7
+          },
+          "stairs34": {
+            "hits": 859,
+            "points": 916,
+            "fraction": 0.9377729257641921,
+            "frames": 8
+          },
+          "treads": {
+            "hits": 2280,
+            "points": 3062,
+            "fraction": 0.744611365120836,
+            "frames": 24
+          }
+        }
+      },
+      "pcl": {
+        "p50_ms": 1.868154,
+        "p95_ms": 4.9795831,
+        "empty_frames": 0,
+        "probes": {
+          "floor2": {
+            "hits": 17423,
+            "points": 32408,
+            "fraction": 0.5376141693409034,
+            "frames": 58
+          },
+          "floor3": {
+            "hits": 59641,
+            "points": 60513,
+            "fraction": 0.985589873250376,
+            "frames": 43
+          },
+          "floor4": {
+            "hits": 70716,
+            "points": 70750,
+            "fraction": 0.9995194346289753,
+            "frames": 52
+          },
+          "front": {
+            "hits": 553,
+            "points": 1347,
+            "fraction": 0.4105419450631032,
+            "frames": 11
+          },
+          "near_front": {
+            "hits": 0,
+            "points": 0,
+            "fraction": null,
+            "frames": 0
+          },
+          "outdoor": {
+            "hits": 336144,
+            "points": 336154,
+            "fraction": 0.9999702517298619,
+            "frames": 84
+          },
+          "overhead": {
+            "hits": 0,
+            "points": 6432981,
+            "fraction": 0.0,
+            "frames": 157
+          },
+          "raised": {
+            "hits": 0,
+            "points": 909616,
+            "fraction": 0.0,
+            "frames": 84
+          },
+          "stairs12": {
+            "hits": 0,
+            "points": 1495,
+            "fraction": 0.0,
+            "frames": 9
+          },
+          "stairs23": {
+            "hits": 120,
+            "points": 651,
+            "fraction": 0.18433179723502305,
+            "frames": 7
+          },
+          "stairs34": {
+            "hits": 433,
+            "points": 916,
+            "fraction": 0.47270742358078605,
+            "frames": 8
+          },
+          "treads": {
+            "hits": 553,
+            "points": 3062,
+            "fraction": 0.1806009144350098,
+            "frames": 24
+          }
+        }
+      }
+    }
+  },
+  "outdoor04": {
+    "map": "building_full/v001",
+    "files": {
+      "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+      "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+    },
+    "points": 740846,
+    "results": {
+      "height": {
+        "ground": 567709,
+        "added": 0,
+        "removed": 0,
+        "ms": 1.665927,
+        "mask_sha256": "04a680c464e74436cd6c1b598e3a0b15271ce6b2513b774e2c108696136d3864"
+      },
+      "pcl": {
+        "ground": 555127,
+        "added": 65,
+        "removed": 12647,
+        "ms": 53.06492,
+        "mask_sha256": "72de298cd89a3148fc4d1c2cdb45a773fd874d648d650d0e3c898ce2af0171c8"
+      },
+      "csf": {
+        "ground": 565105,
+        "added": 1097,
+        "removed": 3701,
+        "ms": 130.206535,
+        "mask_sha256": "ed47343879e2757d026889e1a6052ef3fa9df0fc4cb43a94323d5fcc48e8b48c"
+      }
+    }
+  }
+}

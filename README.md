@@ -120,7 +120,9 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | --- | --- |
 | A · 未知环境避障与采集 | 已支持仿真航点巡航和录包。自主避障与探索待接入。 |
 | B · 离线建图 | 已支持前端回放、点云拼接、后端优化、批量评估和三维定位地图版本管理。 |
-| C · 已知环境导航 | 已接入[3D-BBS 全局初始化与三维地图定位](docs/localization_interfaces.md)。跟踪丢失后自动寻回、全局规划和局部避障仍在规划中。 |
+| C · 已知环境导航 | 已接入[3D-BBS 全局初始化与三维地图定位](docs/localization_interfaces.md)。[Nav2 单层全局规划](docs/reports/navigation-04/README.md)已通过独立静态测试。在线规划与局部避障待接入，跟踪丢失后自动寻回暂缓。 |
+
+[感知模块](src/navlab_perception/README.md)支持[离线地面分割](docs/reports/ground-segmentation/README.md)和[多层地形分析](docs/reports/terrain-04/automatic/README.md)，可从完整地图提取坡度、粗糙度、高差与楼梯候选。尚未接入在线导航。
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 

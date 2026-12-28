@@ -1,0 +1,106 @@
+{
+  "map": "building_full/v001",
+  "files": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "points": 2509225,
+  "selected": "view",
+  "numpy": "1.26.4",
+  "opencv": "4.6.0",
+  "results": {
+    "height": {
+      "ground": 871198,
+      "ms": 11.457669,
+      "hits": {
+        "outdoor": 525308,
+        "raised": 368,
+        "stairs12": 0,
+        "floor2": 0,
+        "overhead": 0,
+        "stairs23": 0,
+        "stairs34": 0,
+        "floor3": 0,
+        "floor4": 0
+      },
+      "mask_sha256": "2096ebc0273ff02a3a39f544ae8779cc5f7128084ea488571dbac60bc441bc9e"
+    },
+    "pcl": {
+      "ground": 856088,
+      "ms": 100.171125,
+      "hits": {
+        "outdoor": 525133,
+        "raised": 0,
+        "stairs12": 0,
+        "floor2": 0,
+        "overhead": 0,
+        "stairs23": 0,
+        "stairs34": 0,
+        "floor3": 0,
+        "floor4": 0
+      },
+      "mask_sha256": "618fa22fdf658ab6f6969f8a44d33944b9dd84aa34cdec0fbdf1730db435c894"
+    },
+    "csf": {
+      "ground": 890148,
+      "ms": 531.85759,
+      "hits": {
+        "outdoor": 525311,
+        "raised": 16,
+        "stairs12": 242,
+        "floor2": 20272,
+        "overhead": 0,
+        "stairs23": 0,
+        "stairs34": 0,
+        "floor3": 0,
+        "floor4": 0
+      },
+      "mask_sha256": "59f5770f7d23a00114bc1239813a22811dfd910cc6dfb279a5fe9ec862343250"
+    },
+    "horizontal": {
+      "ground": 1987276,
+      "ms": 307.433657,
+      "hits": {
+        "outdoor": 523778,
+        "raised": 1955,
+        "stairs12": 1155,
+        "floor2": 52011,
+        "overhead": 177685,
+        "stairs23": 931,
+        "stairs34": 848,
+        "floor3": 31810,
+        "floor4": 57107
+      },
+      "mask_sha256": "79ba1c759346a1cb732c2ee6713bcb2b673a9b413998946179d220378b83081f"
+    },
+    "view": {
+      "ground": 1204641,
+      "ms": 257.093961,
+      "hits": {
+        "outdoor": 523778,
+        "raised": 18,
+        "stairs12": 1155,
+        "floor2": 52011,
+        "overhead": 0,
+        "stairs23": 931,
+        "stairs34": 848,
+        "floor3": 31810,
+        "floor4": 57107
+      },
+      "mask_sha256": "8d8068fdf9d63b70cb62eaed6b7b68d56a4eed127fc4f9d28ab8041aeb5814aa"
+    }
+  },
+  "sources_sha256": "c23086202eb357ff208e3d783e193bf22d9038b40ae3f14c6a0bc592ba1fd46f",
+  "reference_sha256": "7afc72bace095817695d5679502039a6ee6a45d9f108a86f9571df90456e3774",
+  "reference_points": {
+    "outdoor": 525315,
+    "raised": 154574,
+    "stairs12": 1155,
+    "floor2": 52064,
+    "overhead": 184724,
+    "stairs23": 946,
+    "stairs34": 851,
+    "floor3": 32149,
+    "floor4": 57147
+  }
+}

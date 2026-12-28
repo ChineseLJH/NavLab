@@ -28,6 +28,12 @@ git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
 | glim、glim_ros2 | GLIM 核心库与 ROS 2 接口，上游列出 Jazzy 安装方式。 |
 | livox_ros_driver2 | 原生硬件入口所需的 Livox 消息及驱动。NavLab 仿真快照适配器不依赖该驱动。上游 build.sh 支持 jazzy，需按 ROS 2 流程准备 package.xml。 |
 
+## 地面分割实验依赖
+
+[离线对比](../../docs/reports/ground-segmentation/README.md)复用开发镜像的 PCL，另在临时目录使用 pypatchworkpp 1.4.1 和 cloth-simulation-filter 1.1.7。[实验依赖清单](../navlab_perception/benchmark/requirements.txt)固定轮子版本和摘要。无新增 vcstool 源码仓库或 ROS 运行时依赖。
+
+[04 楼梯入口实验](../../docs/reports/terrain-04/approach/README.md)在临时目录独立编译 [staircase_autonomy](https://github.com/Prassi07/staircase_autonomy) 的独立检测核心与直线提取器。固定提交 `e403fbc6dc31a83c153a66d0c80457c5f5b25e1d`，BSD-3-Clause。仅用于离线对照，不随工作区构建或运行。
+
 ## 建图后端依赖
 
 B5 的发布包探索与固定源码构建分开记录，详见[源码与依赖设计](../../docs/backend_design.md#b5-源码与依赖)。

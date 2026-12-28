@@ -1,0 +1,28 @@
+{
+  "files": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "truth": "72fcadb03bb03d00b055d7bf7130dfe11b1bf8e0bbe3cd875b5f92f0b1e98eec",
+  "library": "e93db4748720c148ba3b5ef6acb444af574b89f1597aabbf17cefc07019f0641",
+  "windows": {
+    "flat": [
+      22,
+      32
+    ],
+    "12": [
+      82,
+      93
+    ],
+    "23": [
+      151,
+      163
+    ],
+    "34": [
+      210,
+      221
+    ]
+  },
+  "bag": "bags/building_full_04",
+  "numpy": "1.26.4"
+}

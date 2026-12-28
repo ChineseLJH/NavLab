@@ -1,5 +1,7 @@
 # navlab_evaluation
 
+[地形分析复核](../../docs/reports/terrain-04/automatic/README.md)独立读取已生成的地形与仿真参考掩码，输出 scores.json 与楼梯剖面，不参与前端求解或地图生成。
+
 本目录负责独立评估里程计与建图结果，输出轨迹误差、地图质量和资源开销的对比报告。当前支持[轨迹显示](scripts/trajectory_view.py)和[离线轨迹对比](scripts/evaluate_trajectory.py)。
 
 ## 数据来源

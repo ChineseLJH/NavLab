@@ -1,0 +1,272 @@
+{
+  "bag": "bags/building_full_04",
+  "files": {
+    "map.pcd": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+    "frontend.tum": "e9bdda0f76ac04c4f7efdcc246eef93678fb47068ef806636dc17963c3178e55"
+  },
+  "truth_sha256": "72fcadb03bb03d00b055d7bf7130dfe11b1bf8e0bbe3cd875b5f92f0b1e98eec",
+  "frames": 2752,
+  "observations": 184316020,
+  "stats": {
+    "outdoor": {
+      "frames": 840,
+      "min_m": 5.456838483966567,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "5-8": {
+          "points": 2009309,
+          "selected": 2009309,
+          "frames": 838
+        },
+        "8+": {
+          "points": 1352256,
+          "selected": 1352241,
+          "frames": 840
+        }
+      }
+    },
+    "raised": {
+      "frames": 840,
+      "min_m": 0.8126051871531881,
+      "bands": {
+        "0-2": {
+          "points": 1129357,
+          "selected": 0,
+          "frames": 145
+        },
+        "2-5": {
+          "points": 3300769,
+          "selected": 0,
+          "frames": 764
+        },
+        "5-8": {
+          "points": 1687562,
+          "selected": 0,
+          "frames": 825
+        },
+        "8+": {
+          "points": 2969747,
+          "selected": 0,
+          "frames": 840
+        }
+      }
+    },
+    "all_returns": {
+      "frames": 2752,
+      "min_m": 0.2202947770357269,
+      "bands": {
+        "0-2": {
+          "points": 106907074,
+          "selected": 104792,
+          "frames": 2107
+        },
+        "2-5": {
+          "points": 44499232,
+          "selected": 598605,
+          "frames": 2752
+        },
+        "5-8": {
+          "points": 17847789,
+          "selected": 5095013,
+          "frames": 2752
+        },
+        "8+": {
+          "points": 15061925,
+          "selected": 2842524,
+          "frames": 2752
+        }
+      }
+    },
+    "stairs12": {
+      "frames": 171,
+      "min_m": 2.754317118741713,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 7757,
+          "selected": 0,
+          "frames": 65
+        },
+        "5-8": {
+          "points": 4905,
+          "selected": 0,
+          "frames": 47
+        },
+        "8+": {
+          "points": 41,
+          "selected": 0,
+          "frames": 2
+        }
+      }
+    },
+    "floor2": {
+      "frames": 573,
+      "min_m": 3.4133444389211167,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 1571,
+          "selected": 1211,
+          "frames": 5
+        },
+        "5-8": {
+          "points": 290316,
+          "selected": 172372,
+          "frames": 573
+        },
+        "8+": {
+          "points": 23192,
+          "selected": 12045,
+          "frames": 396
+        }
+      }
+    },
+    "overhead": {
+      "frames": 1561,
+      "min_m": 0.22864805897026716,
+      "bands": {
+        "0-2": {
+          "points": 50197939,
+          "selected": 0,
+          "frames": 1469
+        },
+        "2-5": {
+          "points": 12083319,
+          "selected": 0,
+          "frames": 1561
+        },
+        "5-8": {
+          "points": 1704301,
+          "selected": 0,
+          "frames": 1561
+        },
+        "8+": {
+          "points": 403924,
+          "selected": 0,
+          "frames": 1366
+        }
+      }
+    },
+    "stairs23": {
+      "frames": 202,
+      "min_m": 2.439687834475657,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 2829,
+          "selected": 1892,
+          "frames": 19
+        },
+        "5-8": {
+          "points": 3280,
+          "selected": 0,
+          "frames": 56
+        },
+        "8+": {
+          "points": 335,
+          "selected": 0,
+          "frames": 26
+        }
+      }
+    },
+    "stairs34": {
+      "frames": 217,
+      "min_m": 2.785807488441068,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 5572,
+          "selected": 3267,
+          "frames": 50
+        },
+        "5-8": {
+          "points": 3147,
+          "selected": 211,
+          "frames": 57
+        },
+        "8+": {
+          "points": 413,
+          "selected": 0,
+          "frames": 17
+        }
+      }
+    },
+    "floor3": {
+      "frames": 471,
+      "min_m": 3.7564476760653704,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 1125,
+          "selected": 1068,
+          "frames": 8
+        },
+        "5-8": {
+          "points": 469864,
+          "selected": 465373,
+          "frames": 424
+        },
+        "8+": {
+          "points": 131787,
+          "selected": 126794,
+          "frames": 431
+        }
+      }
+    },
+    "floor4": {
+      "frames": 517,
+      "min_m": 3.2073409595020146,
+      "bands": {
+        "0-2": {
+          "points": 0,
+          "selected": 0,
+          "frames": 0
+        },
+        "2-5": {
+          "points": 1190,
+          "selected": 1190,
+          "frames": 10
+        },
+        "5-8": {
+          "points": 560711,
+          "selected": 560616,
+          "frames": 517
+        },
+        "8+": {
+          "points": 145027,
+          "selected": 144903,
+          "frames": 450
+        }
+      }
+    }
+  }
+}
