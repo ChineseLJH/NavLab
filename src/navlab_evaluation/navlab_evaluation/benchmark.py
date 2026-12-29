@@ -15,6 +15,11 @@ ROUTES = {'pointlio': 'Point-LIO', 'fastlio2': 'FAST-LIO2', 'dlio': 'DLIO',
           'glim': 'GLIM', 'kiss_slam': 'KISS-SLAM'}
 STAGES = {'front': '前端', 'back': '后端', 'direct': '仅接 HBA', 'final': '后端 + HBA'}
 BACKENDS = {'glim': 'Global Mapping GPU', 'kiss_slam': '原生图优化'}
+MAP_VIEWS = (
+    ('2', 'Floor 2', '二楼', 'map_2f.png'),
+    ('4', 'Floor 4', '四楼', 'map_4f.png'),
+    ('side', 'Side view', '侧视', 'map_side_view.png'),
+)
 
 
 def slices(points, tag):
@@ -121,7 +126,7 @@ def charts(out, elapsed, rows, images):
     fig.savefig(out / 'curves.png', dpi=140)
     plt.close(fig)
 
-    for view, title in [('2', 'Floor 2'), ('4', 'Floor 4'), ('side', 'Side view')]:
+    for view, title, _, filename in MAP_VIEWS:
         fig, axes = plt.subplots(5, 4, figsize=(13, 9 if view == 'side' else 13))
         fig.subplots_adjust(left=.1, right=.99, bottom=.02, top=.92, hspace=.08, wspace=.04)
         for i, (name, route) in enumerate(ROUTES.items()):
@@ -145,7 +150,7 @@ def charts(out, elapsed, rows, images):
                 ax.text(.03, .05, text, transform=ax.transAxes, fontsize=9, color='white',
                         bbox=dict(fc='#263d57' if row else '#116b64', lw=0, pad=3))
         fig.suptitle(f'{title}   /   full map F1 at 10 cm', y=.99)
-        fig.savefig(out / f'map-{view}F.png', dpi=140, bbox_inches='tight')
+        fig.savefig(out / filename, dpi=140, bbox_inches='tight')
         plt.close(fig)
 
 
@@ -188,8 +193,9 @@ def publish(out, batch, stamps, rows, details, images):
     for r in rows:
         lines.append(f"| {r['route']} | {r['stage']} | {r['rmse_cm']:.2f} | {r['peak_cm']:.2f} | "
                      f"{r['end_cm']:.2f} | {r['angle_deg']:.3f} | {r['f1_pct']:.2f} |")
-    lines.extend(['', '![位置误差](curves.png)', '', '![二楼](map-2F.png)', '',
-                  '![四楼](map-4F.png)', '', '![侧视](map-sideF.png)', ''])
+    lines.extend(['', '![位置误差](curves.png)', ''])
+    for _, _, caption, filename in MAP_VIEWS:
+        lines.extend([f'![{caption}]({filename})', ''])
     (out / 'README.md').write_text('\n'.join(lines))
     (out / 'evaluation.json').write_text(json.dumps(dict(batch=batch, details=details,
         timestamps_ns=stamps, metrics=rows), ensure_ascii=False, indent=2) + '\n')

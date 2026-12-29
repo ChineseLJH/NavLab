@@ -2,7 +2,7 @@
 
 本目录负责组合启动 NavLab 的各个模块，集中管理数据源、参数、话题映射和节点生命周期。当前已接入 KISS-ICP、FAST-LIO2、Point-LIO、DLIO 和[可选的 GLIM GPU 前端](../navlab_localization/README.md#glim-gpu-里程计)，也可独立启动先验地图定位或离线定位复测。
 
-按菜单操作或复制命令时，请看 [navlab.sh 操作手册](../../docs/navlab_workflows.md)。手册列出了各步需要的输入、运行顺序、结果目录和常见问题。
+按菜单操作或复制命令时，请看 [navlab.sh 操作手册](../../docs/workflows.md)。手册列出了各步需要的输入、运行顺序、结果目录和常见问题。
 
 [地面分割与地形分析](../navlab_perception/README.md)使用独立离线命令，不随定位节点启动。
 
@@ -10,7 +10,7 @@
 
 | 使用场景 | 协调的模块 |
 | --- | --- |
-| 实时采集与避障 | 传感器、里程计、感知、局部规划和原始数据录制 |
+| 仿真采集 | 传感器、话题桥接、航点巡航和原始数据录制。局部避障待接入 |
 | 离线建图 | 数据回放、里程计、点云拼接、可选的全局优化和地图导出 |
 | 已知环境定位 | 地图加载、初值设置、持续定位与离线复测。导航规划和控制仍在规划中 |
 
@@ -24,7 +24,7 @@
 
 ## 建图入口与模式切换
 
-在工作区根目录执行 [`./navlab.sh`](../../navlab.sh) 打开[菜单](scripts/mapping_menu.py)。`b` 返回主页，`q` 退出。预览读包配置需要 PyYAML，实际运行使用 `lidar-simulation` 容器。
+在工作区根目录执行 [`./navlab.sh`](../../navlab.sh) 打开[菜单](scripts/mapping_menu.py)。`b` 返回主页，`q` 退出。预览读包配置需要 PyYAML，实际运行使用 `lidar-simulation` 容器。新开发容器使用普通用户 `ubuntu`，与根脚本的默认 ROS 域均为 168。运行 `./navlab.sh test` 可增量构建并执行工程与实验单元测试，详见[开发环境与测试](../../docs/workflows.md#开发环境与测试)。
 
 1. **仿真与数据采集**。用三个终端先后启动静止仿真、录包和巡航。等传感器稳定、录包端已订阅后再启动巡航。停车后先停止录包，再关闭仿真。可选「检查录包时间戳」。对应命令为 `simulation imu_profile:=noisy`、`record NAME`、`follow`、`check-bag bags/NAME`，均以 `./navlab.sh` 开头，三个终端使用相同的 `NAVLAB_DOMAIN_ID`。
 2. **建图**。选择离线建图、实时建图或重新优化。选定路线后可修改高级参数。开始运行时会打印等价命令。
@@ -64,14 +64,14 @@
 
 ### 独立前端入口
 
-也可以直接传参，以下命令任选一条。
+独立入口沿用 ROS launch 的参数写法。回放时显式指定本机已有的包，省略 `bag` 会使用早期默认值 `bags/building_full_01`。以下命令任选一条。
 
 ```bash
-./navlab.sh fastlio2 source:=bag mode:=offline rviz:=true
-./navlab.sh pointlio source:=bag mode:=offline rviz:=true
+./navlab.sh fastlio2 source:=bag bag:=bags/building_full_04 mode:=offline rviz:=true
+./navlab.sh pointlio source:=bag bag:=bags/building_full_04 mode:=offline rviz:=true
 ./navlab.sh dlio source:=bag bag:=bags/building_full_03 mode:=offline rviz:=true
-./navlab.sh kiss_icp source:=bag mode:=offline rviz:=true
-./navlab.sh kiss_icp source:=bag mode:=realtime rviz:=true
+./navlab.sh kiss_icp source:=bag bag:=bags/building_full_04 mode:=offline rviz:=true
+./navlab.sh kiss_icp source:=bag bag:=bags/building_full_04 mode:=realtime rviz:=true
 ./navlab.sh kiss_icp source:=sim follow:=true rviz:=true
 ```
 

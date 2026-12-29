@@ -1,8 +1,10 @@
 # 先验地图定位接口定义表
 
+[文档首页](README.md) · [在线定位](workflows.md#在线定位) · [离线复测](workflows.md#离线复测) · [定位实验](reports/README.md#建图和定位)
+
 定位模块默认用 3D-BBS 对单帧扫描做全图初始化，再将机体系扫描配准到同一版三维地图。任一前端只要满足下表的时钟、坐标系和消息约定，就可以独立搭配 `gicp`、`vgicp` 或 `ndt`。默认使用 GICP。也可给定初值跳过全图搜索。楼层识别、导航栅格和跟踪丢失后的自动寻回尚未接入。
 
-[全系统输入输出](module_io.md) · [定位各步骤的输入输出](module_io.md#c-先验地图定位) · [定位节点](../src/navlab_localization/scripts/localization_node.py) · [Python 适配器](../src/navlab_localization/navlab_localization/registration.py) · [C++ 接口](../src/navlab_localization/src/registration/matcher.hpp) · [算法配置](../src/navlab_localization/config/registration.yaml) · [第一轮报告](reports/localization-03/README.md)
+[全系统输入输出](module_io.md) · [定位各步骤的输入输出](module_io.md#c-先验地图定位) · [定位节点](../src/navlab_localization/scripts/localization_node.py) · [Python 适配器](../src/navlab_localization/navlab_localization/registration.py) · [C++ 接口](../src/navlab_localization/src/registration/matcher.hpp) · [算法配置](../src/navlab_localization/config/registration.yaml) · [第一轮报告](reports/localization_03/README.md)
 
 ## 1. 数据流与坐标系
 
@@ -89,8 +91,8 @@ flowchart LR
 
 | method | 上游与适配文件 | 地图准备 | 接受条件 |
 | --- | --- | --- | --- |
-| `gicp` | small_gicp · [small.cpp](../src/navlab_localization/src/registration/small.cpp) | 估计局部协方差，建立 KD 树 | 上游收敛且内点数达到阈值 |
-| `vgicp` | small_gicp · [small.cpp](../src/navlab_localization/src/registration/small.cpp) | 以协方差点云生成高斯体素地图 | 同 GICP |
+| `gicp` | small_gicp · [small_gicp.cpp](../src/navlab_localization/src/registration/small_gicp.cpp) | 估计局部协方差，建立 KD 树 | 上游收敛且内点数达到阈值 |
+| `vgicp` | small_gicp · [small_gicp.cpp](../src/navlab_localization/src/registration/small_gicp.cpp) | 以协方差点云生成高斯体素地图 | 同 GICP |
 | `ndt` | ndt_omp · [ndt.cpp](../src/navlab_localization/src/registration/ndt.cpp) | 构建 NDT 网格，固定 DIRECT7 邻域 | 上游收敛、迭代数未超限、变换得分有限且大于零 |
 
 所有方法都检查结果有限、旋转正交且行列式为正。下表对应 YAML 的 `common` 和所选算法段，算法段可覆盖公共项。缺少、拼错或设置非正值的参数会导致初始化失败。
@@ -207,7 +209,7 @@ python3 src/navlab_localization/benchmark/plot.py "$out"
 
 ### 接口测试
 
-[全局初始化报告](reports/bbs-initialization/README.md)记录冷启动和回放对照。[初始化单测](../src/navlab_localization/test/test_bbs.py)检查调平、搜索重试、修正门限与索引释放。[离线回归测试](../src/navlab_localization/test/test_replay.py)覆盖延迟初始化、全程无解、修正日志缺失和显式单位初值。ROS 测试还会省略初值，先送无有效近点的扫描，确认不发位姿和 TF，再送正常扫描验证首次定位。
+[全局初始化报告](reports/bbs_initialization/README.md)记录冷启动和回放对照。[初始化单测](../src/navlab_localization/test/test_bbs.py)检查调平、搜索重试、修正门限与索引释放。[离线回归测试](../src/navlab_localization/test/test_replay.py)覆盖延迟初始化、全程无解、修正日志缺失和显式单位初值。ROS 测试还会省略初值，先送无有效近点的扫描，确认不发位姿和 TF，再送正常扫描验证首次定位。
 
 [单元测试](../src/navlab_localization/test/test_registration.py)覆盖坐标变换、拒绝回退、无效输入、三种原生适配器与资源释放。[ROS 2 测试](../src/navlab_localization/test/ros_smoke.py)通过根脚本启动节点。使用上例同起点归档的首帧，给初始修正量加入 0.5 m 平移和 5° 偏航，发送错时、正常、间隔内、地图外和恢复样本。检查地图系位姿与 TF 合成结果一致，并验证首帧相对同起点里程计的偏差小于 0.1 m 和 1°。该阈值仅用于此测试。选择空闲隔离域，不要与真实系统共用。
 

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>navlab_perception</name>
+  <version>0.1.0</version>
+  <description>Offline terrain analysis of a versioned NavLab map and ground labels</description>
+  <maintainer email="160102672+ChineseLJH@users.noreply.github.com">Silas Luo</maintainer>
+  <license>GPL-2.0-only</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <exec_depend>navlab_mapping</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

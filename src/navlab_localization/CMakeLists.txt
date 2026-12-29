@@ -105,7 +105,7 @@ install(TARGETS navlab_bbs LIBRARY DESTINATION lib)
 install(FILES ${bbs}/../LICENSE DESTINATION share/${PROJECT_NAME}/licenses/3d_bbs)
 
 add_library(navlab_registration SHARED src/registration/registration.cpp
-            src/registration/small.cpp src/registration/ndt.cpp
+            src/registration/small_gicp.cpp src/registration/ndt.cpp
             ${small_gicp}/src/small_gicp/registration/registration_helper.cpp)
 target_compile_features(navlab_registration PRIVATE cxx_std_17)
 target_compile_options(navlab_registration PRIVATE -O2 -g0)

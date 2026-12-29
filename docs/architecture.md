@@ -1,43 +1,47 @@
 # NavLab 系统架构
 
-[返回项目首页](../README.md) · [模块输入输出总表](module_io.md) · [建图实验](mapping_experiments.md) · [离线后端设计](backend_design.md)
+[文档首页](README.md) · [模块输入输出总表](module_io.md) · [建图实验](mapping_experiments.md) · [离线后端设计](backend_design.md)
 
-以下是面向四足机器人导航的整体设计。当前已实现 A 中的仿真采集和 B 中的离线建图与评估。C 已接入[3D-BBS 初始化与三维地图定位](localization_interfaces.md)。C 的[单层静态规划实验](reports/navigation-04/README.md)已使用定位归档的起点按目标求路。在线规划、局部避障和探索待接入，跟踪丢失后自动寻回暂缓。仿真与实机的接入层负责适配不同雷达型号、扫描方式和消息格式。
+NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录包可从 B 开始，已建图可从 C 开始。仿真当前使用六自由度雷达载体，尚未验证足端接触、步态和实机通行能力。
 
 ## 三种工作模式
 
-| 模式 | 运行位置 | 数据流 |
+| 模式 | 目前能运行的流程 | 开发边界 |
 | --- | --- | --- |
-| A · 未知环境避障与采集 | 仿真主机或机载计算机 | 相对目标 → 局部规划与实时避障 → 到达目标，按需录制原始数据 |
-| B · 离线建图 | 工作站 | 原始数据 → 轨迹估计与点云拼接 → 按需优化并导出地图 |
-| C · 已知环境导航 | 仿真主机或机载计算机 | 已有地图与实时观测 → 确定初始位姿 → 全局规划、跟踪与局部避障 |
+| A · 未知环境避障与采集 | Gazebo 场景 → 航点巡航 → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
+| B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据。地形分析另存结果 |
+| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | 在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
 
-**A · 先到点，再探索**　没有先验地图时，先让机器人绕开障碍，到达相对出发位置和朝向给定的目标。后续由探索模块自主选择下一个目标，复用到点导航能力。两种任务都可为 B 采集数据。
+**A · 先到点，再探索**　后续计划先在无先验地图的环境中实现相对目标避障，再由探索模块自主选择下一个目标。两种任务都可为 B 采集数据。
 
 **B · 从数据到地图**　可直接使用已有 rosbag。先比较各前端的轨迹、降采样累计地图和运行开销，再按需对入选方案做回环与全局优化，导出供 C 加载的地图。开发容器运行时，在工作区根目录执行 `./navlab.sh` 进入[建图菜单](../src/navlab_bringup/README.md)，在「建图」选择离线建图、实时建图或归档重新优化。
 
-**C · 先定位，再导航**　在已建图的室内外环境中，默认用 3D-BBS 搜索机体初值，或指定初始 `map → odom`，使用 GICP、VGICP 或 NDT-OMP 持续定位。后续若多个位置相似，可在局部避障保护下短距离移动，收集更多观测。定位可信后再沿全局路径导航，复用 A 的实时避障能力。定位丢失时暂停任务并重新定位。
+**C · 先定位，再导航**　默认用 3D-BBS 搜索机体初值，或指定初始 `map → odom`，使用 GICP、VGICP 或 NDT-OMP 持续定位。后续计划在定位可信后沿全局路径导航，复用 A 的实时避障能力。
+
+## 数据流
+
+实线表示已运行过的接口或独立实验。虚线表示待接入的在线链路。单层 Nav2 实验只检查路径，没有控制输出。
 
 ```mermaid
 flowchart TD
-    sensor["仿真或实机传感器"] -->|实时| input["输入适配"]
+    sensor["仿真传感器"] -->|实时| input["输入适配"]
     sensor -->|录制| bag[("原始 rosbag")]
     bag -->|回放| input
     input --> odom["局部里程计"]
-    odom --> local["环境感知与滚动局部地图"]
-    goal["相对目标或探索目标"] --> control
-    local --> control["局部规划与运动控制"]
+    odom -.-> local["在线感知与滚动局部地图"]
+    goal["相对目标或探索目标"] -.-> control
+    local -.-> control["局部规划与运动控制"]
     odom --> basic["轨迹与累计点云"]
     basic -->|LIO 逐帧归档| backend["可选的全局优化"]
     bag -->|GLIM 或 KISS-SLAM 原生流程| backend
-    basic --> export["地图导出与转换"]
+    basic --> export["三维定位地图导出"]
     backend --> export
     export --> maps[("版本化地图")]
     maps -->|04 室外裁剪或完整点云| ground["地面分割离线实验"]
     odom -->|03 单帧归档或 04 同戳轨迹| ground
     bag -->|04 逐帧分割或重建入图帧索引| ground
     ground --> assess["候选掩码评估"]
-    maps -->|04 完整 XYZ| terrain["多层高程与楼梯候选"]
+    maps -->|04 完整 XYZ| terrain["navlab_perception 离线地形分析"]
     ground -->|逐点标签| terrain
     terrain -->|地形特征与候选序列| review["离线几何复核"]
     maps --> init["3D-BBS 全图搜索"]
@@ -60,7 +64,7 @@ flowchart TD
 
 具体数据来源、必需输入、输出与消费者见[模块输入输出总表](module_io.md)。
 
-NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 `navlab_navigation` 目前仅预留目录。[navlab_perception](../src/navlab_perception/README.md) 已有[地面分割离线对比](reports/ground-segmentation/README.md)和[全图地形分析](reports/terrain-04/automatic/README.md)，尚未提供在线节点。
+NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。可通过 colcon 安装的 [navlab_perception](../src/navlab_perception/README.md) 提供[全图地形分析](reports/terrain_04/automatic/README.md)，尚未提供在线节点。
 
 | `src/` 下的目录 | 职责 | 使用场景 |
 | --- | --- | --- |
@@ -70,7 +74,7 @@ NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组�
 | [navlab_localization](../src/navlab_localization/README.md) | 统一里程计输出，提供全图搜索、精配准和持续定位 | 里程计用于 A/B/C，全局定位用于 C |
 | [navlab_perception](../src/navlab_perception/README.md) | 点云滤波、地面分割、障碍物提取、地形分析 | A/C |
 | [navlab_mapping](../src/navlab_mapping/README.md) | 维护滚动局部地图，组织离线优化、全局拼图与地图转换 | 局部地图用于 A/C，离线建图用于 B |
-| `navlab_navigation` | 代价地图、全局规划、局部避障、路径跟踪与平台速度适配 | A/C |
+| [navlab_navigation](../src/navlab_navigation/README.md) | 规划中的代价地图、全局规划、局部避障、路径跟踪与平台速度适配 | A/C |
 | [navlab_evaluation](../src/navlab_evaluation/README.md) | 统一轨迹、地图和性能评估 | 跨模块 |
 | [navlab_interfaces](../src/navlab_interfaces/README.md) | 仅在标准 ROS 2 接口无法表达数据时定义消息、服务或动作 | 按需 |
 | [third_party](../src/third_party/README.md) | 管理上游算法、驱动与源码版本 | 按需 |

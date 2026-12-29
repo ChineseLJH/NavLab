@@ -1,0 +1,12 @@
+# navlab_navigation
+
+这里预留在线规划、局部避障和跟踪控制的工程实现。当前没有可启动的导航节点。已有的[单层规划实验](../../experiments/navigation/)在隔离的 ROS 域使用 Nav2 求解并检查路径，详见[实测结果](../../docs/reports/navigation_04/README.md)。
+
+| 边界 | 当前可用范围 |
+| --- | --- |
+| [地图](../navlab_mapping/README.md) | 实验读取已导出的三维地图，按固定高度带生成单层栅格。栅格仅供实验使用 |
+| [定位](../navlab_localization/README.md) | 实验可以读取离线定位记录作为起点。尚未订阅在线定位状态 |
+| [感知](../navlab_perception/README.md) | 离线地形候选供复核。未接入代价地图或通行决策 |
+| 控制 | 实验仅保存路径和测量结果。失败时无可执行路径，全程不发送速度 |
+
+计划中的接口见[模块输入输出总表](../../docs/module_io.md#规划中的模块)。

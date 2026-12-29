@@ -1,8 +1,10 @@
 # 离线建图后端设计
 
+[文档首页](README.md) · [后端准备](workflows.md#后端准备) · [重新优化](workflows.md#重新优化) · [批量评估](workflows.md#批量评估)
+
 [命令行入口](../navlab.sh)面向 Jazzy 开发容器和当前 Gazebo 快照数据。前端菜单仍可独立使用。下表区分原生 SLAM 和外部里程计。所有路线都可选 HBA，输入为逐帧或按固定步长选取的点云与同一时刻的位姿。
 
-[五条路线测试报告](reports/backend-04/README.md)记录本次实际运行入口、评估口径、轨迹误差和地图切片。
+[五条路线测试报告](reports/backend_04/README.md)记录本次实际运行入口、评估口径、轨迹误差和地图切片。
 
 ## 三条路线，五组实验
 
@@ -46,7 +48,7 @@ batch=$(ls -dt data/benchmarks/*/ | head -1)
 | `results/` | 各阶段位姿、地图、数据库与 HBA 工作文件，`_direct` 表示跳过 RTAB-Map |
 | `reports/<时间>/` | 每次评估独立生成 Markdown、离线 HTML、轨迹曲线、三组切片、CSV 与详细 JSON |
 
-算法阶段完成后调用[报告入口](../src/navlab_bringup/scripts/benchmark_report.py)。若评估中断且 `benchmark.json` 状态为 `complete`，可单独执行 `report`，无需重跑算法。该命令接受新批次目录。旧版实验记录沿用[原报告](reports/backend-04/README.md)。交互 HTML 可单独复制，所有切片和指标均已内嵌。
+算法阶段完成后调用[报告入口](../src/navlab_bringup/scripts/benchmark_report.py)。若评估中断且 `benchmark.json` 状态为 `complete`，可单独执行 `report`，无需重跑算法。该命令接受新批次目录。旧版实验记录沿用[原报告](reports/backend_04/README.md)。交互 HTML 可单独复制，所有切片和指标均已内嵌。
 
 ## 运行
 

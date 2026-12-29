@@ -2,6 +2,8 @@
 # Workspace entry point for host and development container.
 set -eo pipefail
 cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+export ROS_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}"
 registry=src/navlab_localization/navlab_localization/frontends.py
 menu=src/navlab_bringup/scripts/mapping_menu.py
 case "${1:-}" in
@@ -27,10 +29,12 @@ case "${1:-}" in
                 -h|--help|--dry-run) shift; exec python3 src/navlab_bringup/scripts/mapping.py "$@" ;;
             esac
         done ;;
+    test)
+        if [[ $# != 1 ]]; then echo 'Usage: ./navlab.sh test' >&2; exit 2; fi ;;
     simulation|record|follow|check-bag|backend|benchmark|report|prepare-backend) ;;
     -h|--help)
         echo 'NavLab · ./navlab.sh 打开建图、地图管理与定位菜单'
-        echo '  操作手册见 docs/navlab_workflows.md'
+        echo '  操作手册见 docs/workflows.md'
         echo '  ./navlab.sh simulation [launch arguments...] | record NAME | follow | check-bag BAG'
         echo '  ./navlab.sh mapping --bag BAG --frontend FRONTEND [--backend rtabmap|glim|kiss_slam] [--refine hba]'
         echo '  ./navlab.sh mapping --archive RUN [--backend rtabmap] [--refine hba]'
@@ -45,13 +49,17 @@ case "${1:-}" in
         echo '  ./navlab.sh backend INPUT [--backend rtabmap | --native glim|kiss_slam] [--hba]'
         echo '  ./navlab.sh benchmark BAG [--stride 10] [--frames N] [--output DIR]'
         echo '  ./navlab.sh report BENCHMARK_DIR'
+        echo '  ./navlab.sh test  在 Jazzy 容器内运行工程和独立实验的单元测试'
+        echo '  ROS 域默认 168，根脚本可用 NAVLAB_DOMAIN_ID 覆盖'
         exit 0 ;;
     *) library=$(python3 "$registry" "$1") ;;
 esac
 if [[ ! -f /.dockerenv || ! -f /opt/ros/jazzy/setup.bash ]]; then
     tty_args=()
     if [[ -t 0 && -t 1 ]]; then tty_args=(-it); fi
-    exec docker exec "${tty_args[@]}" -e NAVLAB_REBUILD="${NAVLAB_REBUILD:-0}" -e NAVLAB_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}" \
+    # Older containers default to root even when the workspace belongs to the host user.
+    exec docker exec "${tty_args[@]}" --user ubuntu -e HOME=/home/ubuntu \
+        -e NAVLAB_REBUILD="${NAVLAB_REBUILD:-0}" -e NAVLAB_DOMAIN_ID="$ROS_DOMAIN_ID" \
         -w /workspace lidar-simulation bash navlab.sh "$@"
 fi
 frontend="$1"
@@ -69,8 +77,12 @@ if [[ $frontend == backend ]]; then
     export PYTHONPATH="$PWD/src/navlab_mapping:${PYTHONPATH:-}"
     exec python3 -m navlab_mapping.offline "$@"
 fi
-export ROS_DOMAIN_ID="${NAVLAB_DOMAIN_ID:-168}"
 case "$frontend" in
+    test)
+        # Refresh native libraries and installed configs before testing source changes.
+        CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths src/navlab_*
+        source install/setup.bash
+        exec bash src/navlab_bringup/scripts/test_workspace.sh ;;
     localize)
         loc_prefix=install/navlab_localization
         if [[ ! -x $loc_prefix/lib/navlab_localization/localization_node ||

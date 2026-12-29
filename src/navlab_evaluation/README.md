@@ -1,8 +1,8 @@
 # navlab_evaluation
 
-[地形分析复核](../../docs/reports/terrain-04/automatic/README.md)独立读取已生成的地形与仿真参考掩码，输出 scores.json 与楼梯剖面，不参与前端求解或地图生成。
-
 本目录负责独立评估里程计与建图结果，输出轨迹误差、地图质量和资源开销的对比报告。当前支持[轨迹显示](scripts/trajectory_view.py)和[离线轨迹对比](scripts/evaluate_trajectory.py)。
+
+[评估报告索引](../../docs/reports/README.md)收录各批次的输入与口径。其中[地形分析复核](../../experiments/terrain/review.py)独立读取已生成的地形与仿真参考掩码，输出 scores.json 与楼梯剖面，不参与前端求解或地图生成。
 
 ## 数据来源
 
@@ -35,6 +35,8 @@ ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/fastlio2/*/ | head
 [评估器](navlab_evaluation/benchmark.py)读取相同时间戳的位姿和点云，使用首姿变换同时对齐轨迹和地图。批量评估要求真值时间戳精确匹配。参考地图用对应的原始点云和真值位姿重建。估计图与参考图双向计算 10 cm 内近邻覆盖率，再取调和平均得到 F1。无匹配时为零。对于经过裁剪的点云，评估器先按相同的原始观测重新拼图。
 
 `metrics.csv` 汇总位置、姿态、地图指标与相对于批次根目录的 PCD 路径。`errors.csv` 使用原始时间戳秒数，图表横轴为相对首个共同位姿的秒数。`evaluation.json` 保留纳秒时间、结果来源和各阶段指标。HTML 内嵌切片，地图视窗固定为当前巡航建筑的二楼、四楼与侧视区域。其他场景需调整显示范围。原始观测和真值不随报告网页导出。
+
+静态报告在同一目录生成 `curves.png`、`map_2f.png`、`map_4f.png` 和 `map_side_view.png`。旧批次的图片沿用原名，查看时按该批次的 README 打开。
 
 ## 运行统计
 

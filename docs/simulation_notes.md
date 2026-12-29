@@ -1,6 +1,8 @@
 # Gazebo 场景与数据采集笔记
 
-以下保留开发过程中的操作示例与观察记录。当前模块能力见 [navlab_simulation](../src/navlab_simulation/README.md)。
+[文档首页](README.md) · [采集录包](workflows.md#采集录包) · [04 包采集条件](mapping_experiments.md#测试包如何采集) · [仿真模块](../src/navlab_simulation/README.md) · [本地场景](#本地场景)
+
+日常采集按操作手册运行。这里补充 Gazebo 场景资源、独立启动和 RViz 验收步骤。文末实验 01～04 是场景学习笔记，编号与 BuildingFull 的录包编号相互独立。
 
 ## 快速复现实验
 
@@ -9,12 +11,12 @@
 ```bash
 cd /workspace
 source /opt/ros/jazzy/setup.bash
-colcon build --packages-select navlab_simulation
+colcon build --base-paths src/navlab_simulation
 source install/setup.bash
 ros2 launch navlab_simulation simulation.launch.py
 ```
 
-默认打开完整建筑、桥接和 RViz，平台静止。用 Ctrl+C 停止整组进程。保留的 `run_lidar.sh` 可直接运行源码，二者选一个。修改包内资源或脚本后重新构建。
+默认打开完整建筑、桥接和 RViz，平台静止，IMU 使用 `ideal`。复录 04 的条件时，在启动命令末尾追加 `imu_profile:=noisy`。也可以从仓库根目录运行 `./navlab.sh simulation imu_profile:=noisy`。两种启动方式任选一种，用 Ctrl+C 停止。修改包内资源、插件或脚本后重新构建。
 
 - 直接巡航可追加 `follow:=true`，自定义路线可追加 `waypoints:=/绝对路径/route.yaml`。
 - 无界面采集可追加 `headless:=true rviz:=false`，GPU 雷达仍需要可用的渲染环境。
@@ -22,9 +24,21 @@ ros2 launch navlab_simulation simulation.launch.py
 
 ### 从静止开始录包
 
-以下是早期 02 包的录制示例。复现五个前端的对比请使用 [04 包采集步骤](mapping_experiments.md#测试包如何采集)，其中使用仿真时钟、录制 QoS 和六轴白噪声。
+保持 `follow:=false`，另开两个同域终端，从仓库根目录使用一个未占用的包名。先等录制器收到时钟、订阅传感器，再启动巡航。录制命令使用仿真时钟和[录制 QoS](../src/navlab_simulation/config/record_qos.yaml)。
 
-保持默认启动，在第二个终端开始录制，在第三个终端启动巡航。不要同时启用 `follow:=true`，以免重复发布速度。
+```bash
+# 终端 2
+./navlab.sh record building_full_05
+# 终端 3
+./navlab.sh follow
+```
+
+确认停车后保留几秒静止数据。先在终端 2 按 Ctrl+C 并等 MCAP 写盘结束，再关闭仿真。用 `./navlab.sh check-bag bags/building_full_05` 核对时间戳。
+
+<details>
+<summary>早期 02 录包命令，仅供追溯</summary>
+
+02 使用旧的运动模型，下方命令未使用现行的仿真时钟录制选项和 QoS 配置。当前模型无法精确复刻当时的输入。
 
 ```bash
 # 终端 2，输出目录需尚不存在
@@ -39,21 +53,25 @@ ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
 
 等到“全部航点完成，停车”后，在录包终端按 Ctrl+C，执行 `ros2 bag info bags/building_full_02` 检查六个话题是否都有数据。
 
+</details>
+
 ### 离线回放与验收
 
-先停止在线仿真和巡航。两个终端都进入 `/workspace`，加载工作区并设置相同的独立域，例如 `export ROS_DOMAIN_ID=167`。使用包内已有的 /clock，省略 /cmd_vel，避免重复时钟和控制指令。
+先停止在线仿真和巡航。两个容器终端都进入 `/workspace`，执行 `source install/setup.bash`，设置相同的独立域，例如 `export ROS_DOMAIN_ID=167`。以下以 04 包为例，可换为刚录制的新包。使用包内已有的 `/clock`，省略 `/cmd_vel`，避免重复时钟和控制指令。
 
 ```bash
 # 终端 1
 rviz2 -d "$(ros2 pkg prefix --share navlab_simulation)/rviz/lidar.rviz" --ros-args -p use_sim_time:=true
 
 # 终端 2
-ros2 bag play bags/building_full_02 --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu
+ros2 bag play bags/building_full_04 --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu
 ```
 
 RViz 默认在 `lidar_link` 显示单帧。检查多帧时把 Fixed Frame 改为 `odom`，点云 Decay Time 设为 3 秒。转弯时观察静止墙面和柱子是否出现重影。这里的 TF 来自仿真真值，仅用于可视化检查。正式建图时隔离录制的真值 TF，使用前端在点云参考时刻估计的位姿。
 
 ## 历史进度记录
+
+以下勾选状态保留当时的记录，当前支持范围以[仿真模块说明](../src/navlab_simulation/README.md)为准。
 
 - [x] 创建并核对目录和文件名。
 - [x] 编写并验证第一个 SDF 世界。
@@ -138,10 +156,12 @@ xacro "$worlds/depot.sdf" headless:=false > /tmp/navlab_depot.sdf &&
 
 ## 实验 04 · 在 Legbot 场地中查坐标
 
-在容器终端启动[完整场地](../src/navlab_simulation/worlds/building_full.sdf)，无需编译 ROS 2 软件包。
+当前[完整场地](../src/navlab_simulation/worlds/building_full.sdf)还会加载带 IMU 和运动插件的雷达平台。直接运行 Gazebo 时，先按[快速复现实验](#快速复现实验)构建仿真包，再在容器内加入插件搜索路径。仅查模型坐标时无需启动 ROS 桥接或巡航。
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+cd /workspace
+source install/setup.bash
+export GZ_SIM_SYSTEM_PLUGIN_PATH="$(ros2 pkg prefix navlab_simulation)/lib${GZ_SIM_SYSTEM_PLUGIN_PATH:+:$GZ_SIM_SYSTEM_PLUGIN_PATH}"
 cd /workspace/src/navlab_simulation
 gz sdf -k worlds/building_full.sdf && gz sim -r worlds/building_full.sdf
 ```
@@ -173,4 +193,4 @@ grep -A 3 '<link name="cylinder_01">' /datasets/Gazebo/models/legbot/BuildingFul
 
 嵌套实体的局部坐标需要通过父级位姿换算到世界坐标系。例如建筑在完整场地中沿 X 平移了 13 m，没有旋转。建筑坐标系中的点 `(x, y, z)` 对应世界坐标 `(x + 13, y, z)`。如果父级有旋转，还要先旋转局部坐标再加平移。
 
-选中建筑只能查到建筑位姿。要获取某级台阶或地面上任意一点的三维坐标，还需要鼠标取点功能。当前模块尚未实现该功能，也未发布 `/clicked_point`。
+选中建筑只能查到建筑位姿。当前 Gazebo 场景未接入世界坐标取点插件。[RViz 配置](../src/navlab_simulation/rviz/lidar.rviz)另有 `Publish Point` 工具，目标话题为 `/clicked_point`。查看点坐标时应核对消息的 `frame_id`，默认显示坐标系是 `lidar_link`。

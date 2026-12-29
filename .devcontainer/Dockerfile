@@ -43,6 +43,8 @@ RUN case "$ENABLE_GLIM" in \
         *) echo "ENABLE_GLIM must be 0 or 1" >&2; exit 1 ;; \
     esac && rm /tmp/prepare_glim.sh
 
-RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc
-
+# The Noble image provides ubuntu. Dev Containers aligns its UID with the host.
+USER ubuntu
+RUN mkdir -p /home/ubuntu/.gz /home/ubuntu/.cache/ccache \
+    && echo "source /opt/ros/jazzy/setup.bash" >> /home/ubuntu/.bashrc
 WORKDIR /workspace
