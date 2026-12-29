@@ -26,6 +26,7 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 flowchart TD
     sensor["仿真传感器"] -->|实时| input["输入适配"]
     sensor -->|录制| bag[("原始 rosbag")]
+    demo["快速开始 · 合成点云、IMU 和真值"] -->|写入两份 MCAP| bag
     bag -->|回放| input
     input --> odom["局部里程计"]
     odom -.-> local["在线感知与滚动局部地图"]

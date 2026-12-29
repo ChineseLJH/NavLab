@@ -3,12 +3,16 @@ import csv
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
 from rclpy.serialization import serialize_message
 import rosbag2_py as rb
-from sensor_msgs.msg import Imu, PointCloud2, PointField
+from sensor_msgs.msg import Imu
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from synthetic_bags import corner
 
 
 def make_bag(path, delayed_imu=False):
@@ -18,11 +22,7 @@ def make_bag(path, delayed_imu=False):
         writer.create_topic(rb.TopicMetadata(id=i, name='/lidar/'+topic, type='sensor_msgs/msg/'+msg,
                                              serialization_format='cdr'))
     # Static IMU initialization followed by a small translation past three walls.
-    xy = np.mgrid[-3:3:0.12, -3:3:0.12].reshape(2, -1).T
-    plane = np.column_stack((xy, np.full(len(xy), 3.)))
-    xyz = np.vstack([np.roll(plane, axis, axis=1) for axis in range(3)]).astype('<f4')
-    cloud = PointCloud2(height=1, width=len(xyz), point_step=12, row_step=len(xyz)*12, is_dense=True)
-    cloud.fields = [PointField(name=k, offset=i*4, datatype=7, count=1) for i,k in enumerate('xyz')]
+    xyz, cloud = corner()
     imu = Imu()
     imu.linear_acceleration.z = 9.81
     delayed = []

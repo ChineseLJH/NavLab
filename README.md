@@ -10,6 +10,122 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 
 *从室外到四楼，采集路线全长 226.12 m。白线为 Point-LIO 估计轨迹，点云按高度着色。图中使用复测时选取的 275 帧，未接后端优化。*
 
+## 快速开始
+
+第一次运行可以用两份小型合成录包走完下图。已有 Gazebo 录包时，直接看[如何换成自己的数据](#换成自己的数据)。只想看建筑场景的结果，可以下载[交互报告](docs/reports/backend_04/source_run/index.html)在浏览器中打开。
+
+```mermaid
+flowchart LR
+    A["建图包 · 沿 X 移动"] --> B["Point-LIO 拼图"]
+    B --> C["导出三维地图 v001"]
+    D["查询包 · 沿 Y 移动"] --> E["Point-LIO 位姿和单帧点云"]
+    C --> F["3D-BBS 初始化 + GICP 跟踪"]
+    E --> F
+    F --> G["定位轨迹与误差"]
+```
+
+### 1. 准备开发容器和源码
+
+宿主机需要 Git、Docker、NVIDIA GPU 容器支持、X11 和 VS Code 的 Dev Containers 扩展。默认[开发容器](.devcontainer/devcontainer.json)使用 Ubuntu 24.04、ROS 2 Jazzy 和 Gazebo Harmonic。先在宿主机执行以下命令。已有仓库可跳过克隆。
+
+```bash
+git clone https://github.com/ChineseLJH/NavLab.git
+cd NavLab
+mkdir -p ~/Datasets
+code .
+```
+
+在 VS Code 执行 **Dev Containers: Reopen in Container**。旧版容器升级用 **Rebuild Container**，详见[环境说明](docs/workflows.md#开发环境与测试)。在容器的 Bash 终端恢复[固定版本的源码](src/third_party/README.md)，首次构建需要联网。
+
+```bash
+cd /workspace
+vcs import src/third_party --skip-existing < src/third_party/third_party.repos
+git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
+./navlab.sh test
+```
+
+### 2. 生成两份录包
+
+下面三步在**同一个容器终端**依次执行。先停止同一 ROS 域的其他仿真和回放任务。[生成脚本](src/navlab_bringup/scripts/synthetic_bags.py)在三个互相垂直的平面前模拟两次不同方向的平移。两包合计约 3.4 MiB，无需下载建筑模型或启动 Gazebo。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+demo=demo_$(date +%Y%m%d_%H%M%S)
+python3 src/navlab_bringup/scripts/synthetic_bags.py "$demo"
+./navlab.sh check-bag "bags/${demo}_map"
+./navlab.sh check-bag "bags/${demo}_query"
+```
+
+每包有 16 帧点云。时钟、IMU 和真值的 `exact scan stamps` 都应显示 `16/16`。重新体验时从这一步开始，生成新的名称。
+
+### 3. 用第一包建图并导出
+
+```bash
+./navlab.sh mapping --bag "${demo}_map" --frontend pointlio --stride 1
+./navlab.sh maps export "data/mapping/${demo}_map"/*/frontend "$demo"
+./navlab.sh maps check "$demo/v001"
+```
+
+看到「校验通过」后，地图位于 `maps/$demo/v001/map.pcd`。想看点云可运行 `./navlab.sh maps view "$demo/v001"`，关闭 RViz 后继续。保留建图实验目录，最后评分还要读取其中的真值。
+
+### 4. 用第二包在地图上定位
+
+第二次运行 Point-LIO 是为了取得查询轨迹和同戳单帧点云。`--stride 1` 保存每个配对帧。定位器始终加载第 3 步导出的地图。
+
+```bash
+./navlab.sh mapping --bag "${demo}_query" --frontend pointlio --stride 1
+./navlab.sh localize --replay "$demo/v001" "data/mapping/${demo}_query"/*/frontend \
+  "data/localization/$demo" --methods gicp --stride 1
+```
+
+**怎样确认跑通了？** 在 `data/localization/$demo/` 打开 `results.json` 查看 `updates` 和 `results.gicp.accepted`，打开 `gicp.tum` 查看地图系轨迹。本例首帧用于初始化，实测 15 次更新全部通过。若显示 `uninitialized`，请看 `gicp.jsonl` 中逐帧的失败原因。合成数据只用于检查流程，建筑场景的表现见[定位实测](docs/reports/bbs_initialization/README.md)。
+
+## 换成自己的数据
+
+运行 `./navlab.sh` 打开菜单，按 **1 采集 → 2 建图 → 4 地图管理 → 5 先验地图定位** 操作。第 3 项用于批量评估，可单独运行。仓库不附带 BuildingFull 模型或原始录包。
+
+| 步骤 | 怎么做 | 完成标志 |
+| --- | --- | --- |
+| 采集 | 按[场景要求](src/navlab_simulation/README.md#启动)准备模型。在三个终端依次运行 `./navlab.sh simulation imu_profile:=noisy`、`./navlab.sh record building_map`、`./navlab.sh follow` | 停稳后先结束录包，再关闭仿真。[检查录包](docs/workflows.md#采集录包)后，重启场景，以 `building_query` 另录一次 |
+| 建图 | **2 → 1** 选 `building_map`、Point-LIO、无后端、不精化 | 终端打印可导出的 `frontend/` 路径 |
+| 导出 | **4 → 1** 按包名和时间戳选择刚才的结果，导出为 `building` | 在地图库中校验刚导出的版本 |
+| 复测 | **2 → 1** 处理 `building_query`，保留归档间隔 10。再选 **5 → 2**，配对地图版本和查询归档，选 GICP、3D-BBS | 查看[定位轨迹、误差和诊断](docs/workflows.md#离线复测) |
+
+两包需要同一场景的同步点云、IMU 和评分真值。尽量改变第二次的路线，避免用建图数据自测。示例中的 `*` 适用于新包名下仅有一次建图的情况。已有多个结果时，用 `./navlab.sh maps runs pointlio` 选定完整路径。
+
+<details>
+<summary>更多命令 · 实时建图、在线定位、后端优化和五路线批量评估</summary>
+
+[实时建图](docs/workflows.md#实时建图)可直接从 Gazebo 启动。做[在线定位](docs/workflows.md#在线定位)时，先启动定位器，再在同域另一终端提供前端数据。下面假设已导出 `building/v001`。
+
+```bash
+# 单独体验实时建图，结束后关闭仿真再做定位
+./navlab.sh mapping --sim --frontend pointlio --rviz
+
+# 在线定位 · 终端一
+./navlab.sh localize --ros-args -p map_id:=building/v001
+# 终端二，等定位器 ready 后执行
+./navlab.sh mapping --bag building_query --mode realtime --frontend pointlio --rviz
+```
+
+完整建筑录包可按需接入 [RTAB-Map 和 HBA](docs/workflows.md#后端准备)。先预览配置，首次使用时准备依赖。多阶段轨迹与真值时间戳精确匹配时，实验目录会生成 `evaluation/metrics.csv`。
+
+```bash
+./navlab.sh mapping --bag building_map --frontend pointlio --backend rtabmap --refine hba --dry-run
+./navlab.sh prepare-backend all
+./navlab.sh mapping --bag building_map --frontend pointlio --backend rtabmap --refine hba
+```
+
+要[批量比较五条路线](docs/backend_design.md#一次运行五条路线)，在上一步基础上再准备 GLIM GPU 和 KISS-SLAM。报告保存在 `data/benchmarks/<批次>/reports/`。短合成包不满足 HBA 的关键帧数量要求。
+
+```bash
+./navlab.sh prepare-backend glim_native
+./navlab.sh prepare-backend kiss_slam
+./navlab.sh benchmark bags/building_map
+```
+
+</details>
+
 ## 五条路线如何比较
 
 在 `building_full_04` 实验中，五条路线分别处理同一份 rosbag 的 2,753 帧点云。[前端对比](docs/mapping_experiments.md#五个前端的整包测试)使用 2,743 个共同位姿评估轨迹，逐帧统计耗时。[后端复测](docs/reports/backend_04/README.md#统一批量入口复测)单独运行五条路线，从共同时间戳中每 10 帧选一帧，用相同的 275 帧重建地图、计算误差，共 18 组结果。
@@ -42,79 +158,6 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 地图 F1 衡量估计地图与真值位姿拼图在 10 cm 阈值下的重合程度。真值只用于仿真巡航和独立评估，不输入里程计或建图算法。以上结果来自单条仿真路线，各算法在其他场景的表现仍需验证。
 
 **离线查看**　在 GitHub 打开[复测交互报告](docs/reports/backend_04/source_run/index.html)或[首次横评](docs/reports/backend_04/index.html)，点击 **Download raw file**，再用浏览器打开下载的 HTML。可切换楼层、拖动时间轴对比两组轨迹，也可直接查看[逐帧误差 CSV](docs/reports/backend_04/source_run/errors.csv)。无需安装 ROS 2。
-
-## 快速开始
-
-### 1. 准备开发容器和源码
-
-默认[开发容器](.devcontainer/devcontainer.json)使用 Ubuntu 24.04、ROS 2 Jazzy 和 Gazebo Harmonic。宿主机需要 Docker、NVIDIA GPU 容器支持、X11 和可挂载的 `~/Datasets` 目录。
-
-用 VS Code Dev Containers 打开仓库，在容器的 `/workspace` 下用 `vcstool` 恢复[固定版本的上游源码](src/third_party/README.md)。首次运行建图命令时会自动构建工作区。
-
-```bash
-vcs import src/third_party < src/third_party/third_party.repos
-git -C src/third_party/FAST_LIO_ROS2 submodule update --init --recursive
-```
-
-日常开发使用普通用户 `ubuntu`，ROS 域默认为 168。旧版容器需要在 VS Code 里执行 **Dev Containers: Rebuild Container** 才会采用新配置。[环境与测试说明](docs/workflows.md#开发环境与测试)包含升级注意事项。在仓库根目录运行 `./navlab.sh test` 进行增量构建和单元测试，无需录包或地图。
-
-### 2. 运行一次建图
-
-仓库不含原始 rosbag 和 BuildingFull 场景资源。保持 `lidar-simulation` 容器运行，在仓库根目录按手头的数据选择一种方式。
-
-运行 `./navlab.sh`，选择 **2 建图 → 1 离线建图 → 数据包 → 前端 → 后端 → 地图精化**。菜单按前端列出可用组合，确认前可修改体素、采样间隔、帧数、RViz 和真值评估。菜单和命令行共用[同一套配置检查与执行流程](src/navlab_bringup/README.md#建图入口与模式切换)。
-
-```bash
-# 用本地 MCAP 包预览配置，不启动 ROS
-./navlab.sh mapping --bag building_full_04 --frontend pointlio --backend rtabmap --refine hba --dry-run
-
-# 首次使用 RTAB-Map 和 HBA 时准备依赖，再执行整条路线
-./navlab.sh prepare-backend all
-./navlab.sh mapping --bag building_full_04 --frontend pointlio --backend rtabmap --refine hba
-
-# 也可以只运行前端，或从 Gazebo 实时建图
-./navlab.sh mapping --bag building_full_04 --frontend pointlio
-./navlab.sh mapping --sim --frontend pointlio --rviz
-```
-
-结果在 `data/mapping/<数据集>/<时间戳>/`，可分别查看 `frontend/`、`backend/` 和 `hba/` 中的地图。具备同步真值的多阶段路线会生成 `evaluation/metrics.csv`。实时建图只运行前端，可从已归档的 LIO 结果重新优化。原有的前端、后端和批量实验命令保留。
-
-### 3. 保存一版三维定位地图
-
-运行 `./navlab.sh`，选择「地图管理 → 建图结果」，输入 `/pointlio building_full` 筛选，按编号选定结果，选择「导出为定位地图」并输入地图名。回到「地图库」可查看和校验各版本。也可以直接使用命令行，下面以地图名 `building_full` 为例。
-
-```bash
-./navlab.sh maps runs pointlio building_full
-./navlab.sh maps export "data/mapping/building_full_04/<时间戳>/frontend" building_full  # 替换为上一步列出的实际路径
-./navlab.sh maps
-./navlab.sh maps info building_full
-./navlab.sh maps check building_full/v001
-./navlab.sh maps view building_full/v001
-```
-
-同名再次导出会新增版本。定位使用 `maps/building_full/v001/map.pcd`，来源和坐标系见同目录的 `run.json`。当前仅导出三维地图，[楼层和导航栅格接口](src/navlab_mapping/README.md#三维定位地图库)预留。
-
-### 4. 在先验地图上定位
-
-运行 `./navlab.sh`，选择「5. 先验地图定位」。已有工作区如缺少新库，在容器根目录执行 `vcs import src/third_party --skip-existing < src/third_party/third_party.repos`。
-
-- **在线定位**。选择地图版本后，默认用 3D-BBS 搜索单帧初始位姿，再用 GICP 精配准和跟踪。可用 `./navlab.sh localize --ros-args -p map_id:=building_full/v001` 直接启动。传入 `initial_map_odom` 可跳过搜索。另一个终端需要在相同 ROS 域提供 `/lio/odom` 和 `/lio/cloud_body`。仅当两个坐标系的原点、朝向一致时选择单位变换。
-- **离线复测**。选择一版地图和独立前端归档，运行单个算法或同时选择三种算法依次对比。结果保存在 `data/localization/<时间戳>/`。
-
-[输入输出与命令示例](docs/localization_interfaces.md#6-构建与运行) · [全局初始化实测](docs/reports/bbs_initialization/README.md) · [3D-BBS 与 Scan Context 对照](docs/reports/bbs_initialization/comparison/README.md) · [已知初值实测](docs/reports/localization_03/README.md)
-
-### 5. 批量评估
-
-按[录包步骤](docs/mapping_experiments.md#测试包如何采集)采集包含真值的仿真包。下面使用复录示例的目录名。前三条命令用于首次准备 RTAB-Map、HBA、GLIM GPU 和 KISS-SLAM，首次构建需要联网。
-
-```bash
-./navlab.sh prepare-backend all
-./navlab.sh prepare-backend glim_native
-./navlab.sh prepare-backend kiss_slam
-./navlab.sh benchmark bags/building_full_04_repeat
-```
-
-在 `data/benchmarks/<批次>/reports/` 查看交互报告、轨迹曲线、点云切片和 CSV。需要单独运行后端或重新生成报告时，参见[批量评估与输出目录](docs/backend_design.md#一次运行五条路线)。
 
 ## 从建图到导航
 

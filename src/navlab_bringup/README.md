@@ -6,6 +6,20 @@
 
 [地面分割与地形分析](../navlab_perception/README.md)使用独立离线命令，不随定位节点启动。
 
+## 命令入口
+
+用户统一运行 [navlab.sh](../../navlab.sh)。根脚本处理本机菜单、参数预览和容器转发。以下脚本在源码工作区内使用。
+
+| 要修改的功能 | 对应文件 |
+| --- | --- |
+| 使用说明、交互菜单和地图管理 | [cli_help.sh](scripts/cli_help.sh) · [mapping_menu.py](scripts/mapping_menu.py) |
+| ROS 环境、前端启动和地图预览 | [ros_commands.sh](scripts/ros_commands.sh) |
+| 仿真、采集与检查 | [run_simulation.sh](scripts/run_simulation.sh) |
+| 在线定位与离线复测启动 | [run_localization.sh](scripts/run_localization.sh) |
+| 单次建图与批量评估 | [mapping.py](scripts/mapping.py) · [benchmark.py](scripts/benchmark.py) |
+
+[快速开始](../../README.md#2-生成两份录包)用 [synthetic_bags.py](scripts/synthetic_bags.py) 直接写两份 MCAP。该工具无需运行 Gazebo，输出不含控制指令和 TF。
+
 ## 组合方式
 
 | 使用场景 | 协调的模块 |

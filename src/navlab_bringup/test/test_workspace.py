@@ -36,6 +36,27 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('Usage:', result.stderr)
 
+    def test_local_commands_from_another_directory(self):
+        entry = ROOT / 'navlab.sh'
+        for args, expected in [
+            (['localize'], '--replay'),
+            (['maps', '--help'], 'export'),
+            (['mapping', '--sim', '--frontend', 'pointlio', '--dry-run'], 'realtime'),
+        ]:
+            with self.subTest(args=args):
+                output = subprocess.check_output([entry, *args], cwd=ROOT.parent, text=True)
+                self.assertIn(expected, output)
+        for args in (['view', 'one', 'two'], ['unknown_frontend']):
+            with self.subTest(args=args):
+                result = subprocess.run([entry, *args], capture_output=True)
+                self.assertEqual(result.returncode, 2)
+
+    def test_shell_entry_points(self):
+        scripts = ROOT / 'src/navlab_bringup/scripts'
+        for script in [ROOT / 'navlab.sh', *scripts.glob('*.sh')]:
+            with self.subTest(script=script.name):
+                subprocess.run(['bash', '-n', script], check=True)
+
     def test_report_index(self):
         reports = ROOT / 'docs/reports'
         index = (reports / 'README.md').read_text()

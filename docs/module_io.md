@@ -16,6 +16,7 @@
 ```mermaid
 flowchart LR
   sim["仿真与采集"] -->|录制| bag[("MCAP")]
+  demo["快速开始 · 合成录包"] --> bag
   sim -->|实时| frontend["里程计前端"]
   bag -->|回放| frontend
   frontend -->|"位姿 + 机体系单帧点云"| record["建图记录器"]
@@ -48,7 +49,8 @@ flowchart LR
 | [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选后端、精化、采样间隔、`NAVLAB_DOMAIN_ID` | 启动参数、运行目录、日志，ROS 域默认 168 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。容器不可用或构建失败时中止对应命令 |
 | [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 场景与安装参数，运动时接收 `/cmd_vel` | `/lidar/points` PointCloud2、`/lidar/imu` Imu、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 前端、采集脚本、录包、独立评估 |
 | [采集巡航](../src/navlab_simulation/scripts/follow_waypoints.py) | 航点配置、仿真桥 | 航点、`/ground_truth/odom` | `/cmd_vel` Twist | 仿真运动插件。该脚本依赖真值，仅用于采集 |
-| [录包](../navlab.sh) | ROS 2 总线 | 上述传感器、时钟、真值、`/tf`、控制指令 | `bags/<名称>/` 下的 MCAP 与元数据 | 回放、原生建图、录包检查 |
+| [录包](../src/navlab_bringup/scripts/run_simulation.sh) | ROS 2 总线 | 未占用的包名，订阅上述传感器、时钟、真值、`/tf`、控制指令 | `bags/<名称>/` 下的 MCAP 与元数据 | 回放、原生建图、录包检查。包名无效或已占用时退出 |
+| [快速开始样例](../src/navlab_bringup/scripts/synthetic_bags.py) | 内置三平面场景和两段平移轨迹 | 容器中的 ROS 2 Python 环境和新名称前缀，无可选参数 | `bags/<前缀>_{map,query}/`，各含 16 帧点云、IMU、时钟和真值 | 录包检查、建图与离线定位复测。前缀无效或任一目录已存在时拒绝写入。写盘中断可能留下部分数据 |
 | [读包节点](../src/navlab_bringup/scripts/bag_source.py) | 录包、建图记录器 | 点云，按需读取 IMU，接收 `/mapping/paired` 确认 | 传感器话题与 `/clock`，结束时调用 `/mapping/finish`。有真值时提取 `ground_truth.tum` | 前端、记录器、评估。原录包的控制指令和仿真 TF 不送入估计器 |
 
 ## B 里程计、拼图和地图交付

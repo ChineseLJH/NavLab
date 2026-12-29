@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Start one stage of recording, in the ROS environment set up by ros_commands.sh.
+set -eo pipefail
+command=$1
+shift
+export FASTRTPS_DEFAULT_PROFILES_FILE="${FASTRTPS_DEFAULT_PROFILES_FILE:-$PWD/src/navlab_bringup/config/fastdds.xml}"
+if [[ $command == check-bag ]]; then
+    exec python3 src/navlab_simulation/test/check_bag.py "$@"
+fi
+if [[ $command == record ]]; then
+    if [[ $# != 1 || ! $1 =~ ^[[:alnum:]_][[:alnum:]_-]*$ || -e bags/$1 ]]; then
+        echo '请指定未占用的录包名称' >&2; exit 2
+    fi
+    mkdir -p bags
+    exec ros2 bag record --use-sim-time -s mcap -o "bags/$1" \
+        --qos-profile-overrides-path src/navlab_simulation/config/record_qos.yaml \
+        --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
+fi
+if [[ ! -x install/navlab_simulation/lib/navlab_simulation/follow_waypoints || ${NAVLAB_REBUILD:-0} == 1 ]]; then
+    colcon build --base-paths src/navlab_simulation
+fi
+source install/setup.bash
+if [[ $command == follow ]]; then
+    exec ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
+fi
+exec ros2 launch navlab_simulation simulation.launch.py "$@"
