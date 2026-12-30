@@ -8,9 +8,9 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 
 | 模式 | 目前能运行的流程 | 开发边界 |
 | --- | --- | --- |
-| A · 未知环境避障与采集 | Gazebo 场景 → 航点巡航 → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
-| B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据。地形分析另存结果 |
-| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | 在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
+| A · 未知环境避障与采集 | Gazebo 场景 → [南线手动巡航或南北线自动预设](reports/forward_lidar/README.md#录包命名) → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
+| B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据 |
+| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
 
 **A · 先到点，再探索**　后续计划先在无先验地图的环境中实现相对目标避障，再由探索模块自主选择下一个目标。两种任务都可为 B 采集数据。
 
@@ -24,7 +24,12 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 
 ```mermaid
 flowchart TD
-    sensor["仿真传感器"] -->|实时| input["输入适配"]
+    scene["Legbot 场景准备与校验"] --> raw
+    presets["录包预设或手动默认配置"] -->|航点、角度、高度| raw
+    raw["Gazebo 雷达，手动默认倒装 0.50 m"] -->|原生点云| sensor["转轴到 lidar_link"]
+    imu["载体系带噪声 IMU"] -->|实时| input
+    imu -->|录制| bag
+    sensor -->|实时| input["输入适配"]
     sensor -->|录制| bag[("原始 rosbag")]
     demo["快速开始 · 合成点云、IMU 和真值"] -->|写入两份 MCAP| bag
     bag -->|回放| input
@@ -36,15 +41,16 @@ flowchart TD
     basic -->|LIO 逐帧归档| backend["可选的全局优化"]
     bag -->|GLIM 或 KISS-SLAM 原生流程| backend
     basic --> export["三维定位地图导出"]
+    basic -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤"]
+    fusion --> export
     backend --> export
     export --> maps[("版本化地图")]
     maps -->|04 室外裁剪或完整点云| ground["地面分割离线实验"]
     odom -->|03 单帧归档或 04 同戳轨迹| ground
     bag -->|04 逐帧分割或重建入图帧索引| ground
     ground --> assess["候选掩码评估"]
-    maps -->|04 完整 XYZ| terrain["navlab_perception 离线地形分析"]
-    ground -->|逐点标签| terrain
-    terrain -->|地形特征与候选序列| review["离线几何复核"]
+    maps -->|04 完整 XYZ| labels["地面标签校验"]
+    ground -->|同序掩码| labels
     maps --> init["3D-BBS 全图搜索"]
     odom -->|重力方向与单帧| init
     manual["可选初始 map → odom"] --> loc
@@ -52,6 +58,10 @@ flowchart TD
     maps -->|三维定位地图| loc
     odom -->|同戳位姿和机体系扫描| loc
     maps -.->|规划中的分层导航地图| planner["全局路径规划"]
+    maps -->|04 完整 XYZ| trav["离线 PCT 或 DFKI 可通行图"]
+    trav -->|三维起终点搜索| traces["离线路径与断点复核"]
+    maps -->|北线各安装角单图与同系 PCT 栅格| body["机身硬约束"]
+    body -->|单图双向搜索| traces
     maps -->|04 点云投影| study["C4 单层 Nav2 独立实验"]
     loc -->|03 离线定位归档| study
     target["地图系目标点"] --> study
@@ -65,7 +75,7 @@ flowchart TD
 
 具体数据来源、必需输入、输出与消费者见[模块输入输出总表](module_io.md)。
 
-NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。可通过 colcon 安装的 [navlab_perception](../src/navlab_perception/README.md) 提供[全图地形分析](reports/terrain_04/automatic/README.md)，尚未提供在线节点。
+NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。[navlab_perception](../src/navlab_perception/README.md) 仅提供离线地面标签校验。可通行性评估尚未接入。
 
 | `src/` 下的目录 | 职责 | 使用场景 |
 | --- | --- | --- |
@@ -73,7 +83,7 @@ NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组�
 | [navlab_bringup](../src/navlab_bringup/README.md) | 选择数据源、算法和地图，组合启动节点并配置话题映射 | A/B/C，定位可由根菜单第 5 项启动 |
 | `navlab_description` | 机器人几何、传感器安装外参、静态 TF | A/B/C |
 | [navlab_localization](../src/navlab_localization/README.md) | 统一里程计输出，提供全图搜索、精配准和持续定位 | 里程计用于 A/B/C，全局定位用于 C |
-| [navlab_perception](../src/navlab_perception/README.md) | 点云滤波、地面分割、障碍物提取、地形分析 | A/C |
+| [navlab_perception](../src/navlab_perception/README.md) | 地面标签校验，规划中的在线感知与可通行性评估 | A/C |
 | [navlab_mapping](../src/navlab_mapping/README.md) | 维护滚动局部地图，组织离线优化、全局拼图与地图转换 | 局部地图用于 A/C，离线建图用于 B |
 | [navlab_navigation](../src/navlab_navigation/README.md) | 规划中的代价地图、全局规划、局部避障、路径跟踪与平台速度适配 | A/C |
 | [navlab_evaluation](../src/navlab_evaluation/README.md) | 统一轨迹、地图和性能评估 | 跨模块 |

@@ -11,6 +11,14 @@ menu=$scripts/mapping_menu.py
 case "${1:-}" in
     "") exec python3 "$menu" ;;
     -h|--help) exec bash "$scripts/cli_help.sh" ;;
+    prepare-scene) shift; exec python3 src/navlab_simulation/scripts/prepare_scene.py "$@" ;;
+    record-preset)
+        if [[ $# == 1 ]]; then exec python3 experiments/forward_lidar/presets.py --list; fi
+        for option in "${@:2}"; do
+            case "$option" in
+                -h|--help|--list|--dry-run) shift; exec python3 experiments/forward_lidar/presets.py "$@" ;;
+            esac
+        done ;;
     maps) shift; exec python3 "$menu" "${@:-list}" ;;
     localize)
         if [[ $# == 1 || $2 == -h || $2 == --help ]]; then

@@ -83,6 +83,7 @@ class CatalogTest(unittest.TestCase):
             check(export_map(self.run, 'demo', self.maps, allow_partial=True))
 
     def test_nested_discovery_and_cli(self):
+        export_map(self.run, 'copy', self.root / 'data/inputs')
         self.assertEqual(runs(self.root / 'data'), [(self.run, self.meta)])
         script = Path(__file__).resolve().parents[2] / 'navlab_bringup/scripts/mapping_menu.py'
 

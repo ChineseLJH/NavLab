@@ -4,7 +4,7 @@
 
 NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定位与评估平台**。用 Gazebo 采集一次点云和 IMU 数据，就能在同一份 rosbag 上运行五条 SLAM 路线，对比轨迹漂移、楼层重影和逐帧耗时。
 
-[快速开始](#快速开始) · [文档导航](docs/README.md) · [脚本操作手册](docs/workflows.md) · [系统架构](docs/architecture.md) · [模块接口](docs/module_io.md) · [实验报告](docs/reports/README.md) · [命名约定](docs/development.md)
+[快速开始](#快速开始) · [本地复现建筑录包](docs/recording.md) · [致谢与来源](#致谢与来源) · [文档导航](docs/README.md) · [脚本操作手册](docs/workflows.md) · [系统架构](docs/architecture.md) · [模块接口](docs/module_io.md) · [实验报告](docs/reports/README.md) · [命名约定](docs/development.md)
 
 [![Point-LIO 在 BuildingFull 场景中的三维点云地图，白线从室外绕过立柱，进入楼内并逐层上升](docs/images/pointlio_map_04.png)](docs/reports/backend_04/README.md#地图效果)
 
@@ -12,7 +12,7 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 
 ## 快速开始
 
-第一次运行可以用两份小型合成录包走完下图。已有 Gazebo 录包时，直接看[如何换成自己的数据](#换成自己的数据)。只想看建筑场景的结果，可以下载[交互报告](docs/reports/backend_04/source_run/index.html)在浏览器中打开。
+想复现报告中的建筑录包，请先看[场景准备和九组录包预设](docs/recording.md)。只体验建图与定位流程，可以用两份小型合成录包走完下图。已有 Gazebo 录包时，直接看[如何换成自己的数据](#换成自己的数据)。只想看建筑场景的结果，可以下载[交互报告](docs/reports/backend_04/source_run/index.html)在浏览器中打开。
 
 ```mermaid
 flowchart LR
@@ -80,14 +80,30 @@ python3 src/navlab_bringup/scripts/synthetic_bags.py "$demo"
 
 **怎样确认跑通了？** 在 `data/localization/$demo/` 打开 `results.json` 查看 `updates` 和 `results.gicp.accepted`，打开 `gicp.tum` 查看地图系轨迹。本例首帧用于初始化，实测 15 次更新全部通过。若显示 `uninitialized`，请看 `gicp.jsonl` 中逐帧的失败原因。合成数据只用于检查流程，建筑场景的表现见[定位实测](docs/reports/bbs_initialization/README.md)。
 
+## 复现建筑录包
+
+BuildingFull 使用 [Robot-Nav / Legbot_3D_Nav](https://github.com/Robot-Nav/Legbot_3D_Nav) 的[开源 Gazebo 仿真地图](#开源仿真地图)，从室外圆柱和拱门区一直延伸到四楼。
+
+准备好上面的开发容器后，在**宿主机**的 NavLab 根目录执行。第一次先跑南线室外短包，自动完成仿真、录制、巡航和核验。需要 GPU 渲染，容器保持运行。
+
+```bash
+./navlab.sh prepare-scene --download
+./navlab.sh record-preset --list
+./navlab.sh record-preset south_short
+```
+
+用 **1 仿真与数据采集 → 5 按预设自动录包** 也能选择同一批配置。复现[楼梯融合对照](docs/reports/forward_lidar/fusion.md)可运行 `./navlab.sh record-preset north_inverted_50 south_upright_70`。两份完整包合计约 14 GiB。核验成功后复制终端打印的 Point-LIO 建图命令。同名包自动另存，重新采集的帧数和噪声会变化。
+
+[本地模型放置、只读挂载、预设对照和检查方法](docs/recording.md) · [原始包与历史报告对应关系](docs/reports/forward_lidar/README.md#录包命名)
+
 ## 换成自己的数据
 
 运行 `./navlab.sh` 打开菜单，按 **1 采集 → 2 建图 → 4 地图管理 → 5 先验地图定位** 操作。第 3 项用于批量评估，可单独运行。仓库不附带 BuildingFull 模型或原始录包。
 
 | 步骤 | 怎么做 | 完成标志 |
 | --- | --- | --- |
-| 采集 | 按[场景要求](src/navlab_simulation/README.md#启动)准备模型。在三个终端依次运行 `./navlab.sh simulation imu_profile:=noisy`、`./navlab.sh record building_map`、`./navlab.sh follow` | 停稳后先结束录包，再关闭仿真。[检查录包](docs/workflows.md#采集录包)后，重启场景，以 `building_query` 另录一次 |
-| 建图 | **2 → 1** 选 `building_map`、Point-LIO、无后端、不精化 | 终端打印可导出的 `frontend/` 路径 |
+| 采集 | 默认[南线上楼，倒装 180°，离地 0.50 m](docs/workflows.md#采集录包)。按[场景要求](src/navlab_simulation/README.md#启动)准备模型。在三个终端依次运行 `./navlab.sh simulation imu_profile:=noisy`、`./navlab.sh record building_map`、`./navlab.sh follow` | 停稳后先结束录包，再关闭仿真。[检查录包](docs/workflows.md#采集录包)后，重启场景，以 `building_query` 另录一次 |
+| 建图 | **2 → 1** 选 `building_map`、Point-LIO、无后端、不精化、首点保留 | 终端打印可导出的 `frontend/` 路径 |
 | 导出 | **4 → 1** 按包名和时间戳选择刚才的结果，导出为 `building` | 在地图库中校验刚导出的版本 |
 | 复测 | **2 → 1** 处理 `building_query`，保留归档间隔 10。再选 **5 → 2**，配对地图版本和查询归档，选 GICP、3D-BBS | 查看[定位轨迹、误差和诊断](docs/workflows.md#离线复测) |
 
@@ -128,7 +144,7 @@ python3 src/navlab_bringup/scripts/synthetic_bags.py "$demo"
 
 ## 五条路线如何比较
 
-在 `building_full_04` 实验中，五条路线分别处理同一份 rosbag 的 2,753 帧点云。[前端对比](docs/mapping_experiments.md#五个前端的整包测试)使用 2,743 个共同位姿评估轨迹，逐帧统计耗时。[后端复测](docs/reports/backend_04/README.md#统一批量入口复测)单独运行五条路线，从共同时间戳中每 10 帧选一帧，用相同的 275 帧重建地图、计算误差，共 18 组结果。
+在[南线水平正装 0.70 m 的旧 04 包](docs/reports/forward_lidar/README.md#南线历史录包)（`building_full_south_upright_ascent_noisy`）上，五条路线分别处理同一份 rosbag 的 2,753 帧点云。[前端对比](docs/mapping_experiments.md#五个前端的整包测试)使用 2,743 个共同位姿评估轨迹，逐帧统计耗时。[后端复测](docs/reports/backend_04/README.md#统一批量入口复测)单独运行五条路线，从共同时间戳中每 10 帧选一帧，用相同的 275 帧重建地图、计算误差，共 18 组结果。
 
 | 路线 | 建图后端 | 可选的 HBA 精化 |
 | --- | --- | --- |
@@ -164,13 +180,34 @@ python3 src/navlab_bringup/scripts/synthetic_bags.py "$demo"
 | 工作模式 | 当前进度 |
 | --- | --- |
 | A · 未知环境避障与采集 | 已支持仿真航点巡航和录包。自主避障与探索待接入。 |
-| B · 离线建图 | 已支持前端回放、点云拼接、后端优化、批量评估和三维定位地图版本管理。 |
+| B · 离线建图 | 已支持前端回放、[多帧融合与近距过滤](docs/workflows.md#点云融合)、后端优化、批量评估和三维定位地图版本管理。 |
 | C · 已知环境导航 | 已接入[3D-BBS 全局初始化与三维地图定位](docs/localization_interfaces.md)。[Nav2 单层全局规划](docs/reports/navigation_04/README.md)已通过独立静态测试。在线规划与局部避障待接入，跟踪丢失后自动寻回暂缓。 |
 
-[感知包](src/navlab_perception/README.md)读取完整地图和[离线地面标签](docs/reports/ground_segmentation/README.md)，提取坡度、粗糙度、高差与楼梯候选。[多层地形分析](docs/reports/terrain_04/automatic/README.md)尚未接入在线导航。
+[地面分割实验](docs/reports/ground_segmentation/README.md)和[标签校验](src/navlab_perception/README.md)独立于导航。单层 Nav2 实验直接按高度投影点云。[多层可通行性对照](docs/reports/traversability_04/README.md)中，PCT 在 04 地图上三至四楼双向搜索有解，但[回波追溯](docs/reports/traversability_04/stair_audit/README.md)发现所查路径高度来自楼梯板底面。04 的前两段未通。[北线 90° 竖装 0.70 m 单图机身约束实验](docs/reports/forward_lidar/body.md)在上楼采集地图上得到三段楼梯的双向路径，仅做离线验证。
 
 工程模块在 [src/](src/)，独立实验、配置和复现入口见 [experiments/](experiments/README.md)，测量结果与图表保存在 [docs/reports/](docs/reports/)。
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
+
+## 致谢与来源
+
+### 开源仿真地图
+
+感谢 [Robot-Nav / Legbot_3D_Nav](https://github.com/Robot-Nav/Legbot_3D_Nav) 开源 Gazebo 仿真地图。室外的 30 根圆柱、3 道拱门、围墙和隔板，以及室内多层建筑和楼梯，均来自该项目。NavLab 使用固定版本 [`44eddc6`](https://github.com/Robot-Nav/Legbot_3D_Nav/tree/44eddc6646213f04181811cee406d270eb66e92f/src/legbot_bringup) 的 [Building.sdf](https://github.com/Robot-Nav/Legbot_3D_Nav/blob/44eddc6646213f04181811cee406d270eb66e92f/src/legbot_bringup/worlds/Building.sdf)、[楼体模型](https://github.com/Robot-Nav/Legbot_3D_Nav/blob/44eddc6646213f04181811cee406d270eb66e92f/src/legbot_bringup/models/Building/model.sdf) 和 [Building.dae 网格](https://github.com/Robot-Nav/Legbot_3D_Nav/blob/44eddc6646213f04181811cee406d270eb66e92f/src/legbot_bringup/models/Building.dae)。
+
+NavLab 将原场地封装为 `BuildingFull`，接入雷达、IMU、航点巡航和录包流程。报告中的 PCD 点云地图由建图算法处理仿真录包生成。详见[原始文件、许可说明与本地安装](docs/recording.md#开源仿真地图来源)。
+
+### 开源算法与工具
+
+感谢 [ROS 2](https://github.com/ros2/ros2)、[Gazebo](https://github.com/gazebosim/gz-sim)、[ros_gz](https://github.com/gazebosim/ros_gz) 和以下开源项目的作者与维护者。
+
+| 用途 | 上游项目和实际使用的移植版 |
+| --- | --- |
+| 里程计与建图 | [Point-LIO](https://github.com/hku-mars/Point-LIO) 和 [dfloreaa ROS 2 移植](https://github.com/dfloreaa/point_lio_ros2)、[FAST-LIO](https://github.com/hku-mars/FAST_LIO) 和 [Ericsii ROS 2 移植](https://github.com/Ericsii/FAST_LIO_ROS2)、[DLIO](https://github.com/vectr-ucla/direct_lidar_inertial_odometry)、[KISS-ICP](https://github.com/PRBonn/kiss-icp)、[GLIM](https://github.com/koide3/glim) |
+| 优化与完整建图系统 | [RTAB-Map](https://github.com/introlab/rtabmap)、[HBA](https://github.com/hku-mars/HBA)、[KISS-SLAM](https://github.com/PRBonn/kiss-slam)、GLIM Global Mapping |
+| 全局定位和配准 | [3D-BBS](https://github.com/KOKIAOKI/3d_bbs)、[small_gicp](https://github.com/koide3/small_gicp)、[ndt_omp](https://github.com/koide3/ndt_omp) |
+| 独立实验 | [Scan Context](https://github.com/gisbi-kim/scancontext)（仅[外部对照](docs/reports/bbs_initialization/comparison/README.md)）、[PCL](https://github.com/PointCloudLibrary/pcl)、[Patchwork++](https://github.com/url-kaist/patchwork-plusplus)、[CSF](https://github.com/jianboqi/CSF)、[staircase_autonomy](https://github.com/Prassi07/staircase_autonomy)、[Nav2](https://github.com/ros-navigation/navigation2)、[PCT Planner](https://github.com/byangw/PCT_planner)、[DFKI traversability_generator3d](https://github.com/dfki-ric/traversability_generator3d) |
+
+[第三方接入说明](src/third_party/README.md)列出驱动、可选组件和实验范围。版本见[工作区源码清单](src/third_party/third_party.repos)、[通行性实验清单](experiments/traversability/sources.repos)和[分割实验依赖](experiments/ground_segmentation/requirements.txt)。各上游项目保留各自的版权和许可声明。
 
 [架构与模块职责](docs/architecture.md) · [场景与采集笔记](docs/simulation_notes.md) · [地图记录](src/navlab_mapping/README.md) · [评估方法](src/navlab_evaluation/README.md) · [GPL-2.0](LICENSE)

@@ -2,7 +2,9 @@
 
 [报告索引](../../README.md) · [本组概览](../README.md)
 
-2026-12-28，NavLab 基线 `18729b9`，离线地形 v1。[算法和字段](../../../../src/navlab_perception/README.md) · [完整地图实验](view.json) · [逐帧标签对照](pcl.json) · [参考点统计](scores.json)
+**历史实验**　当前版本已移除自研地形分类。复现以下计算需使用移除前的 `ee3ba57` 源码和对应数据。已有归档仍可单独评分。
+
+2026-12-28，NavLab 基线 `18729b9`，离线地形 v1。[算法和字段](https://github.com/ChineseLJH/NavLab/blob/ee3ba57e49c7de5edfeb93c7b1a681737bdec42d/src/navlab_perception/README.md) · [完整地图实验](view.json) · [逐帧标签对照](pcl.json) · [参考点统计](scores.json)
 
 ## 从全图寻找台阶
 
@@ -33,7 +35,7 @@
 
 ## 复现
 
-先按[离线入口](../../../../src/navlab_perception/README.md#离线运行)设置环境，使用全新工作目录。本机原始结果位于 `data/perception/20261228-terrain-v1/`。完整地图标签可从已验证帧索引重建，本次重建的 view 掩码 SHA-256 与历史结果一致。对照需要[逐帧回放归档](../../ground_segmentation/replay_04/README.md)。独立评分和绘图另需参考掩码、Pillow 与 Noto Sans CJK。
+先按[离线入口](https://github.com/ChineseLJH/NavLab/blob/ee3ba57e49c7de5edfeb93c7b1a681737bdec42d/src/navlab_perception/README.md#离线运行)设置环境，使用全新工作目录。本机原始结果位于 `data/perception/20261228-terrain-v1/`。完整地图标签可从已验证帧索引重建，本次重建的 view 掩码 SHA-256 与历史结果一致。对照需要[逐帧回放归档](../../ground_segmentation/replay_04/README.md)。独立评分和绘图另需参考掩码、Pillow 与 Noto Sans CJK。
 
 ```bash
 base=data/perception/20261228-ground

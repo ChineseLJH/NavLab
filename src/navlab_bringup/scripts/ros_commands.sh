@@ -22,12 +22,13 @@ case "$command" in
         source install/setup.bash
         exec bash "$scripts/test_workspace.sh" ;;
     localize) exec bash "$scripts/run_localization.sh" "$@" ;;
-    simulation|follow|record|check-bag) exec bash "$scripts/run_simulation.sh" "$command" "$@" ;;
+    simulation|follow|record|record-preset|check-bag) exec bash "$scripts/run_simulation.sh" "$command" "$@" ;;
 esac
 
 # A direct frontend or saved-map preview uses the same launch file.
 frontend=$command
 if [[ ($frontend != view && ! -f install/navlab_simulation/lib/libnavlab_imu.so) ||
+      ( $frontend != view && ! -x install/navlab_simulation/lib/navlab_simulation/lidar_mount ) ||
       ! -x install/navlab_mapping/lib/navlab_mapping/saved_map ||
       ! -x install/navlab_localization/lib/navlab_localization/frontend_node ||
       ! -x install/navlab_bringup/lib/navlab_bringup/bag_source ||

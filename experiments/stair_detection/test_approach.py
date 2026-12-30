@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from replay import evaluate, rotation
-from summarize import stats
+from summarize import stats, summarize
 
 
 class ApproachTests(unittest.TestCase):
@@ -18,6 +18,20 @@ class ApproachTests(unittest.TestCase):
         self.assertIsNone(stats(rows)['lead_s'])
         with self.assertRaises(ValueError):
             stats(rows[:2]+rows[3:])
+
+    def test_current_and_archived_methods(self):
+        rows = []
+        for method in ('default', 'adapted', 'navlab'):
+            rows.extend(dict(method=method, mode=mode, name=name, t=i*.1,
+                             gap=1-i, match=False, world=[], ms=1.)
+                        for mode in ('one', 'ten', 'map')
+                        for name in ('12', '23', '34') for i in range(2))
+            if method == 'adapted':
+                current = summarize(rows)
+                self.assertEqual(set(current), {'default', 'adapted'})
+        archived = summarize(rows)
+        self.assertIn('navlab', archived)
+        self.assertEqual(archived['adapted'], current['adapted'])
 
     def test_one_floor_above_does_not_match(self):
         pose = np.array([21.8, -4., 2.16, 0., 0., np.sqrt(.5), np.sqrt(.5)])

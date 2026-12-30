@@ -8,12 +8,11 @@ from time import perf_counter
 
 import numpy as np
 
-from full_map import MAP, MAP_HASH, horizontal
+from full_map import MAP, MAP_HASH
 from navlab_mapping.catalog import check, digest
 from navlab_mapping.offline import read_tum
 from navlab_mapping.recorder import transform, xyz
 from navlab_mapping.saved import read_map
-from navlab_perception.terrain import analyze
 
 # Scoring only. X limits, Y of first edge, ascent sign and first tread Z in world.
 GATES = {'12': (6.672, 8.802, 5.571, -1, .095), '23': (20.63, 23.002, -3.449, 1, 1.595),
@@ -59,20 +58,6 @@ class Upstream:
         self.lib.release_detector(self.handle)
 
 
-def navlab(p):
-    p = p[(p[:, 2] >= -1.2) & (p[:, 2] <= .70)]
-    if not len(p):
-        return []
-    # Match the map voxel size. Keep the first observation in each local voxel.
-    idx = np.floor(p.astype(float) / .05).astype(int)
-    idx -= idx.min(0)
-    _, keep = np.unique(np.ravel_multi_index(idx.T, idx.max(0)+1), return_index=True)
-    q = np.ascontiguousarray(p[keep])
-    mask = horizontal(q) & (q[:, 2] < -.10)
-    _, flights = analyze(q, mask)
-    return [np.asarray(c['centers_m']) for c in flights]
-
-
 def evaluate(flights, truth, name):
     in_world = [f @ rotation(truth).T + truth[:3] for f in flights]
     if name == 'flat':
@@ -97,8 +82,8 @@ def run(library, out):
     stamps, poses = read_tum(MAP / 'frontend.tum')
     truth_path = Path(meta['source_run']) / 'ground_truth.tum'
     truth = dict(zip(*read_tum(truth_path)))
-    detectors = {key: {'default': Upstream(library, False), 'adapted': Upstream(library, True),
-                       'navlab': navlab} for key in ('one', 'ten', 'map')}
+    detectors = {key: {'default': Upstream(library, False), 'adapted': Upstream(library, True)}
+                 for key in ('one', 'ten', 'map')}
     points = read_map(MAP)
     out.mkdir(parents=True, exist_ok=False)
     history = deque(maxlen=10)
@@ -143,9 +128,10 @@ def run(library, out):
                                  sensor_x=float(truth[stamp][0]),
                                  ms=ms, world=[c.tolist() for c in centers]))
     for group in detectors.values():
-        for tag in ['default', 'adapted']:
-            group[tag].close()
-    if len(rows) != sum(b-a for a,b in WINDOWS.values())*10*9:
+        for detector in group.values():
+            detector.close()
+    trials_per_frame = sum(len(group) for group in detectors.values())
+    if len(rows) != sum(b-a for a,b in WINDOWS.values())*10*trials_per_frame:
         raise ValueError('Missing trials')
     (out / 'measurements.json').write_text(json.dumps(rows, allow_nan=False))
     (out / 'input.json').write_text(json.dumps(dict(files=meta['sha256'], truth=digest(truth_path),

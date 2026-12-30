@@ -1,6 +1,6 @@
 # 3D-BBS 全局初始化与 GICP 精配准验证
 
-[报告索引](../README.md)
+[报告索引](../README.md) · [南线水平 0.70 m · 03、04 录包对照](../forward_lidar/README.md#南线历史录包)
 
 本次在 NavLab 基线 `076368d514237c887368042ccc87ff7475fd3ed5` 上接入 [3D-BBS CPU 核心](https://github.com/KOKIAOKI/3d_bbs/tree/41529a34a2fb9618b5ff560fb3c2363f1615666d)。精配准版本见[依赖清单](../../../src/third_party/third_party.repos)。测试环境为 Intel Core Ultra 9 185H 和 ROS 2 Jazzy 容器。地图为 Point-LIO 从 building_full_04 生成的 building_full/v001，地图及轨迹哈希见[回放记录](replay.json)。
 

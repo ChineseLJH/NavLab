@@ -4,7 +4,7 @@
 
 按菜单操作或复制命令时，请看 [navlab.sh 操作手册](../../docs/workflows.md)。手册列出了各步需要的输入、运行顺序、结果目录和常见问题。
 
-[地面分割与地形分析](../navlab_perception/README.md)使用独立离线命令，不随定位节点启动。
+[地面分割实验](../../docs/reports/ground_segmentation/README.md)独立运行，不随定位节点启动。
 
 ## 命令入口
 
@@ -34,17 +34,16 @@
 
 启动时为每条输入选择一个来源，统一仿真或回放时钟，避免重复发布坐标变换和控制指令。结束回放后，等下游处理完积压数据再保存结果。数据格式转换由对应模块负责。
 
-通过 `./navlab.sh benchmark bags/building_full_04` 启动[五路线批量评估](../../docs/backend_design.md#一次运行五条路线)，根据精确共同时间戳选择后端输入，自动生成报告。录制与回放示例见[离线建图实验](../../docs/mapping_experiments.md)。
+通过 `./navlab.sh benchmark bags/building_full_south_upright_ascent_noisy` 启动[五路线批量评估](../../docs/backend_design.md#一次运行五条路线)，根据精确共同时间戳选择后端输入，自动生成报告。录制与回放示例见[离线建图实验](../../docs/mapping_experiments.md)。
 
 ## 建图入口与模式切换
 
 在工作区根目录执行 [`./navlab.sh`](../../navlab.sh) 打开[菜单](scripts/mapping_menu.py)。`b` 返回主页，`q` 退出。预览读包配置需要 PyYAML，实际运行使用 `lidar-simulation` 容器。新开发容器使用普通用户 `ubuntu`，与根脚本的默认 ROS 域均为 168。运行 `./navlab.sh test` 可增量构建并执行工程与实验单元测试，详见[开发环境与测试](../../docs/workflows.md#开发环境与测试)。
 
-1. **仿真与数据采集**。用三个终端先后启动静止仿真、录包和巡航。等传感器稳定、录包端已订阅后再启动巡航。停车后先停止录包，再关闭仿真。可选「检查录包时间戳」。对应命令为 `simulation imu_profile:=noisy`、`record NAME`、`follow`、`check-bag bags/NAME`，均以 `./navlab.sh` 开头，三个终端使用相同的 `NAVLAB_DOMAIN_ID`。
-2. **建图**。选择离线建图、实时建图或重新优化。选定路线后可修改高级参数。开始运行时会打印等价命令。
+1. **仿真与数据采集**。选 **1 → 5 按预设自动录包** 可在单终端运行[南北线预设](../../docs/recording.md)。手动三终端默认走南线上楼，倒装 180°、起点离地 0.50 m，启动时可选 IMU。包名只决定保存目录。北线参数见[预设和独立脚本对照](../../docs/reports/forward_lidar/README.md#北线录包与参数)，旧录包沿用原坐标。用三个终端先后启动静止仿真、录包和巡航。等传感器稳定、录包端已订阅后再启动巡航。停车后先停止录包，再关闭仿真。可选「检查录包时间戳」。对应命令为 `simulation imu_profile:=noisy`、`record NAME`、`follow`、`check-bag bags/NAME`，均以 `./navlab.sh` 开头，三个终端使用相同的 `NAVLAB_DOMAIN_ID`。
+2. **建图**。选择离线建图、实时建图或复用前端归档。选定路线后可修改高级参数。开始运行时会打印等价命令。
 3. **批量实验与评估**。选择数据包跑五条路线，或从已有完整批次重新生成报告。
 4. **地图管理**。在建图结果或地图库输入 `/关键词` 筛选路径、数据包和算法。空格组合多个条件，`/` 清空，`n` 和 `p` 翻页。选择编号后可查看、导出或校验[正式地图](../navlab_mapping/README.md#三维定位地图库)。
-
 5. **先验地图定位**。选择地图版本后，在线模式订阅已有前端，选择 GICP、VGICP 或 NDT-OMP，默认由 3D-BBS 全图搜索初值，也可选择单位变换或输入初始修正量。离线模式筛选带真值和逐帧扫描的独立归档，可比较全部三种方法。菜单会排除建图所用的同路径录包，仅在选择单位变换时要求原点和朝向一致。
 
 在线模式不会启动传感器、前端或建图记录器。两端用相同的 `NAVLAB_DOMAIN_ID`（根脚本默认 168）。如果前端直接通过 ROS 2 启动，将根脚本的 `NAVLAB_DOMAIN_ID` 设为该前端实际的 `ROS_DOMAIN_ID`。详见 `./navlab.sh localize --help` 和[定位接口表](../../docs/localization_interfaces.md#6-构建与运行)。第 6 项导航仍为预留入口。
@@ -62,30 +61,31 @@
 | `kiss_icp` | `none` 或 `kiss_slam` | 仅 KISS-SLAM 后 |
 
 ```bash
-./navlab.sh mapping --bag building_full_04 --frontend pointlio --backend rtabmap --refine hba
-./navlab.sh mapping --bag building_full_04 --frontend dlio --refine hba --stride 5
-./navlab.sh mapping --bag building_full_04 --frontend glim --backend glim
-./navlab.sh mapping --bag building_full_04 --frontend kiss_icp --backend kiss_slam
-./navlab.sh mapping --bag building_full_04 --mode realtime --frontend fastlio2 --rviz
-./navlab.sh mapping --archive "data/mapping/building_full_04/<时间戳>/frontend" --backend rtabmap
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend pointlio --backend rtabmap --refine hba
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend dlio --refine hba --stride 5
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend glim --backend glim
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend kiss_icp --backend kiss_slam
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --mode realtime --frontend fastlio2 --rviz
+./navlab.sh mapping --archive "data/mapping/building_full_south_upright_ascent_noisy/<时间戳>/frontend" --backend rtabmap
 ```
 
-- **参数**。`--voxel` 默认 0.05 m。`--frames` 默认 0，读取全部输入。三种 LIO 默认每 10 帧归档一次，纯前端可用 `--stride 0` 关闭。原生全局建图默认每 10 帧采样一次。HBA 最少需要 55 个有效关键帧，IMU 初始化会消耗部分输入。可减小 `--stride` 或增加帧数。
+- **[点云融合](../../docs/workflows.md#点云融合)**。离线 LIO 选无后端、不精化后，可选 `--fusion first`（默认）、`multiframe` 或 `near20`。后两项固定间隔 1，支持 `--archive` 复用逐帧前端。近距过滤依赖 SciPy，可能误删踏面和障碍。融合阶段沿用原轨迹，仅做前端轨迹评分。
+- **参数**。`--voxel` 默认 0.05 m。`--frames` 默认 0，读取全部输入。三种 LIO 使用首点保留时默认每 10 帧归档一次，纯前端可用 `--stride 0` 关闭。原生全局建图默认每 10 帧采样一次。HBA 最少需要 55 个有效关键帧，IMU 初始化会消耗部分输入。可减小 `--stride` 或增加帧数。
 - **实时**。只运行前端。`--rviz` 在实时模式显示正在生成的地图，回放完成后关闭 RViz 才会结束进程。离线模式在评估结束后显示最后阶段。Gazebo 使用 `--sim`，不加 `--rviz` 时无界面巡航。
 - **重新优化**。`--archive` 指向含 `frontend.tum`、`clouds/` 和 `run.json` 的 LIO 前端目录，自动沿用前端、体素和归档间隔。可增加采样间隔到原值的整数倍。新实验引用原始归档，不复制整套扫描，不改动原实验。GLIM 和 KISS-SLAM 原生流程需要从 MCAP 运行，使用原生系统自身优化前后的轨迹。
-- **结果**。`data/mapping/<数据集>/<时间戳>/` 下的 `config.yaml` 记录参数，`run.json` 记录状态和各阶段路径。运行过的阶段分别保存到 `frontend/`、`backend/`、`hba/`，前端日志在 `logs/`，后端日志随各阶段保存。前端归档、后端和 HBA 之间有相对链接，清理实验时需保留被引用的数据。导出到地图库的版本可独立使用。
-- **评估**。真值只供独立评分。多阶段路线按最后阶段的共同时间戳取相同点云，必要时重新拼接前端采样地图，计算首姿对齐的轨迹误差和 10 cm 阈值的地图 F1，写入 `evaluation/metrics.csv` 和 `errors.csv`。这里的采样起点可能与五路线批量评估不同。只有前端或真值时刻不全时，使用单阶段轨迹评估。缺少真值时自动跳过，也可用 `--no-eval` 关闭。
+- **结果**。`data/mapping/<数据集>/<时间戳>/` 下的 `config.yaml` 记录参数，`run.json` 记录状态和各阶段路径。运行过的阶段分别保存到 `frontend/`、`fusion/`、`backend/`、`hba/`，前端日志在 `logs/`，后端日志随各阶段保存。前端归档、后端和 HBA 之间有相对链接，清理实验时需保留被引用的数据。导出到地图库的版本可独立使用。
+- **评估**。真值只供独立评分。后端与 HBA 路线按最后阶段的共同时间戳取相同点云，必要时重新拼接前端采样地图，计算首姿对齐的轨迹误差和 10 cm 阈值的地图 F1，写入 `evaluation/metrics.csv` 和 `errors.csv`。这里的采样起点可能与五路线批量评估不同。只有前端或真值时刻不全时，使用单阶段轨迹评估。缺少真值时自动跳过，也可用 `--no-eval` 关闭。
 
 ### 独立前端入口
 
 独立入口沿用 ROS launch 的参数写法。回放时显式指定本机已有的包，省略 `bag` 会使用早期默认值 `bags/building_full_01`。以下命令任选一条。
 
 ```bash
-./navlab.sh fastlio2 source:=bag bag:=bags/building_full_04 mode:=offline rviz:=true
-./navlab.sh pointlio source:=bag bag:=bags/building_full_04 mode:=offline rviz:=true
-./navlab.sh dlio source:=bag bag:=bags/building_full_03 mode:=offline rviz:=true
-./navlab.sh kiss_icp source:=bag bag:=bags/building_full_04 mode:=offline rviz:=true
-./navlab.sh kiss_icp source:=bag bag:=bags/building_full_04 mode:=realtime rviz:=true
+./navlab.sh fastlio2 source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=true
+./navlab.sh pointlio source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=true
+./navlab.sh dlio source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=true
+./navlab.sh kiss_icp source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=true
+./navlab.sh kiss_icp source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=realtime rviz:=true
 ./navlab.sh kiss_icp source:=sim follow:=true rviz:=true
 ```
 

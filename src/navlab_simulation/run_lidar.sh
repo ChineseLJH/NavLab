@@ -8,6 +8,8 @@ if [[ ! -f "$plugin_dir/libnavlab_imu.so" || ! -f "$plugin_dir/libnavlab_motion.
     exit 1
 fi
 export GZ_SIM_SYSTEM_PLUGIN_PATH="$plugin_dir:${GZ_SIM_SYSTEM_PLUGIN_PATH:-}"
+export GZ_SIM_RESOURCE_PATH="$PWD/models:${GZ_SIM_RESOURCE_PATH:-}"
+export NAVLAB_IMU_PROFILE="${NAVLAB_IMU_PROFILE:-noisy}"
 
 # Stop only this demo's process groups when RViz closes.
 pids=()
@@ -19,6 +21,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 setsid gz sim -r worlds/building_full.sdf &
+pids+=("$!")
+setsid python3 scripts/lidar_mount.py &
 pids+=("$!")
 setsid ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:="$PWD/config/bridge.yaml" &
 pids+=("$!")

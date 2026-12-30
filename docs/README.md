@@ -8,16 +8,19 @@
 
 | 现有输入 | 要做的事 | 得到的结果 |
 | --- | --- | --- |
+| 初次复现建筑实验 | [准备场景、自动录包并建图](recording.md) · [场景与算法来源](../README.md#致谢与来源) | 五个模型文件、带噪声录包、核验结果和地图 |
+| 报告中的北线、南线、安装角或旧包编号 | [查找对应的 rosbag 和录制参数](reports/forward_lidar/README.md#录包命名) | 菜单包名、路线、方向、高度及 IMU |
 | Gazebo 场景和航点 | [录制并检查数据](workflows.md#采集录包) | 带时钟、点云、IMU 和真值的 MCAP |
 | 原始录包 | [离线建图](workflows.md#离线建图) 或 [实时回放](workflows.md#实时建图) | 点云、轨迹和本次运行记录 |
-| 保存过逐帧点云的前端归档 | [重跑后端](workflows.md#重新优化) | 新的优化结果，保留原归档 |
+| 保存过逐帧点云的前端归档 | [重新融合](workflows.md#点云融合)或[重跑后端](workflows.md#重新优化) | 新的阶段结果，保留原归档 |
+| 楼梯点云出现双层或缺测 | [选择融合方式](workflows.md#点云融合) · [区分踏面和板底](reports/forward_lidar/fusion.md) | 不改变轨迹的对照地图与采样核查方法 |
 | 已选定的建图结果 | [导出并校验地图](workflows.md#地图管理) | 可独立加载的三维定位地图版本 |
 | 正式地图和另一份前端归档 | [离线定位复测](workflows.md#离线复测) | 配准记录、修正轨迹和误差统计 |
 | 正式地图和运行中的前端 | [在线定位](workflows.md#在线定位) | 地图系位姿、TF 和诊断 |
-| 完整地图和同序地面标签 | [离线分析地形](../src/navlab_perception/README.md#离线运行) | 多层高程、坡度、高差和楼梯候选 |
+| 完整地图和分割归档 | [校验地面标签](../src/navlab_perception/README.md#读取地面标签) | 原始 XYZ、同序标签和来源摘要 |
 | 04 地图和目标点 | [单层 Nav2 路径实验](reports/navigation_04/README.md#数据流和复现) | 路径与净空复核，无速度输出 |
 
-**当前边界**　根菜单可完成采集、建图、批量评估、地图管理和定位。感知包使用独立离线命令。单层规划仍是独立实验，在线避障、闭环跟踪和跨层通行尚未接入。
+**当前边界**　根菜单可完成采集、建图、批量评估、地图管理和定位。地面分割独立实验不参与导航。单层规划仍是独立实验，在线避障、闭环跟踪和跨层通行尚未接入。
 
 ## 开发与排错
 
@@ -28,7 +31,7 @@
 | 上游依赖和传感器 | [源码版本与恢复](../src/third_party/README.md) · [仿真配置](../src/navlab_simulation/README.md) · [场景与采集笔记](simulation_notes.md) |
 | 地图格式与算法选项 | [前端适配](../src/navlab_localization/README.md#局部里程计) · [后端设计](backend_design.md) · [定位地图格式](../src/navlab_mapping/README.md#三维定位地图库) |
 | 坐标系、时间戳和 QoS | [定位接口](localization_interfaces.md) · [共享消息约定](../src/navlab_interfaces/README.md) |
-| 地形与导航 | [地面标签](../src/navlab_perception/README.md#地面分割接口) · [地形字段](../src/navlab_perception/README.md#地形算法与输出) · [导航模块边界](../src/navlab_navigation/README.md) |
+| 感知与导航 | [地面标签](../src/navlab_perception/README.md#地面分割接口) · [可通行性算法选型](traversability.md) · [导航模块边界](../src/navlab_navigation/README.md) |
 | 比较方法与历史数据 | [评估口径](../src/navlab_evaluation/README.md) · [前端回放与调参](mapping_experiments.md) · [实验代码](../experiments/README.md) · [报告索引](reports/README.md) |
 
 ## 维护约定

@@ -31,7 +31,11 @@ def stats(rows):
 
 def summarize(rows):
     summary = {}
-    for method in ('default', 'adapted', 'navlab'):
+    # Older runs include the retired NavLab classifier as a third baseline.
+    methods = ['default', 'adapted']
+    if any(r['method'] == 'navlab' for r in rows):
+        methods.append('navlab')
+    for method in methods:
         summary[method] = {}
         for mode in ('one', 'ten', 'map'):
             cases = [r for r in rows if r['mode']==mode and r['method']==method]

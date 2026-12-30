@@ -1,0 +1,29 @@
+repositories:
+  base-boost_serialization:
+    type: git
+    url: https://github.com/envire/base-boost_serialization.git
+    version: b0b9ca331f9e546be3555fdda22eafaa1fc878a5
+  base-logging:
+    type: git
+    url: https://github.com/rock-core/base-logging.git
+    version: c7bc000398703eeab0872149a82980886424c0a3
+  base-numeric:
+    type: git
+    url: https://github.com/rock-core/base-numeric.git
+    version: a58a34c478a185cc886fc09d1eba82d552312862
+  base-types:
+    type: git
+    url: https://github.com/rock-core/base-types.git
+    version: 2d8748afcae017bedb70b67b516186d5dd9472fa
+  dfki:
+    type: git
+    url: https://github.com/dfki-ric/traversability_generator3d.git
+    version: dfa82baaea597053c192492f64641bb063de6001
+  pct:
+    type: git
+    url: https://github.com/byangw/PCT_planner.git
+    version: 35cd73fd82bcd51bc538429294af7646b2a09815
+  slam-maps:
+    type: git
+    url: https://github.com/envire/slam-maps.git
+    version: dfedadd9d6f1232acd1fd5b80d8fa4124765d555

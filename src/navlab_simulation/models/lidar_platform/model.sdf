@@ -13,15 +13,16 @@
         </inertia>
       </inertial>
 
-      <!-- Keep the housing below the scan origin. -->
+      <!-- Inverted about body +Y. The optical origin and IMU stay at the link origin. -->
       <visual name="housing">
-        <pose>0 0 -0.06 0 0 0</pose>
+        <pose>0 0 0.06 0 3.141592653589793 0</pose>
         <geometry><cylinder><radius>0.045</radius><length>0.08</length></cylinder></geometry>
         <material><diffuse>1 0.45 0.05 1</diffuse></material>
       </visual>
       <sensor name="lidar" type="gpu_lidar">
+        <pose>0 0 0 0 3.141592653589793 0</pose>
         <topic>/lidar</topic>
-        <gz_frame_id>lidar_link</gz_frame_id>
+        <gz_frame_id>forward_sensor</gz_frame_id>
         <update_rate>10</update_rate>
         <always_on>true</always_on>
         <visualize>false</visualize>

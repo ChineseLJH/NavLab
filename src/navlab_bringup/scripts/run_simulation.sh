@@ -16,10 +16,15 @@ if [[ $command == record ]]; then
         --qos-profile-overrides-path src/navlab_simulation/config/record_qos.yaml \
         --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
 fi
-if [[ ! -x install/navlab_simulation/lib/navlab_simulation/follow_waypoints || ${NAVLAB_REBUILD:-0} == 1 ]]; then
+if [[ ! -x install/navlab_simulation/lib/navlab_simulation/follow_waypoints ||
+      ! -x install/navlab_simulation/lib/navlab_simulation/lidar_mount || ${NAVLAB_REBUILD:-0} == 1 ]]; then
     colcon build --base-paths src/navlab_simulation
 fi
 source install/setup.bash
+if [[ $command == record-preset ]]; then
+    python3 src/navlab_simulation/scripts/prepare_scene.py --check
+    exec python3 experiments/forward_lidar/presets.py "$@"
+fi
 if [[ $command == follow ]]; then
     exec ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
 fi

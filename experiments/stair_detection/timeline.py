@@ -10,7 +10,10 @@ from summarize import summarize
 
 def plot(rows, path):
     results = summarize(rows)
-    canvas = Image.new('RGB', (2500, 1660), '#f5f8fa')
+    archived = 'navlab' in results
+    spacing = 211 if archived else 147
+    height = 830 if archived else 638
+    canvas = Image.new('RGB', (2500, height*2), '#f5f8fa')
     d = ImageDraw.Draw(canvas)
     def text(x, y, label, size=17, color='#17334e', anchor='lm'):
         f = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
@@ -22,8 +25,10 @@ def plot(rows, path):
     cases = [('adapted', 'one', '开源 · 单帧'), ('adapted', 'ten', '开源 · 最近 10 帧'),
              ('adapted', 'map', '开源 · 整图局部'), ('navlab', 'ten', 'NavLab · 最近 10 帧'),
              ('navlab', 'map', 'NavLab · 整图局部')]
+    if not archived:
+        cases = cases[:3]
     for j, name in enumerate(('12', '23', '34')):
-        y = 124 + j*211
+        y = 124 + j*spacing
         text(32, y, ['一楼 → 二楼', '二楼 → 三楼', '三楼 → 四楼'][j], 19)
         for i in range(-6, 1):
             x = 308 + (i+6)*118
@@ -43,9 +48,12 @@ def plot(rows, path):
             lead = info['lead_s']
             text(1146, v, f'{lead:.1f} 秒' if lead else '未连续确认', 16,
                  '#17334e' if lead else '#934923', 'mm')
-    text(32, 776, '蓝色为适配参数后的 staircase_autonomy，绿色为 NavLab 地形分析，灰色为未匹配。提前量从首次连续命中第 3 帧算起。', 16)
-    text(32, 804, '单次仿真航迹，不含定位延迟、检测耗时、制动时间。整图包含先前建图时从其他位置取得的观测。', 16, '#54677b')
-    canvas.resize((1250, 830), Image.Resampling.LANCZOS).save(path)
+    legend = '蓝色为适配参数后的 staircase_autonomy，'
+    if archived:
+        legend += '绿色为 NavLab 地形分析，'
+    text(32, height-54, legend + '灰色为未匹配。提前量从首次连续命中第 3 帧算起。', 16)
+    text(32, height-26, '单次仿真航迹，不含定位延迟、检测耗时、制动时间。整图包含先前建图时从其他位置取得的观测。', 16, '#54677b')
+    canvas.resize((1250, height), Image.Resampling.LANCZOS).save(path)
 
 
 if __name__ == '__main__':

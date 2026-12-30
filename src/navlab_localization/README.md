@@ -42,7 +42,7 @@
 首次切换到新版环境时重建 Dev Container，在容器内用 `nvidia-smi` 确认驱动支持 CUDA 13.1，再从工作区根目录执行：
 
 ```bash
-NAVLAB_REBUILD=1 ./navlab.sh glim source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false
+NAVLAB_REBUILD=1 ./navlab.sh glim source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=false
 ```
 
 仅使用其他前端时可在构建镜像时传入 `--build-arg ENABLE_GLIM=0`。旧容器未设置 `NAVLAB_GLIM_ROOT` 时，CMake 仍可读取已有的 `build/glimdeps/root`。

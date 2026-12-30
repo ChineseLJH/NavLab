@@ -18,6 +18,8 @@ LIO = ('fastlio2', 'pointlio', 'dlio')
 NATIVE = {'glim': 'glim', 'kiss_icp': 'kiss_slam'}
 BACKENDS = {'none': '无后端', 'rtabmap': 'RTAB-Map', 'glim': 'GLIM Global Mapping',
             'kiss_slam': 'KISS-SLAM'}
+FUSION = {'first': '首点保留（默认）', 'multiframe': '多帧融合',
+          'near20': '多帧融合＋近距过滤（实验，可能误删踏面和障碍）'}
 
 
 def backends(frontend, realtime=False):
@@ -38,16 +40,18 @@ def reusable(folder, info):
 
 
 def parse(argv=None):
-    parser = argparse.ArgumentParser(prog='./navlab.sh mapping', description='单路线建图或从归档重新优化')
+    parser = argparse.ArgumentParser(prog='./navlab.sh mapping', description='单路线建图，或复用前端归档进行优化或融合')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--bag', type=Path, help='bags/ 下的名称或 MCAP 目录')
     source.add_argument('--archive', type=Path, help='已有前端归档目录，不重新运行里程计')
     source.add_argument('--sim', action='store_true', help='Gazebo 实时巡航')
     parser.add_argument('--mode', choices=['offline', 'realtime'], help='读包方式，默认离线')
-    parser.add_argument('--frontend', choices=FRONTENDS, help='重新优化时自动读取')
+    parser.add_argument('--frontend', choices=FRONTENDS, help='复用归档时自动读取')
     parser.add_argument('--backend', choices=BACKENDS, default='none')
     parser.add_argument('--refine', choices=['none', 'hba'], default='none')
-    parser.add_argument('--stride', type=int, help='每 N 帧归档或采样，支持优化时默认 10，0 关闭归档')
+    parser.add_argument('--fusion', choices=FUSION, default='first',
+                        help='离线 LIO 无后端、无 HBA 时可选多帧融合，自动逐帧归档。near20 可能误删踏面和障碍')
+    parser.add_argument('--stride', type=int, help='每 N 帧归档或采样。多帧融合固定 1，支持优化时默认 10，0 关闭归档')
     parser.add_argument('--voxel', type=float, help='地图体素边长（米），默认 0.05 或沿用归档')
     parser.add_argument('--frames', type=int, default=0, help='限制输入帧数，默认不限')
     parser.add_argument('--rviz', action='store_true', help='实时显示或离线完成后查看最终地图')
@@ -67,10 +71,10 @@ def plan(a):
         if not reusable(a.archive, old):
             raise ValueError('需要含 clouds/ 的完整 LIO 前端归档')
         if a.frames or a.mode or (a.frontend and a.frontend != old['frontend']):
-            raise ValueError('重新优化沿用已有前端和输入帧，不能更改前端、模式或限制帧数')
+            raise ValueError('复用归档沿用已有前端和输入帧，不能更改前端、模式或限制帧数')
         a.frontend = old['frontend']
-        if a.backend == a.refine == 'none':
-            raise ValueError('重新优化请选择后端或 HBA')
+        if a.backend == a.refine == 'none' and a.fusion == 'first':
+            raise ValueError('复用归档请选择后端、HBA 或多帧融合')
     elif not a.frontend:
         raise ValueError('请指定 --frontend')
     if a.sim and a.mode == 'offline':
@@ -85,7 +89,15 @@ def plan(a):
     if a.voxel is None:
         a.voxel = old.get('map_voxel', 0.05)
     if a.stride is None:
-        a.stride = old.get('archive_stride', default_stride(a.frontend, a.backend))
+        default = 1 if a.fusion != 'first' else default_stride(a.frontend, a.backend)
+        a.stride = old.get('archive_stride', default)
+    if a.fusion != 'first':
+        if live or a.frontend not in LIO or a.backend != 'none' or a.refine != 'none':
+            raise ValueError('多帧融合仅支持离线 LIO 前端，不与后端或 HBA 同时运行')
+        if a.stride != 1 or old.get('archive_stride', 1) != 1:
+            raise ValueError('多帧融合需要逐帧点云，请用原包和 --stride 1 重新建图')
+        if a.archive and old.get('frames') != ['odom', 'base_link']:
+            raise ValueError('多帧融合需要 odom → base_link 归档')
     if not 0 < a.voxel < math.inf or a.frames < 0 or a.stride < 0:
         raise ValueError('体素需为正数，帧数和间隔不能为负')
     if (a.backend != 'none' or a.refine != 'none') and not a.stride:
@@ -130,8 +142,15 @@ def plan(a):
 
 def summary(a):
     view = ('实时' if a.mode == 'realtime' else '完成后查看') if a.rviz else '关闭'
+    fusion = ''
+    if a.fusion != 'first':
+        note = '复用逐帧归档' if a.archive else '逐帧归档，额外占用磁盘与内存'
+        fusion = f"融合    {FUSION[a.fusion]} · {note}\n"
+    elif not a.archive and a.mode == 'offline' and a.frontend in LIO and a.backend == a.refine == 'none':
+        fusion = f"融合    {FUSION['first']}\n"
     return (f"数据源  {a.archive or a.bag or 'Gazebo'} · {a.mode}\n"
             f"前端    {a.frontend}    后端  {BACKENDS[a.backend]}    精化  {a.refine}\n"
+            f"{fusion}"
             f"体素    {a.voxel:g} m    归档/采样间隔  {a.stride or '关闭'}    输入帧数  {a.frames or '全部'}\n"
             f"RViz    {view}    真值评估  {'关闭或无真值' if a.no_eval else '开启'}")
 
@@ -141,6 +160,11 @@ def write(path, info):
 
 
 def preflight(a):
+    if a.fusion == 'near20':
+        try:
+            from scipy.spatial import cKDTree  # noqa: F401
+        except ImportError as error:
+            raise ValueError('近距过滤需要 python3-scipy') from error
     if a.backend == 'kiss_slam':
         from navlab_mapping.kiss_native import prepared_root
         prepared_root()
@@ -236,6 +260,10 @@ def execute(a):
             front = a.archive or collect(a, root)
         stages['frontend'] = str(front)
         write(manifest, state)
+        if a.fusion != 'first':
+            from navlab_mapping.fusion import fuse
+            fuse(front, root / 'fusion', a.voxel, a.fusion)
+            stages['fusion'] = str(root / 'fusion')
         if a.backend == 'rtabmap':
             args = parse_args([str(front), '--backend', 'rtabmap', *common])
             optimize(args, backend, sample_stride=sampling, partial=a.partial)

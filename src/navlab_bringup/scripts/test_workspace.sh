@@ -4,9 +4,8 @@ set -eo pipefail
 cd "$(dirname "$0")/../../.."
 
 # Exercise installed modules. Only the standalone experiments need extra imports.
-python3 -m navlab_perception.analyze --help >/dev/null
 for suite in src/navlab_{bringup,mapping,localization,perception}/test \
-             experiments/{navigation,ground_segmentation,stair_detection}; do
+             experiments/{navigation,ground_segmentation,stair_detection,traversability,forward_lidar}; do
     printf '\n%s\n' "$suite"
     # Isolation matters because different experiments have modules named run.py.
     paths=$PYTHONPATH

@@ -1,6 +1,6 @@
 # 第一轮三维地图持续定位
 
-[报告索引](../README.md)
+[报告索引](../README.md) · [南线水平 0.70 m · 03、04 录包对照](../forward_lidar/README.md#南线历史录包)
 
 用 `building_full_04` 的 Point-LIO 地图定位另一次录包 `building_full_03`。两次 Gazebo 录制起点和路线相同。各方法共享第一次回放生成的 2,745 个 Point-LIO 位姿，每隔 10 帧用一帧机体系点云配准，共 275 次。
 

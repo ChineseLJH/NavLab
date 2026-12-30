@@ -24,7 +24,7 @@ B4 HBA 是独立精化阶段。先固定 Point-LIO 归档，对比基础拼图�
 ./navlab.sh prepare-backend all
 ./navlab.sh prepare-backend glim_native
 ./navlab.sh prepare-backend kiss_slam
-./navlab.sh benchmark bags/building_full_04
+./navlab.sh benchmark bags/building_full_south_upright_ascent_noisy
 ```
 
 `all` 保留原来的公共后端构建范围，包含 RTAB-Map 和 HBA。两种原生系统分别准备。后续运行只需最后一条命令。若更新了前端的 ROS 节点，首次执行可设置 `NAVLAB_REBUILD=1`。
@@ -33,7 +33,7 @@ B4 HBA 是独立精化阶段。先固定 Point-LIO 归档，对比基础拼图�
 
 ```bash
 # 较短的全流程检查
-./navlab.sh benchmark bags/building_full_04 --frames 321 --stride 5
+./navlab.sh benchmark bags/building_full_south_upright_ascent_noisy --frames 321 --stride 5
 # 只重建评估与报告，指定实际批次目录
 batch=$(ls -dt data/benchmarks/*/ | head -1)
 ./navlab.sh report "$batch"
@@ -56,7 +56,7 @@ batch=$(ls -dt data/benchmarks/*/ | head -1)
 
 ```bash
 ./navlab.sh prepare-backend all
-NAVLAB_REBUILD=1 ./navlab.sh pointlio bag:=bags/building_full_04 archive_stride:=10 rviz:=false
+NAVLAB_REBUILD=1 ./navlab.sh pointlio bag:=bags/building_full_south_upright_ascent_noisy archive_stride:=10 rviz:=false
 # 选择刚生成的目录，三次处理复用同一批点云。all 构建 RTAB-Map 与 HBA，GLIM 单独准备
 run=$(ls -dt data/pointlio/*/ | head -1)
 ./navlab.sh backend "$run" --backend rtabmap
@@ -68,9 +68,9 @@ run=$(ls -dt data/pointlio/*/ | head -1)
 
 ```bash
 ./navlab.sh prepare-backend glim_native
-./navlab.sh backend bags/building_full_04 --native glim --frames 321 --stride 5 --hba
+./navlab.sh backend bags/building_full_south_upright_ascent_noisy --native glim --frames 321 --stride 5 --hba
 ./navlab.sh prepare-backend kiss_slam
-./navlab.sh backend bags/building_full_04 --native kiss_slam --stride 10 --hba
+./navlab.sh backend bags/building_full_south_upright_ascent_noisy --native kiss_slam --stride 10 --hba
 ```
 
 两种原生系统省略 `--frames` 时处理整包，指定 `--trajectory 路径` 时直接导入已有 TUM 并跳过原生计算。原生导入按 `--stride` 选取位姿后逐个精确匹配 `/lidar/points`，仅支持雷达、IMU 与机体重合且无逐点时差的仿真输入。用相同包和原始时基，不可用独立录制的轨迹代替。两层 HBA 当前至少取 55 帧，长路线建议先抽帧控制内存。算法工作文件为独立副本，保留初始全局坐标系。

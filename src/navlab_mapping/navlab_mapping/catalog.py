@@ -36,6 +36,8 @@ def runs(root=Path('data')):
         folder = Path(parent)
         try:
             info = metadata(folder)
+            if 'schema' in info:  # Exported map copies may also live under experiment inputs.
+                continue
             if info['status'] == 'complete' or partial_run(info):
                 found.append(((folder / 'map.pcd').stat().st_mtime_ns, folder, info))
         except (OSError, ValueError):

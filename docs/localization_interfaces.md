@@ -198,6 +198,8 @@ source install/local_setup.bash
 | `<方法>.jsonl` | 每次尝试的 stamp_ns、status、iterations、inliers、score、elapsed_ms、`cpu_ms`（进程 CPU 毫秒）、`rss_kib`（进程峰值 KiB）、bbs_score、bbs_ms |
 | `results.json` | 地图版本和哈希、查询来源、初始化模式和配置、帧数、误差、耗时与内存统计。skipped_updates 为初始跳过次数，first_stamp_ns 为轨迹起始时间。全部尝试都计入墙钟耗时分位数、平均 CPU 时间和峰值内存。位置与姿态误差仅计算有效修正开始后的轨迹。全程无解记 uninitialized，保留计时，不生成修正轨迹 |
 
+以下是[南线历史录包](reports/forward_lidar/README.md#南线历史录包)的复测示例。`building_full/v001` 来自带噪声的 04，查询用理想 IMU 的 03，路径保留录制时的旧名。
+
 ```bash
 query=data/mapping/building_full_03/20261227_083143_812205/frontend
 out=data/localization/replay_03

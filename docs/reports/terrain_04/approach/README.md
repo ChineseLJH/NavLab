@@ -2,6 +2,8 @@
 
 [报告索引](../../README.md) · [本组概览](../README.md)
 
+**历史实验**　表中三组结果对应移除自研分类器前的版本。下方命令在当前版本只运行开源默认和适配两组。要复现完整三组对照，请使用 `ee3ba57` 源码。计分与制图仍可读取旧记录。
+
 2026-12-28，NavLab 基线 `18729b9`，BuildingFull 04 上行回放 v1。[输入与摘要](input.json) · [逐组统计](summary.json) · [回放](../../../../experiments/stair_detection/replay.py) · [计分](../../../../experiments/stair_detection/summarize.py)
 
 **已知建筑优先离线标出楼梯范围，行进时用点云复核入口、遮挡与障碍。** 仅靠最近 10 帧，适配过的开源方法在一楼确认过晚，二楼只有零散命中。三楼入口相对容易观察。未测试下楼、动态障碍、跨录包定位或实机控制。
@@ -42,7 +44,7 @@
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-export PYTHONPATH="$PWD/src/navlab_mapping:$PWD/src/navlab_perception:$PWD/experiments/ground_segmentation:$PYTHONPATH"
+export PYTHONPATH="$PWD/src/navlab_mapping:$PWD/experiments/ground_segmentation:$PYTHONPATH"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 r=experiments/stair_detection
 work=$(mktemp -d)

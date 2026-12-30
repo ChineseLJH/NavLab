@@ -1,0 +1,5 @@
+map,view,points,start_s,end_s,map_z_median_m,sensor_truth_z_median_m,reprojected_z_median_m
+building_full_north_tilt30deg_ascent_noisy/v001,from_below,320,120.0,121.9,2.189304693252087,1.4599999999997781,2.175250134467843
+building_full_north_tilt30deg_ascent_noisy/v001,from_above,565,135.9,151.7,2.0064045973516995,2.959999155422042,2.2403776473615635
+building_full_north_tilt45deg_ascent_noisy/v001,from_below,286,121.8,123.0,2.193326412092447,1.459999999999771,2.1747927284237205
+building_full_north_tilt45deg_ascent_noisy/v001,from_above,964,137.8,154.5,1.9941949395990821,2.9599267736818997,2.242400316660798

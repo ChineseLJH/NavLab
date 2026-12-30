@@ -15,9 +15,16 @@ fi
 cat <<'HELP'
 NavLab · ./navlab.sh 打开建图、地图管理与定位菜单
   无录包时先看 README.md 的快速开始，完整操作手册见 docs/workflows.md
+  ./navlab.sh prepare-scene [--download | --source LEGBOT目录 | --check]  宿主机准备或检查场景
+  ./navlab.sh record-preset --list | NAME [NAME ...] [--dry-run]  单终端自动录制，带噪声 IMU
   ./navlab.sh simulation [launch arguments...] | record NAME | follow | check-bag BAG
+  新仿真默认倒装 180°、离地 0.50 m、带噪声 IMU，旧录包按原坐标回放
   ./navlab.sh mapping --bag BAG --frontend FRONTEND [--backend rtabmap|glim|kiss_slam] [--refine hba]
   ./navlab.sh mapping --archive RUN [--backend rtabmap] [--refine hba]
+  ./navlab.sh mapping --bag BAG --frontend pointlio --fusion multiframe
+  ./navlab.sh mapping --archive RUN --fusion multiframe
+  离线 LIO 无后端和 HBA 时可选 --fusion first（默认）|multiframe|near20
+  多帧融合需要逐帧归档。near20 另加近距过滤，可能误删踏面和障碍
   ./navlab.sh mapping --help  查看实时模式及其他参数
   ./navlab.sh maps [list | runs [关键词 ...]]
   ./navlab.sh maps export RUN NAME [--allow-partial]

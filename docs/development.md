@@ -2,7 +2,9 @@
 
 [文档首页](README.md) · [实验入口](../experiments/README.md) · [报告索引](reports/README.md)
 
-工程文件和目录用小写英文，单词之间用下划线。录包编号放在末尾并保留前导零。例子中的 `04` 对应 `building_full_04`，`2f` 表示二楼。
+工程文件和目录用小写英文，单词之间用下划线。BuildingFull 新录包按 `building_full_<路线>_<安装>_<高度>_<行程>_<IMU>` 命名，例如 `building_full_north_inverted_h50cm_ascent_noisy`。名称描述实际采集配置，不能用来切换航线或安装角。复录可加 `_repeat` 等后缀，使用未占用的目录。
+
+[录包预设](recording.md)沿用历史规范名，0.70 m 组省略高度，0.50 m 组保留 `h50cm`。同名时自动追加 `_repeat_<时间戳>`。旧报告和脚本文件名保留原编号及前导零。`04` 对应 `building_full_south_upright_ascent_noisy`，旧名 `building_full_04`。`2f` 表示二楼。详见[录包名、菜单和脚本参数对照](reports/forward_lidar/README.md#录包命名)。
 
 | 要添加的内容 | 路径示例 |
 | --- | --- |

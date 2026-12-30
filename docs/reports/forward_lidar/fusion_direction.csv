@@ -1,0 +1,15 @@
+tag,body_cloud,original_goal,zero_raw,zero_inflated,zero_final,crossing,up34,down43,outside4
+control,full,missing,0,14,25,0,fail,fail,fail
+early_up,full,missing,0,0,16,10,fail,fail,fail
+early_up,reduced,missing,0,0,9,10,fail,fail,fail
+early_all,full,missing,0,0,16,10,fail,fail,fail
+early_all,reduced,missing,0,0,0,10,41.415,41.153,114.858
+down,full,missing,0,0,16,10,fail,fail,fail
+down,reduced,missing,0,0,9,10,fail,fail,fail
+down_est,full,missing,0,0,16,10,fail,fail,fail
+down_est,reduced,missing,0,0,7,10,fail,fail,fail
+down_mid,full,missing,0,0,16,10,fail,fail,fail
+down_mid,reduced,missing,0,0,9,10,fail,fail,fail
+late_down,full,missing,0,0,16,10,fail,fail,fail
+late_down,reduced,missing,0,0,0,10,41.351,41.091,114.796
+dense,full,missing,0,0,15,10,fail,fail,fail

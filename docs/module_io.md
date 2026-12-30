@@ -7,15 +7,16 @@
 | 任务 | 启动前需要什么 | 运行时持续输入 | 最终得到什么 |
 | --- | --- | --- | --- |
 | A 采集 | Gazebo 场景、载体、采集航点或人工控制 | 运动指令、仿真时间 | 传感器观测和可复用的 MCAP 录包 |
-| B 离线建图 | 录包、前端选择、可选的后端与精化配置 | 按时间读取点云，惯性前端还要 IMU | 轨迹、累计点云；选定阶段导出为独立三维地图版本 |
+| B 离线建图 | 录包、前端选择、可选的融合或后端与精化配置 | 按时间读取点云，惯性前端还要 IMU | 轨迹、累计点云；选定阶段导出为独立三维地图版本 |
 | C 先验地图定位 | 已导出地图，可选初始 `map → odom` 和配准方法 | 同戳的里程计位姿和机体系单帧点云 | 地图系机体位姿、定位诊断、可选的全局修正 TF |
-| [地面分割](#地面分割离线实验)和[地形分析](#离线地形分析) | 完整地图、对应的地面标签或标签生成所需的索引 | 离线读文件 | 逐点标签、多层地形和楼梯候选 |
+| [地面分割与校验](#地面分割离线实验) | 前端归档或地图，按实验提供录包、索引或已有标签 | 离线读文件 | 逐点地面候选、来源摘要与评估结果 |
 | [单层规划实验](#c4-单层静态规划实验) | 04 地图、起点和目标，可选 03 定位归档 | 实验栅格和规划请求 | 路径与评估结果，无控制命令 |
+| [三维通行性实验](#三维通行性离线实验) | 04 地图和三维起终点 | 离线读文件 | 通行图、静态路径与失败原因 |
 | 独立评估 | 估计结果、参考轨迹或参考地图、运行记录 | 可直接读取文件 | 误差、地图质量、性能统计和图表 |
 
 ```mermaid
 flowchart LR
-  sim["仿真与采集"] -->|录制| bag[("MCAP")]
+  sim["倒装雷达转到载体系与 IMU 采集"] -->|录制| bag[("MCAP")]
   demo["快速开始 · 合成录包"] --> bag
   sim -->|实时| frontend["里程计前端"]
   bag -->|回放| frontend
@@ -23,6 +24,8 @@ flowchart LR
   record -->|归档| rtabmap["RTAB-Map 可选"]
   bag -->|原生流程| native["GLIM / KISS-SLAM"]
   record -->|基础拼图| export["地图导出"]
+  record -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤"]
+  fusion --> export
   rtabmap --> export
   native --> export
   record -->|LIO 归档| refine["HBA 可选"]
@@ -30,9 +33,11 @@ flowchart LR
   native --> refine
   refine --> export
   export --> maps[("三维地图版本")]
-  maps -->|完整 XYZ| terrain["navlab_perception 离线地形分析"]
+  maps -->|04 完整 XYZ| trav["离线 PCT 或 DFKI 图与路径复核"]
+  maps -->|北线上楼图与同系 PCT 栅格| body["机身硬约束与双向路径复核"]
+  maps -->|完整 XYZ| labels["地面标签校验"]
   maps --> ground["地面标签归档"]
-  ground -->|同序掩码| terrain
+  ground -->|同序掩码| labels
   maps -->|启动时加载| loc["持续定位"]
   maps --> search["3D-BBS 全图初始化"]
   frontend -->|重力方向与单帧| search
@@ -46,8 +51,12 @@ flowchart LR
 
 | 模块 | 输入来自哪里 | 必需输入与可选项 | 输出 | 交给谁 |
 | --- | --- | --- | --- | --- |
-| [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选后端、精化、采样间隔、`NAVLAB_DOMAIN_ID` | 启动参数、运行目录、日志，ROS 域默认 168 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。容器不可用或构建失败时中止对应命令 |
-| [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 场景与安装参数，运动时接收 `/cmd_vel` | `/lidar/points` PointCloud2、`/lidar/imu` Imu、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 前端、采集脚本、录包、独立评估 |
+| [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选 `--fusion`、后端、精化、采样间隔、`NAVLAB_DOMAIN_ID` | 启动参数、运行目录、日志，ROS 域默认 168 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。不兼容的融合组合在启动前拒绝，容器不可用或构建失败时中止对应命令 |
+| [场景准备](../src/navlab_simulation/scripts/prepare_scene.py) | Legbot_3D_Nav 固定提交的世界、楼体模型及网格，或已有五个资源文件 | `prepare-scene` 默认只检查。可选 `--download` 或 `--source` 本地仓库，`--dest` 指定 legbot 目录 | 宿主机 `~/Datasets/Gazebo/models/legbot` 下的 BuildingFull、Building 和 Building.dae，容器只读访问 | Gazebo 通过模型 URI 加载。文件缺失且未指定来源、下载失败或摘要不符时退出，已有文件不覆盖 |
+| [预设录包](../experiments/forward_lidar/presets.py) | 已校验的场景、南线或北线航点、仿真插件与带噪声 IMU | `record-preset` 接受一个或多个预设名，可选 `NAVLAB_DOMAIN_ID`。只读 `--list` 或 `--dry-run` 无需 ROS 和模型 | 每组输出 `bags/<实际包名>` 六话题 MCAP，`data/recordings/<实际包名>` 保存场景、航点、桥接配置和日志，核验通过后写 result.json | 供离线建图和复查。同名追加时间戳。未知或重复预设拒绝运行。预计空间不足时提醒，采集或核验失败停止本批，保留已有输出 |
+| [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 默认倒装 180°，起始离地 0.50 m，两个 launch 入口可选 `imu_profile` 默认 `noisy`，运动时接收 `/cmd_vel` | 内部 `/forward/points` PointCloud2（`forward_sensor`），另有 `/lidar/imu` Imu（`lidar_link`）、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 原生点云供转轴，其余供前端、巡航、录包、独立评估。桥接进程退出时结束仿真启动组 |
+| [雷达转轴](../src/navlab_simulation/scripts/lidar_mount.py) | Gazebo 桥的 `/forward/points`，必须是小端 FLOAT32 XYZ，坐标系 `forward_sensor` | 默认倒装 180°，预设传入实际安装角。水平 0° 保留 XYZ，仅转换帧名 | `/lidar/points` PointCloud2，10 Hz，`lidar_link`，保留原时间戳和其他字段，可靠传输、队列 10 | 给前端、RViz 和录包。帧或字段异常时报错结束，标准 launch 同步关闭。旧包不再转轴 |
+| [安装角实验](../experiments/forward_lidar/record.py) | BuildingFull、[北线航点](../experiments/forward_lidar/north.yaml)、Gazebo 桥 | 必填方向、全新包目录和工作目录。录制与核查默认倒装 180°、离地 0.50 m，`--height-m` 可选 0.50 或 0.70，按历史北线整体平移 Z。两者用相同的 `--pitch-deg` 选择绕 +Y 轴 30、45、90 或 180 度，`--inverted` 等价于 180 度。内部需要 `/forward/points`（PointCloud2，`forward_sensor`）及原时钟、IMU、真值与控制流。可用环境变量选择 ROS 域 | [转轴](../experiments/forward_lidar/points.py)后输出 `/lidar/points`（PointCloud2，`lidar_link`，原时间戳），与 IMU 等六话题写入 MCAP。场景和日志单独保留 | 供原读包节点和[离线核查](../experiments/forward_lidar/verify.py)。目录冲突、坐标系错误、子进程退出、超时或时序检查失败时中止，可能留下未通过检查的包 |
 | [采集巡航](../src/navlab_simulation/scripts/follow_waypoints.py) | 航点配置、仿真桥 | 航点、`/ground_truth/odom` | `/cmd_vel` Twist | 仿真运动插件。该脚本依赖真值，仅用于采集 |
 | [录包](../src/navlab_bringup/scripts/run_simulation.sh) | ROS 2 总线 | 未占用的包名，订阅上述传感器、时钟、真值、`/tf`、控制指令 | `bags/<名称>/` 下的 MCAP 与元数据 | 回放、原生建图、录包检查。包名无效或已占用时退出 |
 | [快速开始样例](../src/navlab_bringup/scripts/synthetic_bags.py) | 内置三平面场景和两段平移轨迹 | 容器中的 ROS 2 Python 环境和新名称前缀，无可选参数 | `bags/<前缀>_{map,query}/`，各含 16 帧点云、IMU、时钟和真值 | 录包检查、建图与离线定位复测。前缀无效或任一目录已存在时拒绝写入。写盘中断可能留下部分数据 |
@@ -71,7 +80,8 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | [建图记录器](../src/navlab_mapping/scripts/map_recorder.py) | 前端 | 同戳位姿和机体系点云、初始化通知 `/lio/initializing`、地图体素与归档间隔 | `frontend.tum`、`map.pcd`、`run.json`、可选 `clouds/<ns>.pcd`，预览 `/mapping/preview` | 地图导出、离线优化、回放评估、RViz |
 | 读包确认与结束 | 记录器和读包节点 | 已完成配对或初始化的帧头、结束请求 | `/mapping/paired` Header、`/mapping/finish` Trigger 响应 | 读包节点做流量控制并确认写盘，仅录包回放路径使用 |
-| 基础拼图 `none` | 建图记录器 | 前端位姿和扫描 | `odom` 系累计点云及前端轨迹 | 可直接导出，保留逐帧归档后也可重做优化 |
+| 基础拼图 `none`，默认 `first` | 建图记录器 | 前端位姿和扫描 | `odom` 系累计点云及前端轨迹 | 可直接导出，保留逐帧归档后也可重做优化 |
+| [点云融合](../src/navlab_mapping/navlab_mapping/fusion.py) `multiframe`、`near20` | 离线 LIO 原始前端，含复用归档 | `run.json`、`frontend.tum`、全部同戳 `clouds/<ns>.pcd`，间隔 1。可选体素边长、近距过滤，真值仅随附供评估。与后端和 HBA 互斥 | `fusion/` 下的 `odom` 系 `map.pcd`、原 `frontend.tum`、含 `fusion` 字段的 `run.json`，有真值时复制 `ground_truth.tum` | RViz、地图导出、定位。缺帧、坐标系不符或无有效点时中止，保留原归档，不发布融合结果 |
 | [RTAB-Map](../src/navlab_mapping/native/rtab.cpp) `rtabmap` | 三种 LIO 的归档 | 位姿、同时间戳的机体系扫描和后端参数 | `rtab.tum`、`closures.csv`、数据库 | HBA 或地图重建 |
 | [GLIM 原生优化](../src/navlab_mapping/navlab_mapping/glim_native.py) | MCAP | 点云、IMU、GLIM 配置 | `glim/traj_lidar.txt` | 与原始扫描按时间配对后交给 HBA 或地图重建 |
 | [KISS-SLAM](../src/navlab_mapping/navlab_mapping/kiss_native.py) | MCAP | 点云、KISS-SLAM 配置 | `before.tum`、`coarse.tum`、`after.tum` | 最终轨迹与原始扫描配对，交给 HBA 或地图重建 |
@@ -127,7 +137,7 @@ flowchart LR
 
 ## 地面分割离线实验
 
-[输入、版本、指标和复现](reports/ground_segmentation/README.md)。[分割接口](../src/navlab_perception/README.md#地面分割接口)保留完整 XYZ。整图和逐帧回放的同序标签供离线地形分析读取，不发布 ROS 话题。规划中的在线环境感知仍未接通。
+[输入、版本、指标和复现](reports/ground_segmentation/README.md)。[分割接口](../src/navlab_perception/README.md#地面分割接口)保留完整 XYZ。整图和逐帧回放的同序标签供离线校验与复核，不发布 ROS 话题。规划中的在线环境感知仍未接通。
 
 | 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
 | --- | --- | --- | --- | --- |
@@ -137,18 +147,10 @@ flowchart LR
 | [原始帧索引与评分参考](../experiments/ground_segmentation/map_reference.py) | 04 原包、同版地图、前端轨迹及同戳仿真真值 | 已有索引可跳过回放 | sources.npz 给分割器，真值仅用于独立参考掩码 | 缺帧、坐标或顺序不一致时停止 |
 | [04 逐帧分割与拼图对比](reports/ground_segmentation/replay_04/README.md) | 04 录包、同戳 Point-LIO 轨迹与原始地图、PCL 适配库、全新目录。调平 XYZ 以雷达为原点，单位 m | `--reference` 仅用于回放结束后评分 | 对比 PCL、Patchwork++、CSF。输出 timing.csv、masks.npz（按地图点顺序）、summary.json，供离线评估与绘图 | 时戳或代表点不符、回放不完整、参考图不符时停止。已有目录不覆写 |
 | [04 近场覆盖复核](reports/ground_segmentation/near_field_04/README.md) | 原始 04 录包、地图元数据、同戳前端姿态、评分用仿真位姿、PCL 适配库、新输出路径 | 无 | 各水平距离段的观测数和地面候选数，JSON 供离线复核 | 缺帧、位姿或地图不符时停止，不覆盖文件。无样本不判定 |
-| [04 地形剖面实验](reports/terrain_04/README.md) | 04 完整 map 系 XYZ（m）、逐帧 PCL 与整图分割掩码、对应摘要，取预设剖面 | 无 | 高度峰、相邻高差、起始位置间距（m），标准输出 JSON 仅供离线对照 | 输入缺失或摘要不符时停止。峰不足两处时差值列表为空，不输出通行结论 |
+| [地面标签读取](../src/navlab_perception/navlab_perception/ground.py) | 三维地图版本、分割归档的 summary.json 和 masks.npz，显式指定 `view` 整图标签或 `pcl` 逐帧标签 | 兼容未带 schema 的旧归档 | 完整 map 系 XYZ（m）、同序布尔标签与来源摘要，供离线复核 | 文件缺失、地图或摘要不符、点序校验失败时抛出异常。整图单平面不能替代逐帧结果 |
+| [04 楼梯入口回放](reports/terrain_04/approach/README.md) | 04 录包、同戳估计轨迹、地图、开源检测库、评分用仿真位姿、新目录 | 可选绘制时间轴 | 开源默认与适配两组上行候选，供离线评分。计分与制图兼容历史三组记录 | 地图不符、缺帧、窗口不完整或无有效越线时停止。未连续命中不报告提前量 |
 
-## 离线地形分析
-
-[运行方式与字段](../src/navlab_perception/README.md) · [04 自动搜索结果](reports/terrain_04/automatic/README.md)。colcon 安装 `navlab_perception` 后，由 `python3 -m navlab_perception.analyze` 读取[独立实验](../experiments/README.md)生成的标签。当前仅通过文件交接。在线感知、可通行性判定与代价地图接入仍在规划中。
-
-| 模块 | 来源与必需输入 | 可选输入 | 输出与下游 | 失败行为 |
-| --- | --- | --- | --- | --- |
-| [地面标签读取](../src/navlab_perception/navlab_perception/ground.py) | 三维定位地图版本、分割目录的 summary.json 与 masks.npz，同一地图和轨迹 | 默认 `view` 局部水平面加观测高度，可选 `pcl` 逐帧 RANSAC 入图标签。兼容旧实验 | 完整 map 系 XYZ（m）、同序布尔标签与来源摘要，给地形计算 | 地图、类型、点数、方法或摘要不符时拒绝读取。整图单平面不能替代逐帧结果 |
-| [多层地形分析](../src/navlab_perception/navlab_perception/analyze.py) | 完整 XYZ、逐点地面标签及新目录 | 无需真值、楼层高度或楼梯位置 | `navlab.terrain.v1` 的 terrain.npz、summary.json，含高程、坡度（度）、粗糙度和高差（m）、楼梯候选，供离线复核 | 输入无效、写入失败时中止，不覆盖已有目录。无观测保留未知，无法拟合记 NaN，未检出返回空列表 |
-| [04 地形复核](../experiments/terrain/review.py) | 04 地图、两种地形输出、仅用于评分的同版仿真参考掩码、新目录 | 无 | scores.json、stairs.png 供开发者复核 | 版本、起始点序或高度对不上时停止，不回写地图或地形 |
-| [04 楼梯入口对照](reports/terrain_04/approach/README.md) | 04 原始录包、同戳估计轨迹、地图、开源测试库、仅用于评分的仿真位姿、新目录 | 可选绘制逐帧图 | 输入摘要和逐帧上行候选，汇总提前量与检测耗时供离线复核 | 地图不符、缺帧、窗口不完整或无有效越线时停止。未连续命中不报告提前量 |
+[旧版地形分析报告](reports/terrain_04/automatic/README.md)保留测量值与复现版本。当前工程不再生成 `navlab.terrain.v1`。历史复核脚本只读取已有结果，不参与规划。
 
 ## C4 单层静态规划实验
 
@@ -160,6 +162,23 @@ flowchart LR
 | [路径请求](../experiments/navigation/run.py) | map_server、实验用例，可选 03 定位归档 | `/map`、地图系起终点、[规划配置](../experiments/navigation/planner.yaml)。可选 `--replay` 额外读取同地图的 GICP 已接受位姿 | `/compute_path_to_pose` 返回路径或错误，保存 `paths.json` 和成功路径的 XY CSV | 仅供离线复核与制图。无效归档、地图不一致、超时或断言不符时实验失败，障碍和未知目标预期无路径 |
 | [拱门复核](../experiments/navigation/arches.py) | 04 点云与入口路径 | 同版地图、栅格摘要、半径、入口路径 | `arches.json`、`arches.png` | 仅评估三处截面。缺少地面、顶部证据或未按预期穿过时停止，不反馈给规划器 |
 
+## 三维通行性离线实验
+
+[复现与测量](reports/traversability_04/README.md)使用 map 系米制 XYZ，不订阅 ROS 话题，不改变定位地图，不向 Nav2 或控制器发送路径。
+
+| 模块 | 来源和必需输入 | 可选项 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [PCT 层析](../experiments/traversability/tomograms.py) | 04 正式地图、固定源码、CuPy 与 GPU、新目录 | 指定参数组 | NPZ 地面高度、上方高度、代价与 JSON，供原生 A* 查询 | 地图摘要不符、目录已存在或计算失败则中止。缺地面格在查询前禁用 |
+| [DFKI 扩展](../experiments/traversability/expand.sh) | 同版 PCD 副本、编译好的生成器、内置种子与参数、新目录 | 无 | 节点、分类、失败原因与有向连接，给离线 Dijkstra | 摘要或范围不符、空图或写入失败时退出，保留部分文件 |
+| [查询](../experiments/traversability/routes.py)与[复核](../experiments/traversability/audit.py) | 对应通行图、原生 A* 库、预设地面起终点、新目录。复核另读原图和场景 SDF | 独立制图 | 请求状态、成功路径 CSV、净空与踏面统计供开发者复核 | 拒绝缺失或阻断的端点，搜索无解不写路径。地图摘要不符时停止复核 |
+| [单图机身硬约束](../experiments/traversability/north_body.py) | 北线 90° 竖装 0.70 m 上楼 v001 完整 XYZ、前端及真值首个共同位姿、v1 的 grid.npz 与 result.json、原生 A* 库和新输出目录 | 半径、侧向余量、机身底部与顶部相对地面高度，均为米。可给场景 SDF 供事后圆柱复核 | 04 初始雷达系的地面 XYZ 路径 CSV 和 results.json，供[单图双向对照](reports/forward_lidar/body.md)，不发控制指令 | 地图或栅格摘要不符、尺寸无效、输出目录冲突时终止。端点无效、无路或线段碰撞时该请求无路径，不挪动端点 |
+| [安装角单图复测](../experiments/forward_lidar/plan.py) | 对应北线 0.70 m 上楼 v001 和首帧对齐数据、原 PCT 依赖及 GPU、北线 v1 的网格中心与请求、全新输出目录 | `--pitch-deg` 指定同名地图，默认 180 度，SDF 仅供事后核对圆柱 | 独立重建 grid.npz，保存 inputs.json、results.json 和有效路径 CSV，供[倒装](reports/forward_lidar/inverted.md)与[斜装](reports/forward_lidar/tilt.md)对照 | 依赖或校验失败则终止，保留已产生的文件。端点高度容差 10 cm，不替换端点，机身约束失败不输出路径 |
+| [安装角端点诊断](../experiments/forward_lidar/diagnose.py) | 单图复测目录、同版地图与归档、A* 库、输出根目录 | SDF 仅供事后核对圆柱 | 分别写入 bottom17 和 bottom20 的结果与路径，fixed 保留原请求，near 单独尝试同图邻近有效格，供斜装失败定位 | 摘要不符、子目录已存在时停止。找不到邻近格时保留无效状态，无有效路径不写 CSV |
+| [三楼转角追溯](../experiments/forward_lidar/landing.py) | 斜装单图复测目录、地图、同戳真值、逐帧机体系 PCD、A* 库、新 CSV 路径 | 可同时给多个复测目录 | 打印分段通行结果，按观察方向输出时间、点数与高度中位数，供[误差定位](reports/forward_lidar/tilt.md) | 摘要、时间或地图点配对失败、探针无效时停止，拒绝覆盖 CSV |
+| [北线轨迹对比](../experiments/forward_lidar/compare.py) | 四个安装角的上楼 v001、各自原始归档同戳真值、两组斜装的逐帧点云、新 CSV 路径 | 无 | 输出位置误差、走廊位移、各楼梯误差，供离线对照 | 地图校验、时间配对、窗口或有限性检查失败则停止，拒绝覆盖 CSV |
+| [倒装高度评分](../experiments/forward_lidar/height_eval.py) | 上楼前端 v001、同戳真值和全帧归档、实验目录、评分阶段。后端阶段另需对应全帧结果 | 无 | 先构建参考云和转角观测，再按阶段保存轨迹和地图评分 CSV，供[高度对照](reports/forward_lidar/height.md) | 地图、时间、输入轨迹或归档不匹配时停止，拒绝覆盖评分 |
+| [倒装高度规划](../experiments/forward_lidar/height_plan.py) | 同一阶段的地图与轨迹、首帧真值、北线 v1 的请求与网格中心、PCT 依赖及 GPU | SDF 供事后圆柱复核 | 分阶段保存网格、原请求状态与有效路径，供同图双向对比 | 沿用单图复测的输入和碰撞检查，端点无效或搜索失败不写路径 |
+
 ## 规划中的模块
 
 以下只约定数据需求，话题名、消息类型和频率尚未定稿。
@@ -167,7 +186,7 @@ flowchart LR
 | 模块 | 预期输入 | 预期输出 | 下游 |
 | --- | --- | --- | --- |
 | 机器人描述 navlab_description | 机器人几何、传感器安装标定 | 机体到各传感器的静态外参、碰撞几何 | 输入适配、感知、规划 |
-| 环境感知 navlab_perception | 机体系扫描、外参、运动估计 | 地面、障碍物、地形观测 | 滚动局部地图、避障 |
+| 环境感知 navlab_perception | 机体系扫描、外参、运动估计 | 障碍物与局部可通行性观测 | 滚动局部地图、避障 |
 | 滚动局部地图 navlab_mapping | 连续位姿、局部环境观测 | 机器人附近的可通行区域与障碍信息 | 局部规划 |
 | 分层导航地图 navlab_mapping | 版本化三维地图、楼层范围、通行条件 | 楼层栅格、地图原点与分辨率、跨层连接 | 全局规划 |
 | 跟踪丢失检测与自动寻回 navlab_localization | 先验地图、当前扫描或短时子图 | 经过验证的初始地图系位姿或失败状态 | 持续定位 |

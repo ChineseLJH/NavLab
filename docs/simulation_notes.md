@@ -1,12 +1,12 @@
 # Gazebo 场景与数据采集笔记
 
-[文档首页](README.md) · [采集录包](workflows.md#采集录包) · [04 包采集条件](mapping_experiments.md#测试包如何采集) · [仿真模块](../src/navlab_simulation/README.md) · [本地场景](#本地场景)
+[文档首页](README.md) · [采集录包](workflows.md#采集录包) · [04 包采集条件](mapping_experiments.md#测试包如何采集) · [仿真模块](../src/navlab_simulation/README.md) · [开源仿真地图来源](recording.md#开源仿真地图来源) · [本地场景](#本地场景)
 
 日常采集按操作手册运行。这里补充 Gazebo 场景资源、独立启动和 RViz 验收步骤。文末实验 01～04 是场景学习笔记，编号与 BuildingFull 的录包编号相互独立。
 
 ## 快速复现实验
 
-在开发容器内操作。在线实验需要 `/datasets/Gazebo/models/legbot/BuildingFull` 及其引用的资源。每个新终端先进入 `/workspace` 并加载 ROS 2，构建后再加载工作区。
+先按[模型安装与引用说明](recording.md)在宿主机准备五个文件，再在开发容器内操作。在线实验需要 `/datasets/Gazebo/models/legbot/BuildingFull` 及其引用的资源。每个新终端先进入 `/workspace` 并加载 ROS 2，构建后再加载工作区。
 
 ```bash
 cd /workspace
@@ -16,7 +16,7 @@ source install/setup.bash
 ros2 launch navlab_simulation simulation.launch.py
 ```
 
-默认打开完整建筑、桥接和 RViz，平台静止，IMU 使用 `ideal`。复录 04 的条件时，在启动命令末尾追加 `imu_profile:=noisy`。也可以从仓库根目录运行 `./navlab.sh simulation imu_profile:=noisy`。两种启动方式任选一种，用 Ctrl+C 停止。修改包内资源、插件或脚本后重新构建。
+默认打开完整建筑、桥接和 RViz，平台静止，雷达默认倒装 180°，扫描中心起始离地 0.50 m，IMU 使用 `noisy`。独立的[斜装](reports/forward_lidar/tilt.md)、前向竖装和倒装录制见[上下楼与 IMU 核查](reports/forward_lidar/README.md)。也可以从仓库根目录运行 `./navlab.sh simulation imu_profile:=noisy`。两种启动方式任选一种，用 Ctrl+C 停止。修改包内资源、插件或脚本后重新构建。
 
 - 直接巡航可追加 `follow:=true`，自定义路线可追加 `waypoints:=/绝对路径/route.yaml`。
 - 无界面采集可追加 `headless:=true rviz:=false`，GPU 雷达仍需要可用的渲染环境。
@@ -24,16 +24,18 @@ ros2 launch navlab_simulation simulation.launch.py
 
 ### 从静止开始录包
 
+本节使用[南线默认航点](../src/navlab_simulation/config/waypoints.yaml)上楼。需要北线、其他角度或下楼时，可选[菜单 1 → 5 自动录包](recording.md)，也可使用[独立录制脚本](reports/forward_lidar/README.md#北线录包与参数)。包名只决定保存目录。
+
 保持 `follow:=false`，另开两个同域终端，从仓库根目录使用一个未占用的包名。先等录制器收到时钟、订阅传感器，再启动巡航。录制命令使用仿真时钟和[录制 QoS](../src/navlab_simulation/config/record_qos.yaml)。
 
 ```bash
 # 终端 2
-./navlab.sh record building_full_05
+./navlab.sh record building_full_south_inverted_h50cm_ascent_noisy_repeat
 # 终端 3
 ./navlab.sh follow
 ```
 
-确认停车后保留几秒静止数据。先在终端 2 按 Ctrl+C 并等 MCAP 写盘结束，再关闭仿真。用 `./navlab.sh check-bag bags/building_full_05` 核对时间戳。
+确认停车后保留几秒静止数据。先在终端 2 按 Ctrl+C 并等 MCAP 写盘结束，再关闭仿真。用 `./navlab.sh check-bag bags/building_full_south_inverted_h50cm_ascent_noisy_repeat` 核对时间戳。
 
 <details>
 <summary>早期 02 录包命令，仅供追溯</summary>
@@ -57,14 +59,14 @@ ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
 
 ### 离线回放与验收
 
-先停止在线仿真和巡航。两个容器终端都进入 `/workspace`，执行 `source install/setup.bash`，设置相同的独立域，例如 `export ROS_DOMAIN_ID=167`。以下以 04 包为例，可换为刚录制的新包。使用包内已有的 `/clock`，省略 `/cmd_vel`，避免重复时钟和控制指令。
+先停止在线仿真和巡航。两个容器终端都进入 `/workspace`，执行 `source install/setup.bash`，设置相同的独立域，例如 `export ROS_DOMAIN_ID=167`。以下以南线水平正装 0.70 m 的旧 04 包为例，可换为刚录制的新包。使用包内已有的 `/clock`，省略 `/cmd_vel`，避免重复时钟和控制指令。
 
 ```bash
 # 终端 1
 rviz2 -d "$(ros2 pkg prefix --share navlab_simulation)/rviz/lidar.rviz" --ros-args -p use_sim_time:=true
 
 # 终端 2
-ros2 bag play bags/building_full_04 --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu
+ros2 bag play bags/building_full_south_upright_ascent_noisy --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu
 ```
 
 RViz 默认在 `lidar_link` 显示单帧。检查多帧时把 Fixed Frame 改为 `odom`，点云 Decay Time 设为 3 秒。转弯时观察静止墙面和柱子是否出现重影。这里的 TF 来自仿真真值，仅用于可视化检查。正式建图时隔离录制的真值 TF，使用前端在点云参考时刻估计的位姿。
@@ -140,13 +142,13 @@ xacro "$worlds/depot.sdf" headless:=false > /tmp/navlab_depot.sdf &&
 
 ## 本地场景
 
-容器将 `~/Datasets/Gazebo/models` 挂载到 `/datasets/Gazebo/models`。两个搜索变量 `GZ_SIM_RESOURCE_PATH` 和 `SDF_PATH` 都包含该目录。模型内部的网格和材质 URI 也要包含来源目录。
+容器将 `~/Datasets` 只读挂载到 `/datasets`，模型位于 `/datasets/Gazebo/models`。两个搜索变量 `GZ_SIM_RESOURCE_PATH` 和 `SDF_PATH` 都包含该目录。模型内部的网格和材质 URI 也要包含来源目录。
 
 | 世界文件 | 资源示例 |
 | --- | --- |
 | depot.sdf | `model://fuel/depot` |
 | building.sdf | `model://legbot/Building`，网格为 `model://legbot/Building.dae` |
-| building_full.sdf | [Legbot ROS2-jazzy](https://github.com/Robot-Nav/Legbot_3D_Nav/blob/44eddc6/src/legbot_bringup/worlds/Building.sdf) 的完整场地已封装为 `model://legbot/BuildingFull`。西侧为圆柱和拱门，东侧建筑位于 (13, 0, 0) |
+| building_full.sdf | [Legbot_3D_Nav 的开源仿真地图](https://github.com/Robot-Nav/Legbot_3D_Nav/blob/44eddc6646213f04181811cee406d270eb66e92f/src/legbot_bringup/worlds/Building.sdf)已封装为 `model://legbot/BuildingFull`。西侧为圆柱和拱门，东侧建筑位于 (13, 0, 0) |
 | indoor.sdf | `model://cmu/indoor` |
 | forest.sdf | 采用 CMU 的 forest.world 布局，引用 `model://cmu/forest/` 下的各项资源 |
 

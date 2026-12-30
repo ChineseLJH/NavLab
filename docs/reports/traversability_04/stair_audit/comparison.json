@@ -1,0 +1,619 @@
+{
+  "shared": {
+    "front": {
+      "endpoints": [
+        [
+          33.05,
+          0.85,
+          -0.64
+        ],
+        [
+          35.95,
+          -10.25,
+          0.8
+        ],
+        [
+          36.05,
+          -10.35,
+          2.22
+        ],
+        [
+          36.15,
+          -10.65,
+          3.78
+        ]
+      ],
+      "z": [
+        -0.6318359375,
+        0.810546875,
+        2.267578125,
+        3.810546875
+      ],
+      "cost": [
+        3.91015625,
+        7.9453125,
+        14.8984375,
+        9.8359375
+      ],
+      "paths": {
+        "12": {
+          "status": "no_path"
+        },
+        "23": {
+          "status": "no_path"
+        },
+        "34": {
+          "status": "found",
+          "length_m": 41.8127612115035,
+          "max_dz_m": 0.125
+        },
+        "43": {
+          "status": "found",
+          "length_m": 41.82506964359584,
+          "max_dz_m": 0.125
+        },
+        "32": {
+          "status": "no_path"
+        },
+        "21": {
+          "status": "no_path"
+        }
+      }
+    },
+    "front_noinfl": {
+      "endpoints": [
+        [
+          33.05,
+          0.85,
+          -0.64
+        ],
+        [
+          35.95,
+          -10.25,
+          0.8
+        ],
+        [
+          36.05,
+          -10.35,
+          2.22
+        ],
+        [
+          36.15,
+          -10.65,
+          3.78
+        ]
+      ],
+      "z": [
+        -0.6318359375,
+        0.810546875,
+        2.267578125,
+        3.810546875
+      ],
+      "cost": [
+        0.319580078125,
+        0.290283203125,
+        2.080078125,
+        0.9765625
+      ],
+      "paths": {
+        "12": {
+          "status": "no_path"
+        },
+        "23": {
+          "status": "no_path"
+        },
+        "34": {
+          "status": "found",
+          "length_m": 39.268495996377894,
+          "max_dz_m": 0.125
+        },
+        "43": {
+          "status": "found",
+          "length_m": 39.23747625795119,
+          "max_dz_m": 0.130859375
+        },
+        "32": {
+          "status": "no_path"
+        },
+        "21": {
+          "status": "no_path"
+        }
+      }
+    },
+    "hba": {
+      "endpoints": [
+        [
+          33.05,
+          0.85,
+          -0.64
+        ],
+        [
+          35.95,
+          -10.25,
+          0.8
+        ],
+        [
+          36.05,
+          -10.35,
+          2.22
+        ],
+        [
+          36.15,
+          -10.65,
+          3.78
+        ]
+      ],
+      "z": [
+        -0.6201171875,
+        0.8671875,
+        2.30078125,
+        3.70703125
+      ],
+      "cost": [
+        4.74609375,
+        20.0,
+        14.7109375,
+        12.1875
+      ],
+      "paths": {
+        "12": {
+          "status": "no_path"
+        },
+        "23": {
+          "status": "no_path"
+        },
+        "34": {
+          "status": "found",
+          "length_m": 40.81133602151952,
+          "max_dz_m": 0.09765625
+        },
+        "43": {
+          "status": "found",
+          "length_m": 40.73739773684943,
+          "max_dz_m": 0.09765625
+        },
+        "32": {
+          "status": "no_path"
+        },
+        "21": {
+          "status": "no_path"
+        }
+      }
+    },
+    "hba_noinfl": {
+      "endpoints": [
+        [
+          33.05,
+          0.85,
+          -0.64
+        ],
+        [
+          35.95,
+          -10.25,
+          0.8
+        ],
+        [
+          36.05,
+          -10.35,
+          2.22
+        ],
+        [
+          36.15,
+          -10.65,
+          3.78
+        ]
+      ],
+      "z": [
+        -0.6201171875,
+        0.8671875,
+        2.30078125,
+        3.70703125
+      ],
+      "cost": [
+        0.1414794921875,
+        0.232177734375,
+        1.3115234375,
+        1.2080078125
+      ],
+      "paths": {
+        "12": {
+          "status": "no_path"
+        },
+        "23": {
+          "status": "no_path"
+        },
+        "34": {
+          "status": "found",
+          "length_m": 38.729114029945194,
+          "max_dz_m": 0.1015625
+        },
+        "43": {
+          "status": "found",
+          "length_m": 38.75207413435491,
+          "max_dz_m": 0.1015625
+        },
+        "32": {
+          "status": "no_path"
+        },
+        "21": {
+          "status": "no_path"
+        }
+      }
+    }
+  },
+  "platform_spread": [
+    {
+      "position": [
+        33.05,
+        0.85,
+        -0.64
+      ],
+      "cells": 121,
+      "front_mm": 11.810756714876192,
+      "hba_mm": 15.859052169421517
+    },
+    {
+      "position": [
+        36.05,
+        -10.35,
+        0.8
+      ],
+      "cells": 119,
+      "front_mm": 17.512766273389513,
+      "hba_mm": 37.374820770753864
+    },
+    {
+      "position": [
+        36.05,
+        -10.35,
+        2.22
+      ],
+      "cells": 121,
+      "front_mm": 61.95441632231358,
+      "hba_mm": 42.557141012397715
+    },
+    {
+      "position": [
+        36.05,
+        -10.35,
+        3.78
+      ],
+      "cells": 121,
+      "front_mm": 11.31198347107576,
+      "hba_mm": 16.7113248966948
+    }
+  ],
+  "maps": {
+    "front": {
+      "points": 2509225,
+      "sha256": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+      "slices": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "bounds": [
+        [
+          -6.017185211181641,
+          -22.17456817626953,
+          -0.8497440814971924
+        ],
+        [
+          58.10213088989258,
+          10.143854141235352,
+          5.360367298126221
+        ]
+      ],
+      "cases": {
+        "arches": "found",
+        "detour": "found",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "no_path",
+        "up23": "no_path",
+        "up34": "found",
+        "up14": "no_path",
+        "down41": "no_path",
+        "same_xy": "no_path",
+        "down43": "found",
+        "down32": "no_path",
+        "down21": "no_path"
+      },
+      "cases_noinfl": {
+        "arches": "found",
+        "detour": "found",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "no_path",
+        "up23": "no_path",
+        "up34": "found",
+        "up14": "no_path",
+        "down41": "no_path",
+        "same_xy": "no_path",
+        "down43": "found",
+        "down32": "no_path",
+        "down21": "no_path"
+      }
+    },
+    "baseline": {
+      "points": 2509225,
+      "sha256": "f0462356c551ed905b41b86b12c4f2ce3d1f99be3cfcac21c3c23b9b574b3bb1",
+      "slices": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "bounds": [
+        [
+          -6.017185211181641,
+          -22.17456817626953,
+          -0.8497440814971924
+        ],
+        [
+          58.10213088989258,
+          10.143854141235352,
+          5.360367298126221
+        ]
+      ],
+      "cases": {
+        "arches": "found",
+        "detour": "found",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "no_path",
+        "up23": "no_path",
+        "up34": "found",
+        "up14": "no_path",
+        "down41": "no_path",
+        "same_xy": "no_path",
+        "down43": "found",
+        "down32": "no_path",
+        "down21": "no_path"
+      },
+      "cases_noinfl": {
+        "arches": "found",
+        "detour": "found",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "no_path",
+        "up23": "no_path",
+        "up34": "found",
+        "up14": "no_path",
+        "down41": "no_path",
+        "same_xy": "no_path",
+        "down43": "found",
+        "down32": "no_path",
+        "down21": "no_path"
+      }
+    },
+    "hba": {
+      "points": 2470371,
+      "sha256": "af983ec50e9caa897f80e9e4ccad034fc15978b446eb84d04c857b1854b416cb",
+      "slices": [
+        0,
+        3,
+        5,
+        6,
+        9,
+        11
+      ],
+      "bounds": [
+        [
+          -6.061376571655273,
+          -22.185522079467773,
+          -0.830106258392334
+        ],
+        [
+          58.05402755737305,
+          10.122429847717285,
+          5.340837478637695
+        ]
+      ],
+      "cases": {
+        "arches": "found",
+        "detour": "found",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "goal_blocked",
+        "up23": "start_blocked",
+        "up34": "goal_missing",
+        "up14": "goal_missing",
+        "down41": "start_missing",
+        "same_xy": "start_blocked",
+        "down43": "start_missing",
+        "down32": "goal_blocked",
+        "down21": "start_blocked"
+      },
+      "cases_noinfl": {
+        "arches": "found",
+        "detour": "found",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "no_path",
+        "up23": "no_path",
+        "up34": "goal_missing",
+        "up14": "goal_missing",
+        "down41": "start_missing",
+        "same_xy": "goal_missing",
+        "down43": "start_missing",
+        "down32": "no_path",
+        "down21": "no_path"
+      }
+    },
+    "sparse": {
+      "points": 1364726,
+      "sha256": "43e07586683d43d7b0b8f992f761b70b7930c85b51c3eb0108aad9fa9d2e64d2",
+      "slices": [
+        0,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "bounds": [
+        [
+          -5.931952953338623,
+          -22.1329345703125,
+          -0.8378089666366577
+        ],
+        [
+          58.09302520751953,
+          10.123614311218262,
+          5.353042125701904
+        ]
+      ],
+      "cases": {
+        "arches": "start_blocked",
+        "detour": "start_blocked",
+        "pillar": "start_blocked",
+        "unknown": "start_blocked",
+        "up12": "start_missing",
+        "up23": "start_missing",
+        "up34": "goal_blocked",
+        "up14": "start_blocked",
+        "down41": "start_blocked",
+        "same_xy": "start_missing",
+        "down43": "start_blocked",
+        "down32": "goal_missing",
+        "down21": "start_missing"
+      },
+      "cases_noinfl": {
+        "arches": "goal_missing",
+        "detour": "goal_blocked",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "start_missing",
+        "up23": "start_missing",
+        "up34": "no_path",
+        "up14": "no_path",
+        "down41": "no_path",
+        "same_xy": "start_missing",
+        "down43": "no_path",
+        "down32": "goal_missing",
+        "down21": "start_missing"
+      }
+    },
+    "rtab": {
+      "points": 1364755,
+      "sha256": "510d58c11cc56a15f0c530513e8b6321013a3979a32447b97c8f9e50c6bfc5b5",
+      "slices": [
+        0,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "bounds": [
+        [
+          -5.931957244873047,
+          -22.13294792175293,
+          -0.8378089070320129
+        ],
+        [
+          58.0930290222168,
+          10.123589515686035,
+          5.3530426025390625
+        ]
+      ],
+      "cases": {
+        "arches": "start_blocked",
+        "detour": "start_blocked",
+        "pillar": "start_blocked",
+        "unknown": "start_blocked",
+        "up12": "start_missing",
+        "up23": "start_missing",
+        "up34": "goal_blocked",
+        "up14": "start_blocked",
+        "down41": "start_blocked",
+        "same_xy": "start_missing",
+        "down43": "start_blocked",
+        "down32": "goal_missing",
+        "down21": "start_missing"
+      },
+      "cases_noinfl": {
+        "arches": "goal_missing",
+        "detour": "goal_blocked",
+        "pillar": "goal_missing",
+        "unknown": "goal_missing",
+        "up12": "start_missing",
+        "up23": "start_missing",
+        "up34": "no_path",
+        "up14": "no_path",
+        "down41": "no_path",
+        "same_xy": "start_missing",
+        "down43": "no_path",
+        "down32": "goal_missing",
+        "down21": "start_missing"
+      }
+    },
+    "rtab_hba": {
+      "points": 1330498,
+      "sha256": "4f89cbfa9391839f5ff56b32b5406f062780f03333a7dfe5888b0408ee868dc4",
+      "slices": [
+        0,
+        3,
+        6,
+        10,
+        11
+      ],
+      "bounds": [
+        [
+          -5.960758209228516,
+          -22.105239868164062,
+          -1.0586692094802856
+        ],
+        [
+          58.01606750488281,
+          10.132237434387207,
+          5.353236675262451
+        ]
+      ],
+      "cases": {
+        "arches": "start_blocked",
+        "detour": "start_blocked",
+        "pillar": "start_blocked",
+        "unknown": "start_blocked",
+        "up12": "start_missing",
+        "up23": "start_missing",
+        "up34": "goal_missing",
+        "up14": "start_blocked",
+        "down41": "start_missing",
+        "same_xy": "start_missing",
+        "down43": "start_missing",
+        "down32": "goal_missing",
+        "down21": "start_missing"
+      },
+      "cases_noinfl": {
+        "arches": "start_blocked",
+        "detour": "start_blocked",
+        "pillar": "start_blocked",
+        "unknown": "start_blocked",
+        "up12": "start_missing",
+        "up23": "start_missing",
+        "up34": "goal_missing",
+        "up14": "start_blocked",
+        "down41": "start_missing",
+        "same_xy": "start_missing",
+        "down43": "start_missing",
+        "down32": "goal_missing",
+        "down21": "start_missing"
+      }
+    }
+  },
+  "scans": 2753,
+  "min_angle_deg": -6.999998569488525,
+  "frontend_z_rmse_m": 0.03896760374100874,
+  "hba_z_rmse_m": 0.06708856703757149
+}

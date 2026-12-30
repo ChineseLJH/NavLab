@@ -9,7 +9,7 @@ from pathlib import Path
 import shlex
 import sys
 
-from mapping import (BACKENDS, LIO, NATIVE, SRC, backends, can_refine, default_stride, parse, plan,
+from mapping import (BACKENDS, FUSION, LIO, NATIVE, SRC, backends, can_refine, default_stride, parse, plan,
                      reusable, summary)
 from navlab_mapping.catalog import check, export_map, metadata, resolve_map, runs, versions
 
@@ -55,10 +55,14 @@ def launch(*args):
 
 
 def bag():
-    bags = sorted(str(p.parent) for p in Path('bags').glob('*/metadata.yaml')
-                  if any(p.parent.glob('*.mcap')))
+    # Keep external symlinked recordings, but hide aliases of a listed bag.
+    directories = {p.parent for p in Path('bags').glob('*/metadata.yaml')
+                   if any(p.parent.glob('*.mcap'))}
+    targets = {p.resolve() for p in directories if not p.is_symlink()}
+    bags = sorted(str(p) for p in directories if not p.is_symlink() or p.resolve() not in targets)
     if not bags:
         raise ValueError('bags/ 下没有找到 MCAP 数据包目录')
+    bags.sort(key=lambda name: not name.endswith('_noisy'))
     return choose('数据包', bags)
 
 
@@ -81,7 +85,7 @@ def toggle(label, default):
 
 
 def mapping():
-    tasks = ['离线建图 · rosbag', '实时建图 · 回放或 Gazebo', '重新优化 · 前端归档']
+    tasks = ['离线建图 · rosbag', '实时建图 · 回放或 Gazebo', '复用前端归档 · 优化或融合']
     task = choose('建图', tasks)
     live = task == tasks[1]
     archive = task == tasks[2]
@@ -105,10 +109,20 @@ def mapping():
         choices = {BACKENDS[k]: k for k in backends(frontend)}
         backend = choices[choose('后端', list(choices))]
         args += ['--backend', backend]
-        if can_refine(frontend, backend):
-            options = ['HBA'] if archive and backend == 'none' else ['不精化', 'HBA']
-            if choose('地图精化', options) == 'HBA':
+        if archive and backend == 'none':
+            modes = {'HBA': 'hba'}
+            if info['archive_stride'] == 1 and info.get('frames') == ['odom', 'base_link']:
+                modes.update({v: k for k, v in FUSION.items() if k != 'first'})
+            else:
+                print('多帧融合需要逐帧归档的 odom → base_link 点云。')
+            mode = modes[choose('归档处理', list(modes))]
+            args += ['--refine' if mode == 'hba' else '--fusion', mode]
+        elif can_refine(frontend, backend):
+            if choose('地图精化', ['不精化', 'HBA']) == 'HBA':
                 args += ['--refine', 'hba']
+            elif backend == 'none':
+                modes = {v: k for k, v in FUSION.items()}
+                args += ['--fusion', modes[choose('点云融合', list(modes))]]
     base = args.copy()
     if live:
         args.append('--rviz')
@@ -117,7 +131,7 @@ def mapping():
         try:
             preview = plan(parse(args))
             print('\n建图配置\n' + summary(preview))
-            if archive:
+            if archive and preview.fusion == 'first':
                 print(f"原归档间隔  {info['archive_stride']}，新间隔须为该值的整数倍")
             action = choose('确认配置', actions)
         except ValueError as error:
@@ -128,12 +142,13 @@ def mapping():
         if action == actions[2]:
             return
         defaults = parse(args)
-        stride = defaults.stride
-        if stride is None:
-            stride = info['archive_stride'] if archive else default_stride(frontend, defaults.backend)
         voxel = defaults.voxel or (info['map_voxel'] if archive else 0.05)
-        extra = ['--voxel', str(number('体素边长（米）', voxel, float)),
-                 '--stride', str(number('归档/采样间隔（0 关闭）', stride))]
+        extra = ['--voxel', str(number('体素边长（米）', voxel, float))]
+        if defaults.fusion == 'first':
+            stride = defaults.stride
+            if stride is None:
+                stride = info['archive_stride'] if archive else default_stride(frontend, defaults.backend)
+            extra += ['--stride', str(number('归档/采样间隔（0 关闭）', stride))]
         if not archive:
             extra += ['--frames', str(number('输入帧数（0 不限）', defaults.frames))]
         if toggle('RViz', defaults.rviz):
@@ -144,8 +159,8 @@ def mapping():
 
 
 def simulation():
-    options = ['启动 Gazebo · 静止等待', '开始录包', '启动航点巡航', '检查录包时间戳']
-    print('采集时用三个终端依次运行 1、2、3。巡航结束后先停止录包，再关闭仿真。')
+    options = ['启动 Gazebo · 静止等待', '开始录包', '启动航点巡航', '检查录包时间戳', '按预设自动录包']
+    print('单终端自动录包选 5。手动采集用三个终端依次运行 1、2、3。巡航结束后先停止录包，再关闭仿真。')
     task = choose('仿真与数据采集', options)
     if task == options[0]:
         profile = choose('IMU', ['noisy', 'ideal'])
@@ -157,8 +172,16 @@ def simulation():
         launch('record', name)
     elif task == options[2]:
         launch('follow')
-    else:
+    elif task == options[3]:
         launch('check-bag', bag())
+    else:
+        sys.path.insert(0, str(SRC.parent/'experiments/forward_lidar'))
+        from presets import PRESETS
+        labels = {f'{key} · {p.label()}': key for key, p in PRESETS.items()}
+        key = labels[choose('录包预设 · 带噪声 IMU', list(labels))]
+        print(f'{PRESETS[key].name} · 同名另存。短包约 2 GiB，完整包约 6–8 GiB。')
+        if toggle('自动启动仿真、录制、巡航并核验', False):
+            launch('record-preset', key)
 
 
 def experiments():
@@ -252,6 +275,9 @@ def describe(folder, meta):
         route += ' · 原生里程计'
     if src.get('hba'):
         route += ' + HBA'
+    if 'fusion' in src:
+        method = src['fusion']['method']
+        route += f" · {FUSION.get(method, method)} [{method}]"
     bag = Path(src.get('bag') or 'Gazebo').name
     status = '' if src['status'] == 'complete' else ' · ' + src['status']
     title = f"{meta['id']} · {bag}" if 'id' in meta else bag

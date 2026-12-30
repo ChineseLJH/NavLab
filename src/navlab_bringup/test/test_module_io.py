@@ -55,6 +55,7 @@ class ModuleIOTest(unittest.TestCase):
         package = LOCALIZATION / 'navlab_localization'
         names = registry_keys(package / 'frontends.py', 'FRONTENDS')
         names.update(registry_keys(SRC / 'navlab_bringup/scripts/mapping.py', 'BACKENDS'))
+        names.update(registry_keys(SRC / 'navlab_bringup/scripts/mapping.py', 'FUSION'))
         methods = registry_keys(package / 'registration.py', 'METHODS')
         missing = (names | methods) - self.io
         self.assertFalse(missing, f'Add algorithms to docs/module_io.md: {missing}')

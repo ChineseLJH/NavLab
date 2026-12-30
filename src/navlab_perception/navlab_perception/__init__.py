@@ -1,1 +1,1 @@
-"""Offline terrain geometry for NavLab."""
+"""Read and validate ground labels for versioned NavLab maps."""

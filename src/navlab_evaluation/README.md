@@ -2,7 +2,7 @@
 
 本目录负责独立评估里程计与建图结果，输出轨迹误差、地图质量和资源开销的对比报告。当前支持[轨迹显示](scripts/trajectory_view.py)和[离线轨迹对比](scripts/evaluate_trajectory.py)。
 
-[评估报告索引](../../docs/reports/README.md)收录各批次的输入与口径。其中[地形分析复核](../../experiments/terrain/review.py)独立读取已生成的地形与仿真参考掩码，输出 scores.json 与楼梯剖面，不参与前端求解或地图生成。
+[评估报告索引](../../docs/reports/README.md)收录各批次的输入与口径。历史实验的[复核脚本](../../experiments/terrain/review.py)独立读取已生成的地形与仿真参考掩码，输出 scores.json 与楼梯剖面，不参与前端求解或地图生成。
 
 ## 数据来源
 
@@ -11,6 +11,8 @@
 - **运行记录**包含数据来源、算法版本、配置、坐标系、时间基准、地图分辨率与资源开销。不同运行的结果分开保存。
 
 轨迹采用带时间戳的 TUM 格式，点云地图采用 PCD 格式。基础拼图使用 `odom`，全局优化结果使用 `map`。评估直接读取导出文件，无需为每次运行保留完整前端数据包。
+
+[点云融合](../navlab_mapping/README.md#点云融合)沿用前端轨迹。单路线融合只做一次前端轨迹评分，不生成融合前后地图 F1。比较融合效果时需另查点云覆盖和表面来源，见[楼梯复核手册](../../docs/reports/forward_lidar/fusion.md)。
 
 ## 比较原则
 
@@ -30,7 +32,7 @@ ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/fastlio2/*/ | head
 
 ## 五条路线的批量评估
 
-在项目根目录运行 `./navlab.sh benchmark bags/building_full_04`，或用 `./navlab.sh report 批次目录` 从已有批次重新生成报告。详见[准备与启动方式](../../docs/backend_design.md#一次运行五条路线)。
+在项目根目录运行 `./navlab.sh benchmark bags/building_full_south_upright_ascent_noisy`，或用 `./navlab.sh report 批次目录` 从已有批次重新生成报告。详见[准备与启动方式](../../docs/backend_design.md#一次运行五条路线)。
 
 [评估器](navlab_evaluation/benchmark.py)读取相同时间戳的位姿和点云，使用首姿变换同时对齐轨迹和地图。批量评估要求真值时间戳精确匹配。参考地图用对应的原始点云和真值位姿重建。估计图与参考图双向计算 10 cm 内近邻覆盖率，再取调和平均得到 F1。无匹配时为零。对于经过裁剪的点云，评估器先按相同的原始观测重新拼图。
 

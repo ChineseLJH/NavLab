@@ -2,6 +2,8 @@
 
 本包提供 Gazebo 场景、雷达与 IMU 载体、ROS 2 话题桥接和航点巡航。它负责生成可重复采集的传感器数据，供里程计、建图和导航模块使用。
 
+默认场景 `BuildingFull` 使用 [Robot-Nav / Legbot_3D_Nav](https://github.com/Robot-Nav/Legbot_3D_Nav) 的开源 Gazebo 仿真地图，包含室外障碍区、楼体与楼梯。详见[固定版本、文件来源及许可说明](../../docs/recording.md#开源仿真地图来源)。
+
 ## 资源与入口
 
 | 位置 | 用途 |
@@ -17,13 +19,17 @@
 
 Gazebo 向 ROS 2 提供点云 `/lidar/points`、惯性测量 `/lidar/imu` 和时钟 `/clock`，并接收 `/cmd_vel`。控制平台时只启用一个速度指令来源。
 
-[当前载体](models/lidar_platform/model.sdf)关闭了重力，雷达和 IMU 共用 `lidar_link`。巡航脚本使用 `/ground_truth/odom` 跟踪航点，采集结果不能证明真实机器人的避障、碰撞处理或爬楼能力。
+[当前载体](models/lidar_platform/model.sdf)关闭了重力。雷达绕 +Y 轴倒装 180°，扫描原点在载体中心。[场景](worlds/building_full.sdf)起点与[默认南线上楼航线](config/waypoints.yaml)按平地离地 0.50 m 设置。楼梯段按航点插值，实际距离随踏面起伏。机身碰撞参数独立设置。
+
+桥接先发布内部 `/forward/points`（`forward_sensor`），[转轴节点](scripts/lidar_mount.py)将 (x, y, z) 转为 (−x, y, −z)，在原时间戳发布 `/lidar/points`（`lidar_link`）。仿真 IMU 固定在载体系，前端继续使用单位外参，旧包不经过该节点。实机内置 IMU 随雷达翻转时应按标定外参处理。巡航脚本使用 `/ground_truth/odom` 跟踪航点，采集结果不能证明真实机器人的避障、碰撞处理或爬楼能力。
 
 桥接的 `/tf` 包含仿真真值 `odom → lidar_link`。运行估计算法时应隔离这条变换，独立评估工具可读取真值轨迹。
 
 ## 启动
 
-在仓库的开发容器内构建仿真包。默认场景依赖宿主机 `~/Datasets/Gazebo/models/legbot/BuildingFull` 及其引用的模型资源，容器将数据集只读挂载到 `/datasets`。GPU 雷达需要可用的渲染环境。
+在宿主机仓库根目录执行 `./navlab.sh prepare-scene --download`。已有 Legbot 源码可用 `--source 仓库根目录`。进入开发容器执行 `./navlab.sh prepare-scene --check`，再用 `./navlab.sh record-preset south_short` 验证自动采集。见[模型目录、引用链和录包预设](../../docs/recording.md)。
+
+手动启动时，在仓库的开发容器内构建仿真包。默认场景依赖宿主机 `~/Datasets/Gazebo/models/legbot/BuildingFull` 及其引用的模型资源，容器将数据集只读挂载到 `/datasets`。GPU 雷达需要可用的渲染环境。
 
 ```bash
 cd /workspace
@@ -59,12 +65,14 @@ ros2 launch navlab_simulation simulation.launch.py
 
 [IMU 插件](src/imu_system.cpp)根据载体在世界坐标系中的实际位置计算相邻 5 ms 区间的平均速度，再由速度变化估算三轴加速度。加速度和角速度转到 `lidar_link`，由 Gazebo ImuSensor 处理重力投影和噪声。输出仍为 200 Hz 的 `/lidar/imu`。消息头标记当前仿真采样时刻。两次位置差分的动态加速度约滞后 5 ms，重力投影和角速度使用当前姿态与运动状态。
 
-- `imu_profile:=ideal` 为默认值，保留运动加速度和重力，关闭噪声。
-- `imu_profile:=noisy` 给六轴分别添加高斯白噪声。[模型参数](models/lidar_platform/model.sdf)参照 [Livox MID-360](https://www.livoxtech.com/cn/mid-360/specs) 所列 ICM40609，采用 [TDK ICM-40609-D 规格书](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/ds-000330_icm-40609-d_v1.2.pdf) 第 10–11 页的 100 Hz 带宽典型 RMS。加速度计为 0.00980665 m/s²，陀螺仪为 0.0007854 rad/s。整机滤波与零偏漂移未经标定，当前不额外注入零偏或随机游走。
+- `imu_profile:=ideal` 仅用于显式选择的对照实验，保留运动加速度和重力，关闭噪声。
+- `imu_profile:=noisy` 是仿真与建图启动入口的默认值，给六轴分别添加高斯白噪声。[模型参数](models/lidar_platform/model.sdf)参照 [Livox MID-360](https://www.livoxtech.com/cn/mid-360/specs) 所列 ICM40609，采用 [TDK ICM-40609-D 规格书](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/ds-000330_icm-40609-d_v1.2.pdf) 第 10–11 页的 100 Hz 带宽典型 RMS。加速度计为 0.00980665 m/s²，陀螺仪为 0.0007854 rad/s。整机滤波与零偏漂移未经标定，当前不额外注入零偏或随机游走。
 
 在仿真 launch 命令后追加上述参数，或在工作区根目录运行 `./navlab.sh pointlio source:=sim follow:=true imu_profile:=noisy rviz:=true`。参数只对新仿真生效，旧录包保留原始测量。单独启动 Gazebo 时需将安装目录下两个插件所在的 `lib` 目录加入 `GZ_SIM_SYSTEM_PLUGIN_PATH`。
 
 ## 录制和检查
+
+根菜单 `1 → 3` 和下方未指定航点文件的命令均走南线。北线可选菜单 **1 → 5**，或参考[独立采集脚本与录包参数表](../../docs/reports/forward_lidar/README.md#北线录包与参数)。独立北线采集和核查默认倒装，`--height-m 0.70` 复现原高度，`--pitch-deg` 选择安装角。见[高度对照](../../docs/reports/forward_lidar/height.md)。
 
 开发容器内录制大点云时，可复用仓库已有的 [Fast DDS 配置](../navlab_bringup/config/fastdds.xml)。在启动仿真、录制与巡航的各终端先执行下列命令，每个参与者的共享内存段为 32 MiB。
 
@@ -90,6 +98,8 @@ ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
 ros2 bag info bags/my_route
 python3 src/navlab_simulation/test/check_bag.py bags/my_route
 ```
+
+在已加载工作区的容器中运行 `ROS_DOMAIN_ID=181 python3 src/navlab_simulation/test/check_inverted.py`，会启动无界面 BuildingFull，核对 40 帧视场、地面高度和同戳带噪声 IMU，需要 GPU 和空闲 ROS 域。
 
 以下两项测试自带无渲染空场景，使用默认运动参数和空闲 ROS 域。分别检查 IMU 两种配置，以及速度积分、转弯、俯仰、超时、暂停与重置。
 

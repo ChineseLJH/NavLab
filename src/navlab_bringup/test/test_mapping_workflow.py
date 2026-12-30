@@ -14,6 +14,17 @@ import mapping_menu
 
 
 class MappingTest(unittest.TestCase):
+    def test_preset_menu_confirmation(self):
+        for confirm in ('n', 'y'):
+            with patch('builtins.input', side_effect=['5', '2', confirm]), \
+                    patch.object(mapping_menu, 'launch') as launch, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                mapping_menu.simulation()
+                if confirm == 'y':
+                    launch.assert_called_once_with('record-preset', 'north_inverted_50')
+                else:
+                    launch.assert_not_called()
+
     def setUp(self):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -31,6 +42,12 @@ class MappingTest(unittest.TestCase):
     def route(self, frontend, backend='none', refine='none', *args):
         return mapping.plan(mapping.parse(['--bag', 'demo', '--frontend', frontend,
                                            '--backend', backend, '--refine', refine, *args]))
+
+    def test_bag_menu_hides_legacy_directory_aliases(self):
+        Path('bags/legacy').symlink_to('demo', target_is_directory=True)
+        with patch.object(mapping_menu, 'choose', return_value='bags/demo') as choose:
+            mapping_menu.bag()
+            choose.assert_called_once_with('数据包', ['bags/demo'])
 
     def test_compatibility_matrix(self):
         for frontend in mapping.FRONTENDS:
@@ -94,6 +111,58 @@ class MappingTest(unittest.TestCase):
         self.assertEqual((plan.frontend, plan.backend, plan.refine), ('pointlio', 'rtabmap', 'hba'))
         self.assertEqual((plan.voxel, plan.stride, plan.frames), (0.08, 2, 160))
         self.assertTrue(plan.rviz and plan.no_eval)
+
+    def test_fusion_menu_and_stride(self):
+        for answer, method, stride in [('1', 'first', 10), ('2', 'multiframe', 1), ('3', 'near20', 1)]:
+            text, args = self.menu(['2', '1', '2', '1', '1', answer, '1'])
+            self.assertIn('可能误删', text)
+            plan = mapping.plan(mapping.parse(args[1:]))
+            self.assertEqual((plan.fusion, plan.stride), (method, stride))
+        self.assertEqual(self.route('pointlio').fusion, 'first')
+        for args in ('--sim --frontend pointlio', '--bag demo --frontend glim',
+                     '--bag demo --frontend fastlio2 --stride 10',
+                     '--bag demo --frontend dlio --refine hba',
+                     '--bag demo --frontend pointlio --backend rtabmap'):
+            with self.assertRaisesRegex(ValueError, '多帧融合'):
+                mapping.plan(mapping.parse(args.split() + ['--fusion', 'multiframe']))
+
+    def test_fusion_archive_export_and_missing_scan(self):
+        import numpy as np
+        from navlab_mapping.recorder import write_pcd
+        from navlab_mapping.saved import read_xyz
+
+        folder = Path('data/original/frontend')
+        scans = folder / 'clouds'
+        scans.mkdir(parents=True)
+        info = dict(frontend='pointlio', status='complete', archive_stride=1, map_voxel=0.05,
+                    points=1, paired=3, received=3, frames=['odom', 'base_link'], bag='bags/demo')
+        mapping.write(folder / 'run.json', info)
+        track = ''.join(f'{i}.000000001 0 0 0 0 0 0 1\n' for i in range(3))
+        (folder / 'frontend.tum').write_text(track)
+        for i, x in enumerate([.001, .039, .041]):
+            scan = np.array([[x, 0., 0.]], dtype='<f4').tobytes()
+            write_pcd(scans / f'{i*10**9+1}.pcd', 1, [scan])
+            if i == 0:
+                write_pcd(folder / 'map.pcd', 1, [scan])
+        _, args = self.menu(['2', '3', '1', '1', '2', '1'])
+        plan = mapping.plan(mapping.parse(args[1:]))
+        self.assertEqual(plan.fusion, 'multiframe')
+        mapping.execute(plan)
+        dest, = Path('data/mapping/demo').glob('*/fusion')
+        manifest = json.loads((dest.parent / 'run.json').read_text())
+        self.assertEqual(manifest['final'], str(dest))
+        self.assertEqual((dest / 'frontend.tum').read_text(), track)
+        np.testing.assert_allclose(read_xyz(dest / 'map.pcd')[0, 0], .039)
+        np.testing.assert_allclose(read_xyz(folder / 'map.pcd')[0, 0], .001)
+        exported = mapping_menu.export_map(dest, 'test')
+        self.assertEqual(mapping_menu.check(exported)['source']['fusion']['method'], 'multiframe')
+        (scans / '1.pcd').unlink()
+        with self.assertRaises(FileNotFoundError):
+            mapping.execute(plan)
+        self.assertEqual(len(list(Path('data/mapping/demo').glob('*/fusion/run.json'))), 1)
+        mapping.write(folder / 'run.json', dict(info, archive_stride=2))
+        with self.assertRaisesRegex(ValueError, '逐帧'):
+            mapping.plan(mapping.parse([*args[1:], '--stride', '1']))
 
     def test_menu_native_and_sim(self):
         text, args = self.menu(['2', '1', '5', '2', '1', '1'])

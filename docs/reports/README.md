@@ -4,10 +4,19 @@
 
 报告记录各次实验使用的版本和输入。复现当前工程时，先按[运行手册](../workflows.md#第一次使用)准备环境，再看对应报告的依赖和命令。
 
+[按预设重录](../recording.md) · [北线各角度与包名](forward_lidar/README.md#北线录包与参数) · [南线旧编号与包名](forward_lidar/README.md#南线历史录包)。历史 04 为南线水平 0.70 m、带噪声 IMU，03 为同安装的理想 IMU 录包，有缺样。重录不会生成旧归档路径。
+
 ## 建图和定位
 
 | 要回答的问题 | 报告 | 阅读时注意 |
 | --- | --- | --- |
+| 多帧融合或近距过滤会删掉踏面吗 | [楼梯踏面与板底复核手册](forward_lidar/fusion.md) | 区分地图代表点、路径取高和仿真模型首交，附两份归档回归记录 |
+| 竖装后的走廊漂移能否纠正 | [全帧 RTAB-Map 与 HBA](forward_lidar/backend.md) | 二楼局部位移和全程误差分别评估 |
+| 30° 和 45° 斜装各有什么影响 | [北线斜装实测](forward_lidar/tilt.md) | 同路线带噪声上楼，独立建图，在各自地图上往返查询 |
+| 倒装从 0.70 m 降到 0.50 m 后精度如何 | [全帧前端与后端对比](forward_lidar/height.md) | 同路线、两种安装高度、四个处理阶段 |
+| 倒装能否兼顾走廊和楼梯 | [北线倒装对照](forward_lidar/inverted.md) | 同一上楼路线，独立建图和双向查询 |
+| 单图加机身约束能往返四楼吗 | [北线上楼图双向复核](forward_lidar/body.md) | 保留原端点失败记录，比较三档侧向余量与两档顶部高度 |
+| 竖装向前后能看到脚下的台阶吗 | [北线上下楼录包、IMU 与踩坑记录](forward_lidar/README.md) | 按方向和高度核查踏面，路线也有变化 |
 | 五个前端的精度和耗时如何比较 | [04 前端整包回放](../mapping_experiments.md#五个前端的整包测试) | 轨迹误差按 2,743 个共同位姿统计，耗时按前端逐帧统计 |
 | 优化轨迹后地图是否更准 | [首次横评](backend_04/README.md) · [复测](backend_04/README.md#统一批量入口复测) · [指标 CSV](backend_04/source_run/metrics.csv) | 五条路线产生 18 组结果，地图比较使用 275 个共同时间戳 |
 | 起点已知时哪种配准适合跟踪 | [03 持续定位](localization_03/README.md) | 04 建图，03 查询。两次录制的起点和路线相同 |
@@ -19,9 +28,10 @@
 | --- | --- | --- |
 | 单帧和完整地图怎样提取候选地面 | [首轮对比](ground_segmentation/README.md) · [完整 PCD](ground_segmentation/full_map/README.md) · [04 逐帧回放](ground_segmentation/replay_04/README.md) | 输出逐点标签。参与拟合的踏面仍保留在原始点云中 |
 | 离雷达很近的区域能看到多少 | [04 近场覆盖](ground_segmentation/near_field_04/README.md) | 参考区域缺少回波时无法计算识别率 |
-| 楼梯几何能恢复多少 | [手选剖面](terrain_04/README.md) · [整图自动搜索](terrain_04/automatic/README.md) | 整图检出三段候选，第三段踏面参考点覆盖率为 43.95%，边界仍不完整 |
-| 靠近入口时能否提前发现楼梯 | [上行回放](terrain_04/approach/README.md) | 分开看实时观测和预建地图裁剪。提前量按越过首级前沿的时刻计算 |
+| 楼梯几何能恢复多少 | [手选剖面](terrain_04/README.md) · [整图自动搜索](terrain_04/automatic/README.md) | 历史版本检出三段候选，第三段踏面参考点覆盖率为 43.95%，边界仍不完整 |
+| 靠近入口时能否提前发现楼梯 | [上行回放](terrain_04/approach/README.md) | 原三组对照已归档，当前仅回放开源检测器。提前量按越过首级前沿的时刻计算 |
 | 给定目标后路径能否绕障、穿过拱门 | [单层规划和拱门复核](navigation_04/README.md) | 使用固定高度带和假设半径，验证范围限于静态路径 |
+| 无楼梯标签能否跨层规划 | [PCT 与 DFKI 对照](traversability_04/README.md) · [回波与 HBA](traversability_04/stair_audit/README.md) | 前两段未通。三至四楼 PCT 双向有解，抽查路径高度来自楼梯板底面 |
 
 ## 复现前先分清输入
 

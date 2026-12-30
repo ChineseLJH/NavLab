@@ -1,6 +1,6 @@
 # 地面分割第一轮对比
 
-[报告索引](../README.md)
+[报告索引](../README.md) · [南线水平 0.70 m · 03、04 录包对照](../forward_lidar/README.md#南线历史录包)
 
 2026-12-28，NavLab 基线 `18729b9`。只测候选地面掩码，不改定位地图、导航栅格或规划器。[实现](../../../experiments/ground_segmentation/) · [复测原始数值与输入摘要](summary.json) · [模块接口](../../module_io.md#地面分割离线实验)
 

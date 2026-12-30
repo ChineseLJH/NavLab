@@ -2,9 +2,11 @@
 
 [文档首页](README.md) · [离线建图操作](workflows.md#离线建图) · [五个前端的整包测试](#五个前端的整包测试) · [前端调参](#前端调参指南) · [后端复测](reports/backend_04/README.md#统一批量入口复测)
 
-本页记录 BuildingFull 场景的前端对比、参数试验和后端对照。整包基准使用 `bags/building_full_04`。01、02 只用于[历史数据对比](#历史数据与短测)。录包不随仓库分发，复录时请使用[新的包名](#测试包如何采集)。
+本页记录 BuildingFull 场景的前端对比、参数试验和后端对照。整包基准使用 `bags/building_full_south_upright_ascent_noisy`（旧名 `building_full_04`），南线水平正装 0.70 m，带噪声 IMU。01、02 只用于[历史数据对比](#历史数据与短测)。录包不随仓库分发，复录时请使用[新的包名](#测试包如何采集)。
 
-在仓库根目录运行 `./navlab.sh mapping --bag building_full_04 --frontend pointlio --dry-run` 预览一条路线。去掉 `--dry-run` 后运行，结果保存在 `data/mapping/`。下表列出可选的组合，完整批量评估见[五条路线运行说明](backend_design.md#一次运行五条路线)。
+现有录包的[名称对照、IMU 核查与北线实验](reports/forward_lidar/README.md)单独维护。下文沿用历史包名和当时生成的归档路径。
+
+在仓库根目录运行 `./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend pointlio --dry-run` 预览一条路线。去掉 `--dry-run` 后运行，结果保存在 `data/mapping/`。下表列出可选的组合，完整批量评估见[五条路线运行说明](backend_design.md#一次运行五条路线)。
 
 | 实验 | 方案标识 | 前端 | 后端 | 运行方式 |
 | --- | --- | --- | --- | --- |
@@ -14,9 +16,15 @@
 | E4 | kiss_icp | KISS-ICP | B5 · KISS-SLAM，可选 B4 | 原生运行或导入轨迹，仅用激光 |
 | E5 | glim | GLIM | B2 · GLIM 原生后端，可选 B4 | 原生离线运行，激光与 IMU |
 
+## 点云融合对照
+
+比较融合方式时，固定前端轨迹和体素大小。优先从同一份逐帧归档分别生成 `multiframe` 和 `near20`，以归档里的首点图为基线。多帧融合只改变体素代表点，近距过滤还会删除支持帧数较少的体素。两者都保留原轨迹，无法修复累计漂移或补出未采集的踏面。
+
+[菜单和命令](workflows.md#点云融合) · [算法与地图格式](../src/navlab_mapping/README.md#点云融合) · [楼梯踏面与板底复核手册](reports/forward_lidar/fusion.md)
+
 ## 第一轮：前端里程计与基础建图
 
-用同一份原始包依次运行 FAST-LIO2、Point-LIO、DLIO、KISS-ICP 和 GLIM GPU。每个前端都要生成地图。按[基础拼图约定](../src/navlab_mapping/README.md)统一体素边长，建议从 5 cm 开始，记录实际参数。下方[独立前端命令](#回放与统计口径)将结果写入 `data/<前端>/<时间戳>/`，默认关闭逐帧点云归档。使用 `mapping` 入口时，三种 LIO 默认每 10 帧归档一次，可用 `--stride 0` 关闭纯前端归档。
+用同一份原始包依次运行 FAST-LIO2、Point-LIO、DLIO、KISS-ICP 和 GLIM GPU。每个前端都要生成地图。按[基础拼图约定](../src/navlab_mapping/README.md)统一体素边长，建议从 5 cm 开始，记录实际参数。下方[独立前端命令](#回放与统计口径)将结果写入 `data/<前端>/<时间戳>/`，默认关闭逐帧点云归档。使用 `mapping` 入口时，三种 LIO 使用首点保留时默认每 10 帧归档一次，可用 `--stride 0` 关闭纯前端归档。
 
 重新加载各组 PCD，在相同区域和视角检查墙壁重影、地面平整度及覆盖情况。结合[轨迹误差与资源开销](../src/navlab_evaluation/README.md)选出 1～2 个前端。若基础地图已满足使用要求，可直接开展定位与导航验证。
 
@@ -30,13 +38,17 @@
 
 #### 测试包如何采集
 
-在 ROS 2 Jazzy 容器内使用 Gazebo BuildingFull 场景。平台由真值反馈控制，按[默认路线](../src/navlab_simulation/config/waypoints.yaml)从室外穿过拱门，进入建筑后沿楼梯上至四层。全程经过 49 个航点，真值轨迹长 226.12 m，最高速度 1.20 m/s，最后两秒静止。这是六自由度载体巡航，不包含四足步态、落足冲击和自主避障。
+在 ROS 2 Jazzy 容器内使用 Gazebo BuildingFull 场景。旧 04 录制时使用水平正装雷达，扫描中心离地 0.70 m。平台由真值反馈控制，沿南线从室外穿过第一座拱门，进入建筑后沿楼梯上至四层。全程经过 49 个航点，真值轨迹长 226.12 m，最高速度 1.20 m/s，最后两秒静止。这是六自由度载体巡航，不包含四足步态、落足冲击和自主避障。
 
 ![04 包真值路线及三段上楼过程](images/route_04.png)
 
 雷达和 IMU 共址、同向，同一扫描内的点使用同一时间戳。运动插件按物理步平滑速度，IMU 保留运动加速度和重力投影。`noisy` 在六轴分别加入高斯白噪声，加速度计和陀螺仪每轴标准差分别为 0.00980665 m/s² 和 0.0007854 rad/s，未额外注入零偏或随机游走。
 
-**录制步骤**　按[仿真包说明](../src/navlab_simulation/README.md#启动)准备模型和构建工作区。下面是复现命令，输出使用新目录，避免覆盖原包。三个终端都在同一容器、同一空闲 ROS 域中执行以下准备命令。
+**回放旧 04**　比较下文指标时，选择 `building_full_south_upright_ascent_noisy`。当前默认模型已改为倒装 180°、离地 0.50 m，无法通过修改包名或 IMU 选项复现旧安装。
+
+**重录旧 04 配置**　按[复现指南](recording.md)准备场景后执行 `./navlab.sh record-preset south_upright_70`。沿用相同航点、0° 水平安装、0.70 m 高度和带噪声 IMU。新包的采样时间和噪声可能不同。
+
+**按现配置另录南线**　按[仿真包说明](../src/navlab_simulation/README.md#启动)准备模型和构建工作区。下面的命令录制当前[南线航点](../src/navlab_simulation/config/waypoints.yaml)，生成一份新的倒装数据。三个终端都在同一容器、同一空闲 ROS 域中执行以下准备命令。
 
 ```bash
 cd /workspace
@@ -50,7 +62,7 @@ export FASTRTPS_DEFAULT_PROFILES_FILE=/workspace/src/navlab_bringup/config/fastd
 ros2 launch navlab_simulation simulation.launch.py follow:=false rviz:=false imu_profile:=noisy
 
 # 终端 2，使用仿真时钟和录制 QoS
-ros2 bag record --use-sim-time -s mcap -o bags/building_full_04_repeat \
+ros2 bag record --use-sim-time -s mcap -o bags/building_full_south_inverted_h50cm_ascent_noisy_repeat \
   --qos-profile-overrides-path src/navlab_simulation/config/record_qos.yaml --topics \
   /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
 
@@ -58,9 +70,9 @@ ros2 bag record --use-sim-time -s mcap -o bags/building_full_04_repeat \
 ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
 ```
 
-停车后继续录几秒，在终端 2 按 Ctrl+C，等 MCAP 写盘完成后再关仿真。用 `python3 src/navlab_simulation/test/check_bag.py bags/building_full_04_repeat` 核对消息头时间。复录时起止时间和帧数可能变化，比较前端时应始终复用同一个包。
+停车后继续录几秒，在终端 2 按 Ctrl+C，等 MCAP 写盘完成后再关仿真。用 `python3 src/navlab_simulation/test/check_bag.py bags/building_full_south_inverted_h50cm_ascent_noisy_repeat` 核对消息头时间。复录时起止时间和帧数可能变化，比较前端时应始终复用同一个包。
 
-原包时长 275.341 s。点云 2753 帧（10 Hz）、IMU 55066 条（200 Hz）、真值 13766 条（50 Hz），三者均无间隔异常。每帧点云都能找到同时间戳的 IMU 和真值。KISS-ICP 仅接收点云，其余四组接收点云和 IMU。真值用于巡航和评分，录下的 `/tf`、`/cmd_vel` 和真值位姿均不作为里程计输入。
+历史 04 原包时长 275.341 s。点云 2753 帧（10 Hz）、IMU 55066 条（200 Hz）、真值 13766 条（50 Hz），三者均无间隔异常。每帧点云都能找到同时间戳的 IMU 和真值。KISS-ICP 仅接收点云，其余四组接收点云和 IMU。真值用于巡航和评分，录下的 `/tf`、`/cmd_vel` 和真值位姿均不作为里程计输入。
 
 #### 回放与统计口径
 
@@ -68,7 +80,7 @@ ros2 run navlab_simulation follow_waypoints --ros-args -p use_sim_time:=true
 
 ```bash
 for frontend in fastlio2 pointlio dlio kiss_icp glim; do
-    ./navlab.sh "$frontend" source:=bag bag:=bags/building_full_04 mode:=offline \
+    ./navlab.sh "$frontend" source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline \
         startup_delay:=0 rviz:=false map_voxel:=0.05 || break
 done
 ```
@@ -164,7 +176,7 @@ GLIM 在 01 至 04 的日志中分别出现 41、33、1、1 次 `IMU prediction 
 复现时先编译并运行默认组。在容器内备份 `install/navlab_localization/share/navlab_localization/config/glim/config_odometry_gpu.json`，临时将其中的 `max_num_keyframes` 改为 5，再运行同一命令。两次运行之间不要重新安装定位包，结束后恢复备份。
 
 ```bash
-./navlab.sh glim source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false map_voxel:=0.05
+./navlab.sh glim source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=false map_voxel:=0.05
 ```
 
 #### KISS-ICP 的匹配体素
@@ -173,7 +185,7 @@ GLIM 在 01 至 04 的日志中分别出现 41、33、1、1 次 `IMU prediction 
 
 ```bash
 for voxel in 1.0 0.4; do
-    ./navlab.sh kiss_icp source:=bag bag:=bags/building_full_04 mode:=offline rviz:=false \
+    ./navlab.sh kiss_icp source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=false \
         frames:=400 icp_voxel:="$voxel" map_voxel:=0.05
 done
 ```
@@ -220,10 +232,10 @@ RTAB-Map 数据库包含 276 个节点和 275 对相邻边，无闭合边。另�
 
 | 历史分类 | 数据流 | 当前 `mapping` 参数示例 |
 | --- | --- | --- |
-| `frontend` | 原始包 → 前端 → 估计轨迹与累计 PCD | `--bag building_full_04 --frontend pointlio` |
-| `direct` | 原始包 → 前端归档 → 独立后端 | `--bag building_full_04 --frontend pointlio --backend rtabmap` |
+| `frontend` | 原始包 → 前端 → 估计轨迹与累计 PCD | `--bag building_full_south_upright_ascent_noisy --frontend pointlio` |
+| `direct` | 原始包 → 前端归档 → 独立后端 | `--bag building_full_south_upright_ascent_noisy --frontend pointlio --backend rtabmap` |
 | `backend` | 已有前端归档 → 独立后端 | [`--archive "$archive" --backend rtabmap`](workflows.md#重新优化) |
-| `native` | 原始包 → 完整 SLAM 框架 → 原生结果 | `--bag building_full_04 --frontend kiss_icp --backend kiss_slam` |
+| `native` | 原始包 → 完整 SLAM 框架 → 原生结果 | `--bag building_full_south_upright_ascent_noisy --frontend kiss_icp --backend kiss_slam` |
 
 首次使用后端先[准备依赖](workflows.md#后端准备)。只改外部后端参数时可复用带 `frontend.tum`、`clouds/`、`run.json` 的 LIO 归档。更改传感器外参、时间处理、前端参数或代码后应重新生成对应输入。
 

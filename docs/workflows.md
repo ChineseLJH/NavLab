@@ -8,10 +8,11 @@
 | --- | --- | --- | --- |
 | 已构建工作区，手头没有数据 | [用两份合成录包跑通建图与定位](../README.md#2-生成两份录包) | 在容器运行示例命令 | 三维地图、定位轨迹和误差 |
 | 已恢复上游源码 | [增量构建和单元测试](#开发环境与测试) | 命令行 `./navlab.sh test` | 各组测试结果 |
-| 只有仿真环境 | [采集一条新路线](#采集录包) | 1 → 三个终端分别选 1、2、3 | `bags/<包名>/` |
+| 只有仿真环境 | [录制默认南线](#采集录包) | 1 → 三个终端分别选 1、2、3 | `bags/<包名>/` |
+| 想重录南线或北线实验 | [按包名查角度、高度和方向](reports/forward_lidar/README.md#录包命名) | [1 → 5 按预设自动录包](recording.md) | MCAP、航点、场景和日志 |
 | 已有录包 | [生成三维地图](#离线建图) | 2 → 1 | `data/mapping/` |
 | 录包或 Gazebo | [边运行边看点云](#实时建图) | 2 → 2 | RViz 和前端结果 |
-| 已归档的单帧点云和轨迹 | [换后端重新优化](#重新优化) | 2 → 3 | 新的优化实验目录 |
+| 已归档的单帧点云和轨迹 | [复用归档做融合](#点云融合)或[换后端重新优化](#重新优化) | 2 → 3 | 新的实验目录 |
 | 一份带真值的录包 | [比较五条建图路线](#批量评估) | 3 → 1 | `data/benchmarks/` |
 | 满意的建图结果 | [导出定位地图](#地图管理) | 4 → 1 | `maps/<地图名>/vNNN/` |
 | 正式地图和运行中的前端 | [在线定位](#在线定位) | 5 → 1 | 地图系位姿、TF、诊断 |
@@ -76,6 +77,8 @@
 
 ## 离线复测
 
+[南线历史录包](reports/forward_lidar/README.md#南线历史录包)中，04 对应 `building_full_south_upright_ascent_noisy`，03 对应 `building_full_south_upright_ascent_ideal`。两包都是水平正装 0.70 m。03 用理想 IMU 且有缺样，仅用于复现这组历史结果。旧目录名在本机保留为软链接。已有归档按原名查找，新建图归档跟随实际传入的包名。
+
 **最快体验定位的一条路线。** 已有 `building_full/v001` 和 `building_full_03` 的 Point-LIO 归档时，可以直接从这里开始。示例中地图由 `building_full_04` 建成，查询数据取自另一次同起点、同朝向的录制。
 
 1. 运行 `./navlab.sh`，选 **5 先验地图定位 → 2 离线复测**。
@@ -121,10 +124,10 @@ out="data/localization/replay_$(date +%Y%m%d_%H%M%S)"
 
 ### 终端二　提供前端数据
 
-已有同域前端时跳过这一步。用录包做演示时，选 **2 建图 → 2 实时建图 → rosbag 回放 → building_full_03 → pointlio → 开始运行**。这条命令同时启动回放、前端和建图记录器，会产生一份新的建图实验。
+已有同域前端时跳过这一步。此处用建图原包演示链路，独立跨趟评估见历史定位报告。用录包做演示时，选 **2 建图 → 2 实时建图 → rosbag 回放 → building_full_south_upright_ascent_noisy → pointlio → 开始运行**。这条命令同时启动回放、前端和建图记录器，会产生一份新的建图实验。
 
 ```bash
-./navlab.sh mapping --bag building_full_03 --mode realtime --frontend pointlio --rviz
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --mode realtime --frontend pointlio --rviz
 ```
 
 ### 终端三　确认全局定位
@@ -145,31 +148,35 @@ ros2 run tf2_ros tf2_echo map base_link
 
 ## 采集录包
 
-先确保 Gazebo 场景可用。打开三个位于仓库根目录的终端，按下表顺序运行，各终端都从菜单 **1 仿真与数据采集** 进入。示例包名 `building_full_05` 必须未被使用。
+**单终端预设**　先在宿主机执行 `./navlab.sh prepare-scene --download`，已有模型可用 `--check`。选 **1 → 5 按预设自动录包**，或执行 `./navlab.sh record-preset south_short` 试录南线短包。用 `north_inverted_50` 录北线倒装上楼，`south_upright_70` 录旧 04 的水平配置。所有预设使用带噪声 IMU，同名另存。见[完整配置与核验](recording.md)。
+
+**手动三终端默认走南线上楼**，雷达倒装 180°，扫描中心室外离地 0.50 m。启动时可选带噪声 `noisy` 或理想 `ideal`，默认 `noisy`。`record NAME` 只指定保存名称，`follow` 使用[南线航点](../src/navlab_simulation/config/waypoints.yaml)。北线各组另见[录包参数表](reports/forward_lidar/README.md#北线录包与参数)。
+
+先确保 Gazebo 场景可用。打开三个位于仓库根目录的终端，按下表顺序运行，各终端都从菜单 **1 仿真与数据采集** 进入。示例包名 `building_full_south_inverted_h50cm_ascent_noisy_repeat` 必须未被使用。
 
 | 终端 | 子菜单 | 等价命令 | 进入下一步的条件 |
 | --- | --- | --- | --- |
 | 一 | 1 启动 Gazebo → noisy | `./navlab.sh simulation imu_profile:=noisy` | 场景加载完成，传感器稳定，载体静止 |
-| 二 | 2 开始录包 | `./navlab.sh record building_full_05` | 录包端已订阅传感器 |
+| 二 | 2 开始录包 | `./navlab.sh record building_full_south_inverted_h50cm_ascent_noisy_repeat` | 录包端已订阅传感器 |
 | 三 | 3 启动航点巡航 | `./navlab.sh follow` | 等巡航结束、载体停稳 |
 
 巡航结束后先在终端二按 `Ctrl+C`，等录包写盘完成，再关闭仿真。选 **1 → 4 检查录包时间戳**，或运行下列命令。
 
 ```bash
-./navlab.sh check-bag bags/building_full_05
+./navlab.sh check-bag bags/building_full_south_inverted_h50cm_ascent_noisy_repeat
 ```
 
-在 `bags/building_full_05/` 确认存在 `metadata.yaml` 和 MCAP。需要做仿真评分时，重点看 IMU、时钟和真值是否覆盖点云的首尾时间及中间各帧。录制原始数据使用本节流程，`mapping --sim` 只创建建图实验。详见[仿真与录包说明](../src/navlab_simulation/README.md)。
+在 `bags/building_full_south_inverted_h50cm_ascent_noisy_repeat/` 确认存在 `metadata.yaml` 和 MCAP。需要做仿真评分时，重点看 IMU、时钟和真值是否覆盖点云的首尾时间及中间各帧。录制原始数据使用本节流程，`mapping --sim` 只创建建图实验。详见[仿真与录包说明](../src/navlab_simulation/README.md)。
 
 ## 离线建图
 
-选 **2 建图 → 1 离线建图 → 录包 → 前端 → 后端 → 地图精化 → 确认配置**。前端估计逐帧位姿，后端优化整段轨迹，HBA 可进一步精化。菜单只显示兼容的组合，不支持精化时会跳过该步。
+选 **2 建图 → 1 离线建图 → 录包 → 前端 → 后端 → 地图精化 → 点云融合 → 确认配置**。前端估计逐帧位姿，后端优化整段轨迹，HBA 可进一步精化。菜单只显示兼容的组合，不适用的步骤自动跳过。
 
-第一次选 `building_full_04` → `pointlio` →「无后端」→「不精化」。确认配置中应显示归档间隔 10。需要改动时选「2 修改高级参数」，确认后选「1 开始运行」。命令行也可先预览参数，再运行。
+刚按上一节录制时，直接选刚才填写的包名。以下示例使用[南线旧 04 包](reports/forward_lidar/README.md#南线历史录包)，选 `building_full_south_upright_ascent_noisy` → `pointlio` →「无后端」→「不精化」→「首点保留」。确认配置中应显示归档间隔 10。需要改动时选「2 修改高级参数」，确认后选「1 开始运行」。命令行也可先预览参数，再运行。
 
 ```bash
-./navlab.sh mapping --bag building_full_04 --frontend pointlio --stride 10 --dry-run
-./navlab.sh mapping --bag building_full_04 --frontend pointlio --stride 10
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend pointlio --stride 10 --dry-run
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend pointlio --stride 10
 ```
 
 `--dry-run` 只检查路线和输入元数据，不会验证整包时序或编译后端。运行时观察 `paired` 是否持续增加。完成后查看 `data/mapping/<包名>/<时间戳>/run.json` 中的状态和阶段路径。
@@ -177,10 +184,38 @@ ros2 run tf2_ros tf2_echo map base_link
 | 想保留什么 | 选择哪个目录 | 后续用途 |
 | --- | --- | --- |
 | 初始拼图和里程计轨迹 | `frontend/` | 预览、导出、重新优化。启用归档后还可做离线定位查询 |
+| 多帧融合或附加近距过滤的地图 | `fusion/` | 预览、导出，与原图分别查看。重新融合要使用原前端归档 |
 | 全局优化结果 | `backend/` | 预览、导出或继续精化 |
 | 精化结果 | `hba/` | 预览或导出 |
 
-仅运行过的阶段才有对应结果。若要比较不同阶段，请按同一实验时间戳查找。多阶段结果与真值时间戳精确匹配时，可在 `evaluation/metrics.csv` 里对比轨迹误差和地图 F1。使用 `./navlab.sh view` 查看最近完成的可预览结果，或用 `./navlab.sh view RUN` 指定阶段目录。
+仅运行过的阶段才有对应结果。若要比较不同阶段，请按同一实验时间戳查找。后端或 HBA 结果与真值时间戳精确匹配时，可在 `evaluation/metrics.csv` 里对比轨迹误差和地图 F1。使用 `./navlab.sh view` 查看最近完成的可预览结果，或用 `./navlab.sh view RUN` 指定阶段目录。
+
+### 点云融合
+
+**新录包**在 **2 → 1** 选择 `pointlio`、`fastlio2` 或 `dlio`，再选「无后端 → 不精化 → 点云融合」。**已有逐帧归档**在 **2 → 3** 选择原始前端目录和「无后端」，直接选择多帧融合或带近距过滤的版本。实时、后端和 HBA 路线不提供这两个选项。
+
+| 菜单 | 命令行 | 使用场景 |
+| --- | --- | --- |
+| 首点保留 | `--fusion first`，默认 | 保留每个体素最先写入的点，作为基础图 |
+| 多帧融合 | `--fusion multiframe` | 每帧投一票，选最接近均值的实测点。保留只出现过一次的体素 |
+| 多帧融合＋近距过滤 | `--fusion near20` | 实验对照。额外过滤近邻支持更强的远距点，可能误删踏面和细小障碍 |
+
+从录包运行后两种方法时自动使用 `--stride 1`，写入磁盘的逐帧点云和融合所需内存会增加。旧归档必须已经是间隔 1，缺帧时从原包重跑。只改间隔参数无法恢复丢失的帧。
+
+下面换用[北线倒装 0.50 m 上楼包](reports/forward_lidar/README.md#北线录包与参数)。若用刚从菜单录制的南线数据，请把 `bag` 改为自己的包名。
+
+```bash
+bag=building_full_north_inverted_h50cm_ascent_noisy
+./navlab.sh mapping --bag "$bag" --frontend pointlio --fusion multiframe
+./navlab.sh maps runs "$bag" pointlio
+
+# 用上一步列出的原始 frontend 路径替换占位符
+archive="data/mapping/$bag/<时间戳>/frontend"
+./navlab.sh mapping --archive "$archive" --fusion near20
+./navlab.sh maps runs near20
+```
+
+新结果写入当次运行的 `fusion/`。在 **4 → 1** 输入 `/multiframe` 或 `/near20`，核对包名和时间戳后预览或导出。原始 `frontend/` 保留。两种融合方法都沿用原轨迹，有真值时只评估一次轨迹。对楼梯先检查[踏面和板底](reports/forward_lidar/fusion.md)，不要只凭点云整齐程度或路径有解选择地图。
 
 ### 后端准备
 
@@ -198,14 +233,14 @@ ros2 run tf2_ros tf2_echo map base_link
 
 ```bash
 ./navlab.sh prepare-backend all
-./navlab.sh mapping --bag building_full_04 --frontend pointlio --backend rtabmap --refine hba
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend pointlio --backend rtabmap --refine hba
 ```
 
 ### 高级参数
 
 | 选项 | 使用时机 | 注意事项 |
 | --- | --- | --- |
-| `--stride 10` | 每 10 个配对帧保存一帧机体系扫描，原生路线按间隔采样 | 三种 LIO 默认 10。单独跑 GLIM 或 KISS-ICP 前端默认 0。想做回放时显式设正数 |
+| `--stride 10` | 每 10 个配对帧保存一帧机体系扫描，原生路线按间隔采样 | 三种 LIO 默认 10，多帧融合固定 1。单独跑 GLIM 或 KISS-ICP 前端默认 0。想做回放时显式设正数 |
 | `--voxel 0.05` | 控制累计地图体素边长，单位 m | 默认 5 cm，独立于算法内部降采样 |
 | `--frames 200` | 只跑前 200 帧检查链路 | 0 表示全部。限帧结果可能只有部分路线 |
 | `--rviz` | 查看图形结果 | 实时模式边跑边看，离线模式结束后查看末阶段 |
@@ -216,7 +251,7 @@ ros2 run tf2_ros tf2_echo map base_link
 选 **2 建图 → 2 实时建图**，选择录包回放或 Gazebo 巡航，再选前端。下面两条命令任选一条。
 
 ```bash
-./navlab.sh mapping --bag building_full_03 --mode realtime --frontend pointlio --rviz
+./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --mode realtime --frontend pointlio --rviz
 ./navlab.sh mapping --sim --frontend pointlio --rviz
 ```
 
@@ -224,7 +259,7 @@ ros2 run tf2_ros tf2_echo map base_link
 
 ## 重新优化
 
-选 **2 建图 → 3 重新优化 → LIO 前端归档 → 后端与精化**。输入目录里需要有 `run.json`、`frontend.tum`、`clouds/`。仅有累计地图 `map.pcd` 无法恢复逐帧观测。
+选 **2 建图 → 3 复用前端归档 → LIO 前端归档 → 后端与精化**。如需只重做点云融合，见[点云融合](#点云融合)。输入目录里需要有 `run.json`、`frontend.tum`、`clouds/`。仅有累计地图 `map.pcd` 无法恢复逐帧观测。
 
 ```bash
 ./navlab.sh maps runs building_full_03 pointlio
@@ -237,12 +272,12 @@ archive=data/mapping/building_full_03/20261227_083143_812205/frontend
 
 ## 地图管理
 
-1. 选 **4 地图管理 → 1 建图结果**，输入 `/pointlio building_full_04`。筛选也会匹配 `building_full_04_short`，核对完整包名、时间戳和阶段目录。先用 RViz 查看，关闭后重新打开菜单，回到同一条结果选「导出为定位地图」。
+1. 选 **4 地图管理 → 1 建图结果**，输入 `/pointlio` 加本次建图的包名，例如 `/pointlio building_full_south_upright_ascent_noisy`。早期归档按旧名 `/pointlio building_full_04` 搜索，注意排除短包。核对时间戳和阶段目录。先用 RViz 查看，关闭后重新打开菜单，回到同一条结果选「导出为定位地图」。
 2. 输入地图名，如 `building_full`。首版为 `v001`，同名再次导出会新增版本。限帧或中断保存的仿真结果需输入 `yes` 确认。记下导出时显示的版本号，替换下方示例中的 `v001`。
 3. 选 **4 → 2 地图库**，核对版本、来源和点数，选择校验或 RViz 查看。复现实验时写全版本号，仅写名称会读取最新版本。
 
 ```bash
-./navlab.sh maps runs pointlio building_full_04
+./navlab.sh maps runs pointlio building_full_south_upright_ascent_noisy
 ./navlab.sh maps list
 ./navlab.sh maps info building_full/v001
 ./navlab.sh maps check building_full/v001
@@ -264,7 +299,7 @@ archive=data/mapping/building_full_03/20261227_083143_812205/frontend
 ./navlab.sh prepare-backend kiss_slam
 
 # 执行批量评估
-./navlab.sh benchmark bags/building_full_04 --stride 10
+./navlab.sh benchmark bags/building_full_south_upright_ascent_noisy --stride 10
 ```
 
 等终端打印 `index.html` 路径。结果在 `data/benchmarks/<批次>/reports/<报告时间>/`。需要重新生成报告时选 **3 → 2**，或运行 `./navlab.sh report BATCH`，其中 `BATCH` 是含 `benchmark.json` 的批次目录。详见[离线后端设计](backend_design.md)。
@@ -274,7 +309,7 @@ archive=data/mapping/building_full_03/20261227_083143_812205/frontend
 | 现象 | 先查哪里 |
 | --- | --- |
 | 宿主机打开菜单正常，开始任务时报容器错误 | 用 `docker ps -a` 确认 `lidar-simulation` 已创建并运行，容器内 `/workspace` 指向当前仓库 |
-| 更改源码后行为没变 | 给会触发工作区构建的命令加 `NAVLAB_REBUILD=1`，例如 `NAVLAB_REBUILD=1 ./navlab.sh mapping --bag building_full_04 --frontend pointlio` |
+| 更改源码后行为没变 | 给会触发工作区构建的命令加 `NAVLAB_REBUILD=1`，例如 `NAVLAB_REBUILD=1 ./navlab.sh mapping --bag building_full_south_upright_ascent_noisy --frontend pointlio` |
 | 找不到后端或构建缺库 | 检查[第三方源码](../src/third_party/README.md)，用对应的 `prepare-backend` 目标准备依赖 |
 | HBA 提示采样不足 | 减小采样间隔或增加输入帧数。已经稀疏归档的扫描无法靠减小间隔补回，需要从原包重新归档 |
 | 实时回放播完后终端仍在等待 | 看到保存完成后关闭 RViz |
@@ -292,4 +327,4 @@ archive=data/mapping/building_full_03/20261227_083143_812205/frontend
 ./navlab.sh localize --help
 ```
 
-直接启动独立前端可用 `./navlab.sh pointlio source:=bag bag:=bags/building_full_03 mode:=offline rviz:=true`，参数沿用 ROS launch 的 `名称:=值` 写法，结果写入 `data/pointlio/`。独立后端使用 `./navlab.sh backend INPUT`，按[后端说明](backend_design.md)提供归档和选项。日常单路线实验优先用 `mapping`，可以在一个实验目录中保留各阶段结果。
+直接启动独立前端可用 `./navlab.sh pointlio source:=bag bag:=bags/building_full_south_upright_ascent_noisy mode:=offline rviz:=true`，参数沿用 ROS launch 的 `名称:=值` 写法，结果写入 `data/pointlio/`。独立后端使用 `./navlab.sh backend INPUT`，按[后端说明](backend_design.md)提供归档和选项。日常单路线实验优先用 `mapping`，可以在一个实验目录中保留各阶段结果。

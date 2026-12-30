@@ -30,15 +30,18 @@ def generate_launch_description():
     def start_bridge(context):
         delay = float(LaunchConfiguration('stage_delay').perform(context))
         if not delay:
-            return [bridge, follower]
+            return [mount, bridge, follower]
         return [TimerAction(period=delay, actions=[
-            bridge,
+            mount, bridge,
             TimerAction(period=delay, actions=[follower],
                         condition=IfCondition(LaunchConfiguration('follow'))),
         ])]
 
     # Delayed actions retain launch configurations but not the enclosing group's environment.
     partition = {'GZ_PARTITION': os.environ['GZ_PARTITION']} if 'GZ_PARTITION' in os.environ else {}
+    mount = Node(
+        package='navlab_simulation', executable='lidar_mount',
+        on_exit=Shutdown(reason='LiDAR frame conversion exited'))
     bridge = Node(
         additional_env=partition,
         package='ros_gz_bridge', executable='parameter_bridge',
@@ -49,7 +52,7 @@ def generate_launch_description():
         arguments=[LaunchConfiguration('waypoints')], parameters=sim_time,
         condition=IfCondition(LaunchConfiguration('follow')))
     return LaunchDescription([
-        DeclareLaunchArgument('imu_profile', default_value='ideal', choices=['ideal', 'noisy']),
+        DeclareLaunchArgument('imu_profile', default_value='noisy', choices=['ideal', 'noisy']),
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('follow', default_value='false'),

@@ -24,5 +24,8 @@ install(DIRECTORY config launch models rviz worlds
 install(PROGRAMS scripts/follow_waypoints.py
   DESTINATION lib/${PROJECT_NAME}
   RENAME follow_waypoints)
+install(PROGRAMS scripts/lidar_mount.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME lidar_mount)
 
 ament_package()
