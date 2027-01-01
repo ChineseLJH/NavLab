@@ -209,9 +209,9 @@ On GitHub, open the [rerun report](docs/reports/backend_04/source_run/index.html
 
 **Does a path across a staircase follow the treads?** On [run 04](docs/reports/forward_lidar/fusion.md), all three fusion methods scored above 99% map F1, and PCT found paths in both directions between floors 3 and 4. Yet at [100 sampled positions on the multi-frame paths](docs/reports/forward_lidar/fusion.md#八路径实际取了哪一层), **86 heights came from the underside of a step**. We could not confirm that any of the other 14 came from the corresponding tread.
 
-[![Cross-sections of step 3 showing the tread in blue and the underside in orange. Their vertical order reverses after mapping. Filtering removes most of the blue points.](docs/reports/forward_lidar/fusion_layers.png)](docs/reports/forward_lidar/fusion.md#七换到水平安装再验一次)
+[![Cross-sections of step 3 showing the tread in blue and the underside in orange. Their vertical order reverses after mapping. Filtering removes most of the blue points.](docs/reports/forward_lidar/fusion_layers_en.svg)](docs/reports/forward_lidar/fusion.md#七换到水平安装再验一次)
 
-*Left to right, the plots show the same step projected with ground-truth poses, fused using Point-LIO poses, then filtered to favor closer observations. Blue dots mark the tread. Orange squares mark the underside.*
+*The first two panels show the [same 623 returns](docs/reports/forward_lidar/fusion_step.csv) projected with ground-truth poses and Point-LIO poses, respectively. The third shows the 293 returns retained by the near-range filter.*
 
 The LiDAR saw the underside first and the tread from above about 52 seconds later. Pose errors placed the underside above the tread in the map. Filtering reduced the number of verified tread points in this sample from **254 to 9**. To investigate, keep the default first-point-per-voxel map as a baseline and [compare fusion settings](docs/workflows.md#点云融合) on the same archive of individual scans.
 
