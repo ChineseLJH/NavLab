@@ -1,14 +1,14 @@
 # NavLab 文档
 
-[项目首页](../README.md) · [操作手册](workflows.md) · [接口总表](module_io.md) · [实验报告](reports/README.md)
+[项目首页](../README.zh-CN.md) · [操作手册](workflows.md) · [接口总表](module_io.md) · [实验报告](reports/README.md)
 
-第一次使用先看[开发容器和源码准备](../README.md#1-准备开发容器和源码)。已有数据时，从下面对应的一行开始。
+第一次使用先看[开发容器和源码准备](../README.zh-CN.md#1-准备开发容器和源码)。已有数据时，从下面对应的一行开始。
 
 ## 按任务查找
 
 | 现有输入 | 要做的事 | 得到的结果 |
 | --- | --- | --- |
-| 初次复现建筑实验 | [准备场景、自动录包并建图](recording.md) · [场景与算法来源](../README.md#致谢与来源) | 五个模型文件、带噪声录包、核验结果和地图 |
+| 初次复现建筑实验 | [准备场景、自动录包并建图](recording.md) · [场景与算法来源](../README.zh-CN.md#致谢与来源) | 五个模型文件、带噪声录包、核验结果和地图 |
 | 报告中的北线、南线、安装角或旧包编号 | [查找对应的 rosbag 和录制参数](reports/forward_lidar/README.md#录包命名) | 菜单包名、路线、方向、高度及 IMU |
 | Gazebo 场景和航点 | [录制并检查数据](workflows.md#采集录包) | 带时钟、点云、IMU 和真值的 MCAP |
 | 原始录包 | [离线建图](workflows.md#离线建图) 或 [实时回放](workflows.md#实时建图) | 点云、轨迹和本次运行记录 |
@@ -36,6 +36,7 @@
 
 ## 维护约定
 
+- 根目录的[英文首页](../README.md)和[中文首页](../README.zh-CN.md)共用图片、实验报告和数据。更新项目进度、快速开始命令或实验指标时同步两版。中文文档引用首页章节时链接到中文版。
 - 新增文件先看[目录与命名约定](development.md)，其中列出实验编号、楼层图、测试和 ROS 2 启动文件的命名示例。
 - 启动命令和菜单操作集中在[操作手册](workflows.md)。包内 README 说明该模块的输入、输出、参数和限制。
 - 模块边界变化时按[更新清单](module_io.md#更新清单)同步接口、架构和测试。在仓库根运行 `python3 -m unittest discover -s src/navlab_bringup/test -p test_module_io.py`，完整单元测试用 `./navlab.sh test`。

@@ -1,6 +1,6 @@
 # 在本地复现 BuildingFull 录包
 
-[项目首页](../README.md) · [历史包名和帧数](reports/forward_lidar/README.md#录包命名) · [采集与建图操作](workflows.md#采集录包) · [场景与算法致谢](../README.md#致谢与来源)
+[项目首页](../README.zh-CN.md) · [历史包名和帧数](reports/forward_lidar/README.md#录包命名) · [采集与建图操作](workflows.md#采集录包) · [场景与算法致谢](../README.zh-CN.md#致谢与来源)
 
 第一次建议先录 `south_short` 检查环境。复查[楼梯点云](reports/forward_lidar/fusion.md)用 `north_inverted_50` 和 `south_upright_70`。已有原始 MCAP 时可跳到[用录包建图](#用录包建图)，无需安装场景。
 
@@ -60,7 +60,7 @@ git -C ~/Datasets/Gazebo/repos/legbot checkout 44eddc6646213f04181811cee406d270e
 
 ## 2. 选预设并录制
 
-按[快速开始](../README.md#1-准备开发容器和源码)启动开发容器。录包用 Gazebo GPU 雷达，仍需可用的 GPU 渲染环境。只录包时根脚本按需构建仿真包，建图前按快速开始恢复第三方源码。以下命令在仓库根目录运行，宿主机通过运行中的 `lidar-simulation` 容器执行。菜单入口为 **1 仿真与数据采集 → 5 按预设自动录包**。同域不要另开仿真、回放、录包或巡航。
+按[快速开始](../README.zh-CN.md#1-准备开发容器和源码)启动开发容器。录包用 Gazebo GPU 雷达，仍需可用的 GPU 渲染环境。只录包时根脚本按需构建仿真包，建图前按快速开始恢复第三方源码。以下命令在仓库根目录运行，宿主机通过运行中的 `lidar-simulation` 容器执行。菜单入口为 **1 仿真与数据采集 → 5 按预设自动录包**。同域不要另开仿真、回放、录包或巡航。
 
 ```bash
 ./navlab.sh record-preset --list

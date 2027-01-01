@@ -18,7 +18,7 @@
 | 在线定位与离线复测启动 | [run_localization.sh](scripts/run_localization.sh) |
 | 单次建图与批量评估 | [mapping.py](scripts/mapping.py) · [benchmark.py](scripts/benchmark.py) |
 
-[快速开始](../../README.md#2-生成两份录包)用 [synthetic_bags.py](scripts/synthetic_bags.py) 直接写两份 MCAP。该工具无需运行 Gazebo，输出不含控制指令和 TF。
+[快速开始](../../README.zh-CN.md#2-生成两份录包)用 [synthetic_bags.py](scripts/synthetic_bags.py) 直接写两份 MCAP。该工具无需运行 Gazebo，输出不含控制指令和 TF。
 
 ## 组合方式
 

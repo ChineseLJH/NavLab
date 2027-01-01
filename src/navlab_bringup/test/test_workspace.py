@@ -65,7 +65,7 @@ class WorkspaceTest(unittest.TestCase):
                 self.assertIn(f']({report.relative_to(reports)})', index)
 
     def test_documented_local_paths(self):
-        pages = [ROOT / 'README.md', ROOT / 'experiments/README.md']
+        pages = [ROOT / 'README.md', ROOT / 'README.zh-CN.md', ROOT / 'experiments/README.md']
         pages.extend((ROOT / 'docs').rglob('*.md'))
         pages.extend((ROOT / 'src').glob('*/README.md'))
         for page in pages:
