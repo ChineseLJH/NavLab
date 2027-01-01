@@ -27,7 +27,7 @@ NavLab is a **ROS 2 platform for evaluating 3D LiDAR mapping and localization** 
 
 **Continuous tracking.** In a separate test, we built the map with one recording and localized against it with a second recording of the same route. [GICP accepted all 275 updates](docs/reports/bbs_initialization/README.md#持续定位与接口回归) with a 3D position RMSE of **6.41 cm**.
 
-**Planning.** A [single-floor Nav2 experiment](docs/reports/navigation_04/README.md) used a start position from the localization replay to plan a path to the entrance on a static grid. The grid came from a height projection of the point cloud. [Ground segmentation](docs/reports/ground_segmentation/README.md) and [label validation](src/navlab_perception/README.md) run separately.
+**Planning.** [Automatic floor extraction](docs/reports/auto_floors/README.md) uses PCT to produce horizontal sections and test routes between floors offline. A [single-floor Nav2 experiment](docs/reports/navigation_04/README.md) used a start position from the localization replay to plan a path to the entrance on a static grid. The grid came from a height projection of the point cloud. [Ground segmentation](docs/reports/ground_segmentation/README.md) and [label validation](src/navlab_perception/README.md) run separately.
 
 The planner returns a path without issuing velocity commands. Online planning and motion control are still pending. Gazebo simulates a sensor rig with six degrees of freedom. Quadruped gait, stair climbing and navigation on physical hardware remain untested.
 

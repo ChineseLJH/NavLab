@@ -41,6 +41,7 @@ class WorkspaceTest(unittest.TestCase):
         for args, expected in [
             (['localize'], '--replay'),
             (['maps', '--help'], 'export'),
+            (['floors', '--help'], 'PCT'),
             (['mapping', '--sim', '--frontend', 'pointlio', '--dry-run'], 'realtime'),
         ]:
             with self.subTest(args=args):

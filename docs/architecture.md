@@ -10,7 +10,7 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 | --- | --- | --- |
 | A · 未知环境避障与采集 | Gazebo 场景 → [南线手动巡航或南北线自动预设](reports/forward_lidar/README.md#录包命名) → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
 | B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据 |
-| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
+| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。[PCT 自动分层](reports/auto_floors/README.md)从点云独立提取楼层并做双向搜索。在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
 
 **A · 先到点，再探索**　后续计划先在无先验地图的环境中实现相对目标避障，再由探索模块自主选择下一个目标。两种任务都可为 B 采集数据。
 
@@ -41,7 +41,7 @@ flowchart TD
     basic -->|LIO 逐帧归档| backend["可选的全局优化"]
     bag -->|GLIM 或 KISS-SLAM 原生流程| backend
     basic --> export["三维定位地图导出"]
-    basic -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤"]
+    basic -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤和孤立空格保点"]
     fusion --> export
     backend --> export
     export --> maps[("版本化地图")]
@@ -59,6 +59,9 @@ flowchart TD
     odom -->|同戳位姿和机体系扫描| loc
     maps -.->|规划中的分层导航地图| planner["全局路径规划"]
     maps -->|04 完整 XYZ| trav["离线 PCT 或 DFKI 可通行图"]
+    maps --> floors["PCT 离线自动分层"]
+    fusion --> floors
+    floors -->|自动选点与双向搜索| traces
     trav -->|三维起终点搜索| traces["离线路径与断点复核"]
     maps -->|北线各安装角单图与同系 PCT 栅格| body["机身硬约束"]
     body -->|单图双向搜索| traces
@@ -75,7 +78,7 @@ flowchart TD
 
 具体数据来源、必需输入、输出与消费者见[模块输入输出总表](module_io.md)。
 
-NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。[navlab_perception](../src/navlab_perception/README.md) 仅提供离线地面标签校验。可通行性评估尚未接入。
+NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。[navlab_perception](../src/navlab_perception/README.md) 仅提供离线地面标签校验。可通行性评估目前仅供离线实验。
 
 | `src/` 下的目录 | 职责 | 使用场景 |
 | --- | --- | --- |
@@ -107,4 +110,4 @@ map → odom → base_link → 传感器坐标系
 
 ## 本地数据
 
-工作区的 `bags/` 保存录制数据，`data/` 保存运行结果，`maps/<名称>/vNNN/` 保存独立的[三维定位地图版本](../src/navlab_mapping/README.md#三维定位地图库)。正式地图尚未包含楼层关系与导航栅格。C4 的实验栅格单独保存在 `data/navigation/`。三个目录均由 Git 忽略。
+工作区的 `bags/` 保存录制数据，`data/` 保存运行结果，`maps/<名称>/vNNN/` 保存独立的[三维定位地图版本](../src/navlab_mapping/README.md#三维定位地图库)。正式地图尚未包含楼层关系与导航栅格。C4 的实验栅格与 PCT 分层结果可单独保存在 `data/navigation/`。三个目录均由 Git 忽略。

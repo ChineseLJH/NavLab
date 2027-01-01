@@ -1,0 +1,974 @@
+{
+  "runs": {
+    "down": {
+      "version": 2,
+      "source": "maps/building_full_north_vertical_forward_descent_noisy/v001/map.pcd",
+      "points": 1833267,
+      "sha256": "fc2f3d992929ec76c8c034620ca10a0bd8d032d1ece11a4b3ef2ec94d4de1640",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -5.152838706970215,
+        "initial_slices": 13,
+        "retained_slices": 7
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -4.87109375,
+          "area_m2": 530.8900000000001,
+          "target_m": [
+            11.343398666381836,
+            -13.42483434677124,
+            -4.9140625
+          ]
+        },
+        {
+          "z_m": -3.443359375,
+          "area_m2": 110.49000000000002,
+          "target_m": [
+            -2.0566013336181648,
+            -6.42483434677124,
+            -3.44921875
+          ]
+        },
+        {
+          "z_m": -2.046875,
+          "area_m2": 170.85000000000002,
+          "target_m": [
+            1.1433986663818345,
+            -4.52483434677124,
+            -2.04296875
+          ]
+        },
+        {
+          "z_m": -0.69091796875,
+          "area_m2": 153.37000000000003,
+          "target_m": [
+            0.7433986663818359,
+            -4.52483434677124,
+            -0.69677734375
+          ]
+        }
+      ],
+      "review": [
+        {
+          "z_m": 0.7734375,
+          "area_m2": 169.42000000000004,
+          "reason": "no_upper_observation_over_stacked_surface"
+        }
+      ],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.12109375,
+          "status": "found",
+          "length_m": 32.749465473346575
+        },
+        "2to1": {
+          "max_dz_m": 0.12109375,
+          "status": "found",
+          "length_m": 32.816447409065425
+        },
+        "2to3": {
+          "max_dz_m": 0.154296875,
+          "status": "found",
+          "length_m": 30.833780553602587
+        },
+        "3to2": {
+          "max_dz_m": 0.154296875,
+          "status": "found",
+          "length_m": 30.835826623837626
+        },
+        "3to4": {
+          "status": "no_valid_path"
+        },
+        "4to3": {
+          "status": "no_valid_path"
+        },
+        "1to4": {
+          "status": "no_valid_path"
+        },
+        "4to1": {
+          "status": "no_valid_path"
+        }
+      }
+    },
+    "inv70": {
+      "version": 2,
+      "source": "maps/building_full_north_inverted_ascent_noisy/v001/map.pcd",
+      "points": 2137801,
+      "sha256": "c510f4a23053a336e9674176ba630a0737bbebe56fc01550d1a94aaac22558c5",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.7342796325683594,
+        "initial_slices": 12,
+        "retained_slices": 6
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.68359375,
+          "area_m2": 721.9400000000002,
+          "target_m": [
+            11.180430221557618,
+            -28.247203826904297,
+            -0.6884765625
+          ]
+        },
+        {
+          "z_m": 0.75439453125,
+          "area_m2": 113.15000000000002,
+          "target_m": [
+            7.480430221557618,
+            -42.2472038269043,
+            0.73779296875
+          ]
+        },
+        {
+          "z_m": 2.1953125,
+          "area_m2": 160.33000000000004,
+          "target_m": [
+            5.680430221557618,
+            -41.2472038269043,
+            2.1953125
+          ]
+        },
+        {
+          "z_m": 3.568359375,
+          "area_m2": 146.87000000000003,
+          "target_m": [
+            4.480430221557617,
+            -40.2472038269043,
+            3.556640625
+          ]
+        }
+      ],
+      "review": [],
+      "queries": {
+        "1to2": {
+          "status": "no_valid_path"
+        },
+        "2to1": {
+          "status": "no_valid_path"
+        },
+        "2to3": {
+          "max_dz_m": 0.142578125,
+          "status": "found",
+          "length_m": 29.37361791711796
+        },
+        "3to2": {
+          "max_dz_m": 0.1494140625,
+          "status": "found",
+          "length_m": 29.36068742373289
+        },
+        "3to4": {
+          "status": "no_valid_path"
+        },
+        "4to3": {
+          "status": "no_valid_path"
+        },
+        "1to4": {
+          "status": "no_valid_path"
+        },
+        "4to1": {
+          "status": "no_valid_path"
+        }
+      }
+    },
+    "near20": {
+      "version": 2,
+      "source": "data/mapping/building_full_north_inverted_h50cm_ascent_noisy/20261230_150312_395035/fusion/map.pcd",
+      "points": 1535122,
+      "sha256": "1988bd492540872ffa6de65d59501995821ab4c19dc33fd6e3391b3ee755ad32",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.516980767250061,
+        "initial_slices": 12,
+        "retained_slices": 7
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.487060546875,
+          "area_m2": 509.7000000000001,
+          "target_m": [
+            9.862726211547852,
+            -27.733427047729492,
+            -0.488525390625
+          ]
+        },
+        {
+          "z_m": 0.96142578125,
+          "area_m2": 111.07000000000002,
+          "target_m": [
+            7.562726211547852,
+            -42.53342704772949,
+            0.95361328125
+          ]
+        },
+        {
+          "z_m": 2.37890625,
+          "area_m2": 134.92000000000002,
+          "target_m": [
+            6.062726211547852,
+            -43.03342704772949,
+            2.384765625
+          ]
+        },
+        {
+          "z_m": 3.73828125,
+          "area_m2": 125.10000000000002,
+          "target_m": [
+            5.162726211547851,
+            -36.73342704772949,
+            3.7109375
+          ]
+        }
+      ],
+      "review": [],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.12255859375,
+          "status": "found",
+          "length_m": 32.24960592370731
+        },
+        "2to1": {
+          "max_dz_m": 0.13427734375,
+          "status": "found",
+          "length_m": 32.31223469655624
+        },
+        "2to3": {
+          "max_dz_m": 0.140625,
+          "status": "found",
+          "length_m": 27.902514249961214
+        },
+        "3to2": {
+          "max_dz_m": 0.140625,
+          "status": "found",
+          "length_m": 27.913167363725258
+        },
+        "3to4": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 35.13880623999579
+        },
+        "4to3": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 35.087455285721646
+        },
+        "1to4": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 83.79030226822121
+        },
+        "4to1": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 83.79864089714947
+        }
+      }
+    },
+    "north": {
+      "version": 2,
+      "source": "maps/building_full_north_inverted_h50cm_ascent_noisy/v001/map.pcd",
+      "points": 1844894,
+      "sha256": "f88749609205c44ab8e1877800474b48a3a7f9f0f928d00024b86361aaeb279c",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.5174030065536499,
+        "initial_slices": 12,
+        "retained_slices": 5
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.483642578125,
+          "area_m2": 611.5700000000002,
+          "target_m": [
+            11.863014221191406,
+            -27.730634689331055,
+            -0.48388671875
+          ]
+        },
+        {
+          "z_m": 0.96435546875,
+          "area_m2": 111.32000000000002,
+          "target_m": [
+            7.563014221191406,
+            -42.53063468933105,
+            0.96923828125
+          ]
+        },
+        {
+          "z_m": 2.384765625,
+          "area_m2": 144.01000000000002,
+          "target_m": [
+            6.863014221191406,
+            -42.230634689331055,
+            2.408203125
+          ]
+        },
+        {
+          "z_m": 3.755859375,
+          "area_m2": 141.89000000000001,
+          "target_m": [
+            4.363014221191406,
+            -39.830634689331056,
+            3.75390625
+          ]
+        }
+      ],
+      "review": [],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.11669921875,
+          "status": "found",
+          "length_m": 33.216152510717734
+        },
+        "2to1": {
+          "max_dz_m": 0.136474609375,
+          "status": "found",
+          "length_m": 33.22992609026781
+        },
+        "2to3": {
+          "max_dz_m": 0.154296875,
+          "status": "found",
+          "length_m": 27.375676885608463
+        },
+        "3to2": {
+          "max_dz_m": 0.14453125,
+          "status": "found",
+          "length_m": 27.453510814062454
+        },
+        "3to4": {
+          "status": "no_valid_path"
+        },
+        "4to3": {
+          "status": "no_valid_path"
+        },
+        "1to4": {
+          "status": "no_valid_path"
+        },
+        "4to1": {
+          "status": "no_valid_path"
+        }
+      }
+    },
+    "short": {
+      "version": 2,
+      "source": "data/mapping/building_full_north_inverted_h50cm_ascent_noisy/20261230_150649_674595/fusion/map.pcd",
+      "points": 77419,
+      "sha256": "def9c0c24a19fc9f033bae2c499b60191b4ecdde69edb9cde48fe16c46d17663",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.5183990597724915,
+        "initial_slices": 10,
+        "retained_slices": 2
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.497314453125,
+          "area_m2": 29.420000000000005,
+          "target_m": [
+            2.478175163269043,
+            -0.04345016479492081,
+            -0.497314453125
+          ]
+        }
+      ],
+      "review": [],
+      "queries": {}
+    },
+    "south": {
+      "version": 2,
+      "source": "maps/building_full/v001/map.pcd",
+      "points": 2509225,
+      "sha256": "66144c707df6a81301d0071213dd1dcfb5191280b25fb0b0940eb990a2299b40",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.7204895615577698,
+        "initial_slices": 13,
+        "retained_slices": 7
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.66796875,
+          "area_m2": 1025.7700000000002,
+          "target_m": [
+            29.64247283935547,
+            4.584642982482912,
+            -0.6337890625
+          ]
+        },
+        {
+          "z_m": 0.8134765625,
+          "area_m2": 84.53000000000002,
+          "target_m": [
+            38.842472839355466,
+            -1.1153570175170895,
+            0.77734375
+          ]
+        },
+        {
+          "z_m": 2.251953125,
+          "area_m2": 179.81000000000003,
+          "target_m": [
+            39.94247283935547,
+            -7.1153570175170895,
+            2.25
+          ]
+        },
+        {
+          "z_m": 3.755859375,
+          "area_m2": 155.60000000000002,
+          "target_m": [
+            40.24247283935547,
+            -6.01535701751709,
+            3.75390625
+          ]
+        }
+      ],
+      "review": [
+        {
+          "z_m": 5.17578125,
+          "area_m2": 69.56000000000002,
+          "reason": "no_upper_observation_over_stacked_surface"
+        }
+      ],
+      "queries": {
+        "1to2": {
+          "status": "no_valid_path"
+        },
+        "2to1": {
+          "status": "no_valid_path"
+        },
+        "2to3": {
+          "status": "no_valid_path"
+        },
+        "3to2": {
+          "status": "no_valid_path"
+        },
+        "3to4": {
+          "max_dz_m": 0.125,
+          "status": "found",
+          "length_m": 32.78101371938447
+        },
+        "4to3": {
+          "max_dz_m": 0.125,
+          "status": "found",
+          "length_m": 32.78366858938632
+        },
+        "1to4": {
+          "status": "no_valid_path"
+        },
+        "4to1": {
+          "status": "no_valid_path"
+        }
+      }
+    },
+    "tilt30": {
+      "version": 2,
+      "source": "maps/building_full_north_tilt30deg_ascent_noisy/v001/map.pcd",
+      "points": 2201784,
+      "sha256": "607155301a4e5b157adbf7fed42a6f726e8c3db1495c6cd704aef4a36556f9ff",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.7636457085609436,
+        "initial_slices": 13,
+        "retained_slices": 7
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.69189453125,
+          "area_m2": 590.8800000000001,
+          "target_m": [
+            11.956914520263673,
+            -27.723247528076172,
+            -0.70751953125
+          ]
+        },
+        {
+          "z_m": 0.7119140625,
+          "area_m2": 111.61000000000003,
+          "target_m": [
+            7.456914520263672,
+            -42.32324752807617,
+            0.69140625
+          ]
+        },
+        {
+          "z_m": 2.15625,
+          "area_m2": 166.28000000000003,
+          "target_m": [
+            3.856914520263672,
+            -40.82324752807617,
+            2.15234375
+          ]
+        },
+        {
+          "z_m": 3.6640625,
+          "area_m2": 143.45000000000002,
+          "target_m": [
+            4.356914520263672,
+            -40.12324752807617,
+            3.6640625
+          ]
+        }
+      ],
+      "review": [
+        {
+          "z_m": 5.109375,
+          "area_m2": 95.82000000000002,
+          "reason": "no_upper_observation_over_stacked_surface"
+        }
+      ],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.1318359375,
+          "status": "found",
+          "length_m": 33.535132725043226
+        },
+        "2to1": {
+          "max_dz_m": 0.120849609375,
+          "status": "found",
+          "length_m": 33.53706877570346
+        },
+        "2to3": {
+          "status": "no_valid_path"
+        },
+        "3to2": {
+          "status": "no_valid_path"
+        },
+        "3to4": {
+          "status": "no_valid_path"
+        },
+        "4to3": {
+          "status": "no_valid_path"
+        },
+        "1to4": {
+          "status": "no_valid_path"
+        },
+        "4to1": {
+          "status": "no_valid_path"
+        }
+      }
+    },
+    "tilt45": {
+      "version": 2,
+      "source": "maps/building_full_north_tilt45deg_ascent_noisy/v001/map.pcd",
+      "points": 2210992,
+      "sha256": "1663bb05e14715a9f77570ef1e7c30291743e24e7fc70eac3c6c0fdb75cb26a8",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.784412145614624,
+        "initial_slices": 13,
+        "retained_slices": 6
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.693359375,
+          "area_m2": 512.9700000000001,
+          "target_m": [
+            11.77362289428711,
+            -27.52878646850586,
+            -0.6982421875
+          ]
+        },
+        {
+          "z_m": 0.7109375,
+          "area_m2": 111.70000000000002,
+          "target_m": [
+            7.47362289428711,
+            -42.32878646850586,
+            0.68359375
+          ]
+        },
+        {
+          "z_m": 2.150390625,
+          "area_m2": 169.67000000000004,
+          "target_m": [
+            4.27362289428711,
+            -40.92878646850586,
+            2.12109375
+          ]
+        },
+        {
+          "z_m": 3.67578125,
+          "area_m2": 141.31000000000003,
+          "target_m": [
+            4.473622894287109,
+            -40.52878646850586,
+            3.669921875
+          ]
+        }
+      ],
+      "review": [
+        {
+          "z_m": 5.1015625,
+          "area_m2": 43.10000000000001,
+          "reason": "no_upper_observation_over_stacked_surface"
+        }
+      ],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.14599609375,
+          "status": "found",
+          "length_m": 33.539240642688874
+        },
+        "2to1": {
+          "max_dz_m": 0.1239013671875,
+          "status": "found",
+          "length_m": 33.510600827063456
+        },
+        "2to3": {
+          "max_dz_m": 0.1396484375,
+          "status": "found",
+          "length_m": 30.79904223692349
+        },
+        "3to2": {
+          "max_dz_m": 0.1396484375,
+          "status": "found",
+          "length_m": 30.791963004799126
+        },
+        "3to4": {
+          "status": "no_valid_path"
+        },
+        "4to3": {
+          "status": "no_valid_path"
+        },
+        "1to4": {
+          "status": "no_valid_path"
+        },
+        "4to1": {
+          "status": "no_valid_path"
+        }
+      }
+    },
+    "vertical": {
+      "version": 2,
+      "source": "maps/building_full_north_vertical_forward_ascent_noisy/v001/map.pcd",
+      "points": 2092372,
+      "sha256": "153565c00fff231bdcec1e8bcddab037189e3d4433efeaea82c387493a887fb3",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.7738123536109924,
+        "initial_slices": 13,
+        "retained_slices": 8
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.69091796875,
+          "area_m2": 485.2800000000001,
+          "target_m": [
+            11.95483341217041,
+            -27.43201446533203,
+            -0.68408203125
+          ]
+        },
+        {
+          "z_m": 0.71630859375,
+          "area_m2": 109.20000000000002,
+          "target_m": [
+            7.75483341217041,
+            -42.93201446533203,
+            0.70068359375
+          ]
+        },
+        {
+          "z_m": 2.1484375,
+          "area_m2": 151.42000000000002,
+          "target_m": [
+            6.854833412170411,
+            -40.23201446533203,
+            2.111328125
+          ]
+        },
+        {
+          "z_m": 3.673828125,
+          "area_m2": 141.15000000000003,
+          "target_m": [
+            4.65483341217041,
+            -40.53201446533203,
+            3.669921875
+          ]
+        }
+      ],
+      "review": [
+        {
+          "z_m": 5.12109375,
+          "area_m2": 97.70000000000002,
+          "reason": "no_upper_observation_over_stacked_surface"
+        }
+      ],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.122802734375,
+          "status": "found",
+          "length_m": 34.34696068818094
+        },
+        "2to1": {
+          "max_dz_m": 0.11767578125,
+          "status": "found",
+          "length_m": 34.347940042131036
+        },
+        "2to3": {
+          "max_dz_m": 0.12890625,
+          "status": "found",
+          "length_m": 29.639302644186806
+        },
+        "3to2": {
+          "max_dz_m": 0.1337890625,
+          "status": "found",
+          "length_m": 29.682932213598406
+        },
+        "3to4": {
+          "max_dz_m": 0.1328125,
+          "status": "found",
+          "length_m": 36.732931108834265
+        },
+        "4to3": {
+          "max_dz_m": 0.1328125,
+          "status": "found",
+          "length_m": 36.69509376757891
+        },
+        "1to4": {
+          "max_dz_m": 0.1337890625,
+          "status": "found",
+          "length_m": 84.59297277596711
+        },
+        "4to1": {
+          "max_dz_m": 0.1337890625,
+          "status": "found",
+          "length_m": 84.5405258012513
+        }
+      }
+    }
+  },
+  "cross": {
+    "near20_targets_from_north": {
+      "1to2": {
+        "max_dz_m": 0.115234375,
+        "status": "found",
+        "length_m": 33.06809988850864
+      },
+      "2to1": {
+        "max_dz_m": 0.126861572265625,
+        "status": "found",
+        "length_m": 33.11088611474072
+      },
+      "2to3": {
+        "max_dz_m": 0.140625,
+        "status": "found",
+        "length_m": 27.420359018264005
+      },
+      "3to2": {
+        "max_dz_m": 0.140625,
+        "status": "found",
+        "length_m": 27.502162389421905
+      },
+      "3to4": {
+        "max_dz_m": 0.146484375,
+        "status": "found",
+        "length_m": 35.03503630146783
+      },
+      "4to3": {
+        "max_dz_m": 0.146484375,
+        "status": "found",
+        "length_m": 34.97717359350387
+      },
+      "1to4": {
+        "max_dz_m": 0.146484375,
+        "status": "found",
+        "length_m": 83.36248120469205
+      },
+      "4to1": {
+        "max_dz_m": 0.146484375,
+        "status": "found",
+        "length_m": 83.35673124934746
+      }
+    },
+    "north_targets_from_near20": {
+      "1to2": {
+        "max_dz_m": 0.119140625,
+        "status": "found",
+        "length_m": 32.37849900038532
+      },
+      "2to1": {
+        "max_dz_m": 0.12744140625,
+        "status": "found",
+        "length_m": 32.39428257829695
+      },
+      "2to3": {
+        "max_dz_m": 0.138671875,
+        "status": "found",
+        "length_m": 27.817152825463573
+      },
+      "3to2": {
+        "max_dz_m": 0.1416015625,
+        "status": "found",
+        "length_m": 27.84579849807158
+      },
+      "3to4": {
+        "status": "no_valid_path"
+      },
+      "4to3": {
+        "status": "no_valid_path"
+      },
+      "1to4": {
+        "status": "no_valid_path"
+      },
+      "4to1": {
+        "status": "no_valid_path"
+      }
+    }
+  }
+}

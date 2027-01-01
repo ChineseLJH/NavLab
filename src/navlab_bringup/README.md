@@ -13,6 +13,7 @@
 | 要修改的功能 | 对应文件 |
 | --- | --- |
 | 使用说明、交互菜单和地图管理 | [cli_help.sh](scripts/cli_help.sh) · [mapping_menu.py](scripts/mapping_menu.py) |
+| 宿主机 `./navlab.sh floors MAP.pcd OUTPUT` | [PCT 分层与双向查询](../../experiments/traversability/auto_floors.py) · [依赖和看图方法](../../docs/workflows.md#pct-自动分层) |
 | ROS 环境、前端启动和地图预览 | [ros_commands.sh](scripts/ros_commands.sh) |
 | 仿真、采集与检查 | [run_simulation.sh](scripts/run_simulation.sh) |
 | 在线定位与离线复测启动 | [run_localization.sh](scripts/run_localization.sh) |
@@ -69,7 +70,7 @@
 ./navlab.sh mapping --archive "data/mapping/building_full_south_upright_ascent_noisy/<时间戳>/frontend" --backend rtabmap
 ```
 
-- **[点云融合](../../docs/workflows.md#点云融合)**。离线 LIO 选无后端、不精化后，可选 `--fusion first`（默认）、`multiframe` 或 `near20`。后两项固定间隔 1，支持 `--archive` 复用逐帧前端。近距过滤依赖 SciPy，可能误删踏面和障碍。融合阶段沿用原轨迹，仅做前端轨迹评分。
+- **[点云融合](../../docs/workflows.md#点云融合)**。离线 LIO 选无后端、不精化后，可选 `--fusion first`（默认）、`multiframe`、`near20` 或 `near20_keep`（孤立空格保点）。后三项固定间隔 1，支持 `--archive` 复用逐帧前端。近距过滤依赖 SciPy，可能误删踏面和障碍。融合阶段沿用原轨迹，仅做前端轨迹评分。
 - **参数**。`--voxel` 默认 0.05 m。`--frames` 默认 0，读取全部输入。三种 LIO 使用首点保留时默认每 10 帧归档一次，纯前端可用 `--stride 0` 关闭。原生全局建图默认每 10 帧采样一次。HBA 最少需要 55 个有效关键帧，IMU 初始化会消耗部分输入。可减小 `--stride` 或增加帧数。
 - **实时**。只运行前端。`--rviz` 在实时模式显示正在生成的地图，回放完成后关闭 RViz 才会结束进程。离线模式在评估结束后显示最后阶段。Gazebo 使用 `--sim`，不加 `--rviz` 时无界面巡航。
 - **重新优化**。`--archive` 指向含 `frontend.tum`、`clouds/` 和 `run.json` 的 LIO 前端目录，自动沿用前端、体素和归档间隔。可增加采样间隔到原值的整数倍。新实验引用原始归档，不复制整套扫描，不改动原实验。GLIM 和 KISS-SLAM 原生流程需要从 MCAP 运行，使用原生系统自身优化前后的轨迹。

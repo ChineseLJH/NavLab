@@ -113,7 +113,8 @@ class MappingTest(unittest.TestCase):
         self.assertTrue(plan.rviz and plan.no_eval)
 
     def test_fusion_menu_and_stride(self):
-        for answer, method, stride in [('1', 'first', 10), ('2', 'multiframe', 1), ('3', 'near20', 1)]:
+        for answer, method, stride in [('1', 'first', 10), ('2', 'multiframe', 1), ('3', 'near20', 1),
+                                       ('4', 'near20_keep', 1)]:
             text, args = self.menu(['2', '1', '2', '1', '1', answer, '1'])
             self.assertIn('可能误删', text)
             plan = mapping.plan(mapping.parse(args[1:]))

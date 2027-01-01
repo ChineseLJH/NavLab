@@ -61,6 +61,63 @@ def closer_support(xyz, frames, counts, poses):
     return support
 
 
+def isolated_points(xyz, counts, keep, center):
+    """Rescue one observed sample per isolated PCT gap using only near20 survivors."""
+    from scipy.spatial import cKDTree
+
+    recovered = np.zeros(len(xyz), dtype=bool)
+    candidates = np.flatnonzero(~keep)
+    if not len(candidates) or not keep.any():
+        return recovered
+
+    # Match the original PCT kernel (half-precision XY, round ties away from zero).
+    delta = xyz[:, :2].astype('f2') - np.asarray(center, dtype='f2')
+    if not np.isfinite(delta).all():
+        raise ValueError('XY exceeds PCT half-precision range')
+    grid = (np.sign(delta) * np.floor(abs(delta.astype(float)) / .10 + .5)).astype(np.int64)
+    # Lexicographic lookup keeps the vertical intervals of stacked floors separate.
+    cells = np.rec.fromarrays([*grid.T, xyz[:, 2].astype(float)], names='x,y,z')
+    ref = np.sort(cells[keep])
+
+    def observed(dx, dy, tolerance):
+        probe = cells[candidates]
+        probe.x += dx
+        probe.y += dy
+        z = probe.z.copy()
+        probe.z = z - tolerance
+        left = ref.searchsorted(probe)
+        probe.z = z + tolerance
+        return ref.searchsorted(probe, side='right') > left
+
+    candidates = candidates[~observed(0, 0, .15)]
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx or dy:
+                candidates = candidates[observed(dx, dy, .025)]
+            if not len(candidates):
+                return recovered
+
+    # Veto edges, height conflicts and truncated neighbourhoods. Never propagate
+    # newly recovered points into another candidate's support.
+    tree = cKDTree(xyz[keep])
+    chosen = {}
+    for i in candidates[np.argsort(-counts[candidates], kind='stable')]:
+        key = tuple(grid[i])
+        if any(abs(z - xyz[i, 2]) <= .15 for z in chosen.get(key, ())):
+            continue
+        distance, ids = tree.query(xyz[i], k=96, distance_upper_bound=.20)
+        ids = ids[np.isfinite(distance)]
+        if not 8 <= len(ids) < 96:
+            continue
+        x, y, dz = (tree.data[ids] - xyz[i]).T
+        if abs(dz).max() > .025:
+            continue
+        if all(np.any((sx*x > .02) & (sy*y > .02)) for sx in (-1, 1) for sy in (-1, 1)):
+            recovered[i] = True
+            chosen.setdefault(key, []).append(float(xyz[i, 2]))
+    return recovered
+
+
 def frame_votes(source, stamps, poses, voxel):
     chunks = []
     for i, (stamp, pose) in enumerate(zip(stamps, poses, strict=True)):
@@ -74,7 +131,7 @@ def frame_votes(source, stamps, poses, voxel):
 def fuse(source, out, voxel, method):
     """Create a separate exportable stage, publishing its manifest last."""
     info = metadata(source)
-    if method not in ('multiframe', 'near20'):
+    if method not in ('multiframe', 'near20', 'near20_keep'):
         raise ValueError('Unknown fusion method')
     if (info.get('archive_stride') != 1 or 'backend' in info
             or (info['status'] != 'complete' and not partial_run(info))
@@ -89,10 +146,18 @@ def fuse(source, out, voxel, method):
     out.mkdir()
     xyz, frames, counts, _ = representatives(*frame_votes(source, stamps, poses, voxel))
     details = dict(method=method, version=1, occupied=len(xyz), frame_votes=int(counts.sum()))
-    if method == 'near20':
+    if method in ('near20', 'near20_keep'):
         support = closer_support(xyz, frames, counts, poses)
-        xyz = xyz[counts * 5 >= support]
+        keep = counts * 5 >= support
         details.update(percent=20, range_factor=1.5, radius_m=0.12, neighbors=32)
+        if method == 'near20_keep' and keep.any():
+            xy = xyz[keep, :2]
+            center = (xy.min(axis=0) + xy.max(axis=0)) / 2
+            restored = isolated_points(xyz, counts, keep, center)
+            details.update(restored_points=int(restored.sum()), grid_center_m=center.tolist(),
+                           grid_resolution_m=.10, height_tolerance_m=.025, empty_half_band_m=.15)
+            keep |= restored
+        xyz = xyz[keep]
     if not len(xyz):
         raise ValueError('融合结果为空')
     write_pcd(out / 'map.pcd', len(xyz), [xyz.astype('<f4', copy=False).tobytes()])

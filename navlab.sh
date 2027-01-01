@@ -20,6 +20,19 @@ case "${1:-}" in
             esac
         done ;;
     maps) shift; exec python3 "$menu" "${@:-list}" ;;
+    floors)
+        shift
+        if [[ $# == 0 || $1 == -h || $1 == --help ]]; then
+            exec bash "$scripts/cli_help.sh" floors
+        fi
+        root=${NAVLAB_PCT_ROOT:-data/navigation/20261230_pct}
+        py="$root/venv/bin/python"
+        if [[ ! -x $py || ! -f $root/astar.so || ! -f $root/deps/pct/tomography/scripts/tomogram.py ]]; then
+            echo "缺少 PCT 实验环境 · $root，见 ./navlab.sh floors --help" >&2
+            exit 2
+        fi
+        export CUPY_CACHE_DIR="${CUPY_CACHE_DIR:-$root/cupy_cache}"
+        exec "$py" experiments/traversability/auto_floors.py --root "$root" --plot "$@" ;;
     localize)
         if [[ $# == 1 || $2 == -h || $2 == --help ]]; then
             exec bash "$scripts/cli_help.sh" localize

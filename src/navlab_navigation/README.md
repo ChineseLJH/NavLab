@@ -4,7 +4,7 @@
 
 | 边界 | 当前可用范围 |
 | --- | --- |
-| [地图](../navlab_mapping/README.md) | 实验读取已导出的三维地图，按固定高度带生成单层栅格。栅格仅供实验使用 |
+| [地图](../navlab_mapping/README.md) | 单层 Nav2 实验按固定高度带生成栅格。[PCT 自动分层](../../docs/reports/auto_floors/README.md)可独立读取地图或融合 PCD，估计各层高度并测试跨层路径。两者均不改写定位地图 |
 | [定位](../navlab_localization/README.md) | 实验可以读取离线定位记录作为起点。尚未订阅在线定位状态 |
 | [感知](../navlab_perception/README.md) | 地面候选只供离线复核。[多层可通行性实验](../../docs/reports/traversability_04/README.md)直接读取三维地图，[单图双向查询](../../docs/reports/forward_lidar/body.md)可检查机身范围，结果未接入 Nav2 |
 | 控制 | 实验仅保存路径和测量结果。失败时无可执行路径，全程不发送速度 |

@@ -11,7 +11,7 @@
 | C 先验地图定位 | 已导出地图，可选初始 `map → odom` 和配准方法 | 同戳的里程计位姿和机体系单帧点云 | 地图系机体位姿、定位诊断、可选的全局修正 TF |
 | [地面分割与校验](#地面分割离线实验) | 前端归档或地图，按实验提供录包、索引或已有标签 | 离线读文件 | 逐点地面候选、来源摘要与评估结果 |
 | [单层规划实验](#c4-单层静态规划实验) | 04 地图、起点和目标，可选 03 定位归档 | 实验栅格和规划请求 | 路径与评估结果，无控制命令 |
-| [三维通行性实验](#三维通行性离线实验) | 04 地图和三维起终点 | 离线读文件 | 通行图、静态路径与失败原因 |
+| [三维通行性实验](#三维通行性离线实验) | 已建 XYZ 地图。旧对照指定三维起终点，自动分层实验自行取点 | 离线读文件 | 通行图、楼层候选、静态路径与失败原因 |
 | 独立评估 | 估计结果、参考轨迹或参考地图、运行记录 | 可直接读取文件 | 误差、地图质量、性能统计和图表 |
 
 ```mermaid
@@ -24,7 +24,7 @@ flowchart LR
   record -->|归档| rtabmap["RTAB-Map 可选"]
   bag -->|原生流程| native["GLIM / KISS-SLAM"]
   record -->|基础拼图| export["地图导出"]
-  record -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤"]
+  record -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤和孤立空格保点"]
   fusion --> export
   rtabmap --> export
   native --> export
@@ -34,6 +34,8 @@ flowchart LR
   refine --> export
   export --> maps[("三维地图版本")]
   maps -->|04 完整 XYZ| trav["离线 PCT 或 DFKI 图与路径复核"]
+  maps --> floors["离线 PCT 分层与双向路径复核"]
+  fusion --> floors
   maps -->|北线上楼图与同系 PCT 栅格| body["机身硬约束与双向路径复核"]
   maps -->|完整 XYZ| labels["地面标签校验"]
   maps --> ground["地面标签归档"]
@@ -51,7 +53,7 @@ flowchart LR
 
 | 模块 | 输入来自哪里 | 必需输入与可选项 | 输出 | 交给谁 |
 | --- | --- | --- | --- | --- |
-| [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选 `--fusion`、后端、精化、采样间隔、`NAVLAB_DOMAIN_ID` | 启动参数、运行目录、日志，ROS 域默认 168 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。不兼容的融合组合在启动前拒绝，容器不可用或构建失败时中止对应命令 |
+| [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选 `--fusion`、后端、精化、采样间隔、`NAVLAB_DOMAIN_ID` | 启动参数、运行目录、日志，ROS 域默认 168 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。宿主机 `floors` 读取 PCD 与新目录，缺 PCT 环境时退出。不兼容的融合组合在启动前拒绝，容器不可用或构建失败时中止对应命令 |
 | [场景准备](../src/navlab_simulation/scripts/prepare_scene.py) | Legbot_3D_Nav 固定提交的世界、楼体模型及网格，或已有五个资源文件 | `prepare-scene` 默认只检查。可选 `--download` 或 `--source` 本地仓库，`--dest` 指定 legbot 目录 | 宿主机 `~/Datasets/Gazebo/models/legbot` 下的 BuildingFull、Building 和 Building.dae，容器只读访问 | Gazebo 通过模型 URI 加载。文件缺失且未指定来源、下载失败或摘要不符时退出，已有文件不覆盖 |
 | [预设录包](../experiments/forward_lidar/presets.py) | 已校验的场景、南线或北线航点、仿真插件与带噪声 IMU | `record-preset` 接受一个或多个预设名，可选 `NAVLAB_DOMAIN_ID`。只读 `--list` 或 `--dry-run` 无需 ROS 和模型 | 每组输出 `bags/<实际包名>` 六话题 MCAP，`data/recordings/<实际包名>` 保存场景、航点、桥接配置和日志，核验通过后写 result.json | 供离线建图和复查。同名追加时间戳。未知或重复预设拒绝运行。预计空间不足时提醒，采集或核验失败停止本批，保留已有输出 |
 | [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 默认倒装 180°，起始离地 0.50 m，两个 launch 入口可选 `imu_profile` 默认 `noisy`，运动时接收 `/cmd_vel` | 内部 `/forward/points` PointCloud2（`forward_sensor`），另有 `/lidar/imu` Imu（`lidar_link`）、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 原生点云供转轴，其余供前端、巡航、录包、独立评估。桥接进程退出时结束仿真启动组 |
@@ -81,7 +83,7 @@ flowchart LR
 | [建图记录器](../src/navlab_mapping/scripts/map_recorder.py) | 前端 | 同戳位姿和机体系点云、初始化通知 `/lio/initializing`、地图体素与归档间隔 | `frontend.tum`、`map.pcd`、`run.json`、可选 `clouds/<ns>.pcd`，预览 `/mapping/preview` | 地图导出、离线优化、回放评估、RViz |
 | 读包确认与结束 | 记录器和读包节点 | 已完成配对或初始化的帧头、结束请求 | `/mapping/paired` Header、`/mapping/finish` Trigger 响应 | 读包节点做流量控制并确认写盘，仅录包回放路径使用 |
 | 基础拼图 `none`，默认 `first` | 建图记录器 | 前端位姿和扫描 | `odom` 系累计点云及前端轨迹 | 可直接导出，保留逐帧归档后也可重做优化 |
-| [点云融合](../src/navlab_mapping/navlab_mapping/fusion.py) `multiframe`、`near20` | 离线 LIO 原始前端，含复用归档 | `run.json`、`frontend.tum`、全部同戳 `clouds/<ns>.pcd`，间隔 1。可选体素边长、近距过滤，真值仅随附供评估。与后端和 HBA 互斥 | `fusion/` 下的 `odom` 系 `map.pcd`、原 `frontend.tum`、含 `fusion` 字段的 `run.json`，有真值时复制 `ground_truth.tum` | RViz、地图导出、定位。缺帧、坐标系不符或无有效点时中止，保留原归档，不发布融合结果 |
+| [点云融合](../src/navlab_mapping/navlab_mapping/fusion.py) `multiframe`、`near20`、`near20_keep` | 离线 LIO 原始前端，含复用归档 | `run.json`、`frontend.tum`、全部同戳 `clouds/<ns>.pcd`，间隔 1。可选体素边长、近距过滤和孤立空格保点。后者以过滤后 XY 中心建立 10 cm 网格，八邻格有同高支持时可保留被删实测点。真值仅随附供评估。与后端和 HBA 互斥 | `fusion/` 下的 `odom` 系 `map.pcd`、原 `frontend.tum`、含 `fusion` 字段的 `run.json`（保点时附网格参数与 `restored_points`），有真值时复制 `ground_truth.tum` | RViz、地图导出、定位。缺帧、坐标系不符或无有效点时中止，保留原归档，不发布融合结果 |
 | [RTAB-Map](../src/navlab_mapping/native/rtab.cpp) `rtabmap` | 三种 LIO 的归档 | 位姿、同时间戳的机体系扫描和后端参数 | `rtab.tum`、`closures.csv`、数据库 | HBA 或地图重建 |
 | [GLIM 原生优化](../src/navlab_mapping/navlab_mapping/glim_native.py) | MCAP | 点云、IMU、GLIM 配置 | `glim/traj_lidar.txt` | 与原始扫描按时间配对后交给 HBA 或地图重建 |
 | [KISS-SLAM](../src/navlab_mapping/navlab_mapping/kiss_native.py) | MCAP | 点云、KISS-SLAM 配置 | `before.tum`、`coarse.tum`、`after.tum` | 最终轨迹与原始扫描配对，交给 HBA 或地图重建 |
@@ -164,11 +166,13 @@ flowchart LR
 
 ## 三维通行性离线实验
 
-[复现与测量](reports/traversability_04/README.md)使用 map 系米制 XYZ，不订阅 ROS 话题，不改变定位地图，不向 Nav2 或控制器发送路径。
+[04 复现与测量](reports/traversability_04/README.md)使用 map 系米制 XYZ。[自动分层](reports/auto_floors/README.md)还可直接读取融合阶段的 odom 系地图，各自保留输入坐标系。实验不订阅 ROS 话题，不改变定位地图，不向 Nav2 或控制器发送路径。
 
 | 模块 | 来源和必需输入 | 可选项 | 输出与下游 | 失败行为 |
 | --- | --- | --- | --- | --- |
 | [PCT 层析](../experiments/traversability/tomograms.py) | 04 正式地图、固定源码、CuPy 与 GPU、新目录 | 指定参数组 | NPZ 地面高度、上方高度、代价与 JSON，供原生 A* 查询 | 地图摘要不符、目录已存在或计算失败则中止。缺地面格在查询前禁用 |
+| [自动分层与寻路](../experiments/traversability/auto_floors.py) | 地图库或融合阶段的二进制 XYZ PCD（米，Z 向上）、PCT 源码及原生 A* 库、CuPy 与 GPU、新目录 | `./navlab.sh floors` 用 `NAVLAB_PCT_ROOT` 指定依赖目录，启用 `--plot`。直接运行脚本可给 `--root` | `grid.npz`、`floors.npz`、`results.json` 和成功路径 XYZ CSV，供离线复核 | 输入无效、目录冲突或依赖异常时中止。可疑顶面另列，少于两层不查询，端点无效、无有效路径或高差超限时不写对应路径 |
+| [楼层截面图](../experiments/traversability/floor_sections.py) | 自动分层结果目录、原 PCD、Pillow 与 Noto Sans CJK | 可给同场景同坐标的 `--baseline` 旧目录 | 单图 `floors.png` 或同网格的 `comparison.png` 供人工复核，无控制输出 | 摘要不符、对照网格或楼层不匹配、目标图已存在则拒绝出图。保留分层结果 |
 | [DFKI 扩展](../experiments/traversability/expand.sh) | 同版 PCD 副本、编译好的生成器、内置种子与参数、新目录 | 无 | 节点、分类、失败原因与有向连接，给离线 Dijkstra | 摘要或范围不符、空图或写入失败时退出，保留部分文件 |
 | [查询](../experiments/traversability/routes.py)与[复核](../experiments/traversability/audit.py) | 对应通行图、原生 A* 库、预设地面起终点、新目录。复核另读原图和场景 SDF | 独立制图 | 请求状态、成功路径 CSV、净空与踏面统计供开发者复核 | 拒绝缺失或阻断的端点，搜索无解不写路径。地图摘要不符时停止复核 |
 | [单图机身硬约束](../experiments/traversability/north_body.py) | 北线 90° 竖装 0.70 m 上楼 v001 完整 XYZ、前端及真值首个共同位姿、v1 的 grid.npz 与 result.json、原生 A* 库和新输出目录 | 半径、侧向余量、机身底部与顶部相对地面高度，均为米。可给场景 SDF 供事后圆柱复核 | 04 初始雷达系的地面 XYZ 路径 CSV 和 results.json，供[单图双向对照](reports/forward_lidar/body.md)，不发控制指令 | 地图或栅格摘要不符、尺寸无效、输出目录冲突时终止。端点无效、无路或线段碰撞时该请求无路径，不挪动端点 |

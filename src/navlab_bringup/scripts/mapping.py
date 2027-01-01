@@ -19,7 +19,8 @@ NATIVE = {'glim': 'glim', 'kiss_icp': 'kiss_slam'}
 BACKENDS = {'none': '无后端', 'rtabmap': 'RTAB-Map', 'glim': 'GLIM Global Mapping',
             'kiss_slam': 'KISS-SLAM'}
 FUSION = {'first': '首点保留（默认）', 'multiframe': '多帧融合',
-          'near20': '多帧融合＋近距过滤（实验，可能误删踏面和障碍）'}
+          'near20': '多帧融合＋近距过滤（实验，可能误删踏面和障碍）',
+          'near20_keep': '近距过滤＋孤立空格保点（实验）'}
 
 
 def backends(frontend, realtime=False):
@@ -50,7 +51,7 @@ def parse(argv=None):
     parser.add_argument('--backend', choices=BACKENDS, default='none')
     parser.add_argument('--refine', choices=['none', 'hba'], default='none')
     parser.add_argument('--fusion', choices=FUSION, default='first',
-                        help='离线 LIO 无后端、无 HBA 时可选多帧融合，自动逐帧归档。near20 可能误删踏面和障碍')
+                        help='离线 LIO 无后端、无 HBA 时可选多帧融合，自动逐帧归档。near20 和 near20_keep 可能误删踏面和障碍')
     parser.add_argument('--stride', type=int, help='每 N 帧归档或采样。多帧融合固定 1，支持优化时默认 10，0 关闭归档')
     parser.add_argument('--voxel', type=float, help='地图体素边长（米），默认 0.05 或沿用归档')
     parser.add_argument('--frames', type=int, default=0, help='限制输入帧数，默认不限')
@@ -160,7 +161,7 @@ def write(path, info):
 
 
 def preflight(a):
-    if a.fusion == 'near20':
+    if a.fusion in ('near20', 'near20_keep'):
         try:
             from scipy.spatial import cKDTree  # noqa: F401
         except ImportError as error:

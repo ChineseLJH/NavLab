@@ -24,7 +24,7 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 
 **定位效果**　在 BuildingFull 的 [35 个静止起始位姿](docs/reports/bbs_initialization/README.md#接入后的冷启动)上，默认配置有 32 次定位通过、3 次超时，未观察到误接受。另用同一路线的两次录包分别建图和查询，[GICP 接受了全部 275 次更新](docs/reports/bbs_initialization/README.md#持续定位与接口回归)，三维位置 RMSE 为 6.41 cm。
 
-**导航进度**　[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。栅格由点云按高度投影生成，[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。实验只输出路径，尚未接入在线规划和跟踪控制。
+**导航进度**　[PCT 自动分层](docs/reports/auto_floors/README.md)可从点云生成楼层截面，离线检查跨层路径。[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。栅格由点云按高度投影生成，[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。实验只输出路径，尚未接入在线规划和跟踪控制。
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 
