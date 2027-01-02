@@ -62,3 +62,5 @@ ros2 run navlab_evaluation evaluate_trajectory "$(ls -td data/fastlio2/*/ | head
 - CPU 占用按首末记录之间的进程 CPU 时间与实际时间之比计算，100% 对应一个逻辑核。峰值常驻内存以 KiB 计。
 
 先验地图定位的评分由[定位回放](../../docs/localization_interfaces.md#离线接口)独立生成。自动初始化时只评估首次得到修正量之后的轨迹，比较方法时同时检查起始时间和跳过的更新数。耗时和资源统计覆盖全部尝试，包括首次成功前的搜索超时。
+
+[搜索与跨层控制对照](../../docs/reports/search/README.md)单独统计原始路径、仿真真值运动和地图系扫掠余量。`score_tower.py --output 新文件` 可复核旧版跨层记录，保留原评分。[同路径对照](../../docs/reports/search/controller.md)按 plugins.json 的 controller 区分计时文件，旧版跨层插件记录缺省为 MPPI。室外 settings.json 新增 controller，旧记录按 mppi 布尔值区分前视和 MPPI。[室外固定路径模式](../../docs/reports/search/paired.md)按 settings.json 的 planner=replay 识别，replan_pos 是第二条归档路线首点。平台碰撞与步态未在该实验验收。

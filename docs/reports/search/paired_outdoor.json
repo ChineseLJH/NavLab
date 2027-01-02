@@ -1,0 +1,152 @@
+{
+  "lookahead_fixed1": {
+    "goal": [
+      16.05,
+      -12.45
+    ],
+    "radius_m": 0.3,
+    "direct_blockers": [
+      "cylinder_04",
+      "cylinder_11"
+    ],
+    "length_m": 23.211519576298784,
+    "duration_s": 38.4,
+    "commands": 769,
+    "plans": 2,
+    "end": [
+      15.997216145960259,
+      -12.4135554891084
+    ],
+    "error_m": 0.06414310267999693,
+    "nearest": "cylinder_04",
+    "margin_m": 0.570169690634768,
+    "closest_xy": [
+      3.6935757779362497,
+      -1.627139060831993
+    ],
+    "xy_rmse_m": 0.00545655679811444,
+    "matches": 39,
+    "accepted": 39,
+    "invalid_cycles": 0,
+    "states": [
+      "active",
+      "waiting"
+    ],
+    "crate_margin_m": 2.1258923386506705,
+    "request_s": 4.0,
+    "first_return_s": 4.239,
+    "first_cells": 37,
+    "replan_scan_s": 4.239,
+    "replan_command_s": 4.3,
+    "initial_blocked": true,
+    "mppi": false,
+    "smooth": false,
+    "baseline": false,
+    "planner": "replay",
+    "replay_plans": "data/navigation/20270102_smoothing/box_mppi1/plans.json",
+    "replan_pos": [
+      1.5500000000000007,
+      -0.04999999999999716
+    ],
+    "path_peak_deg": 17.38449533735415,
+    "cross_track_rmse_m": 0.10493005595954445,
+    "yaw_total_deg": 301.1802513523326,
+    "xy_accel_rms_m_s2": 0.19243152992565385,
+    "xy_jerk_rms_m_s3": 0.9267332284871072,
+    "control_mean_cpu_ms": 0.11897355158730158,
+    "control_p95_ms": 0.19704025,
+    "control_max_ms": 0.546296,
+    "max_cycle_ms": 60.00000000000001,
+    "cmd": {
+      "yaw_accel_peak_rad_s2": 3.112408674513365,
+      "yaw_accel_rms_rad_s2": 0.5779860295686421,
+      "above_limit": 31,
+      "yaw_rate_variation_rad_s": 8.37424155148608
+    },
+    "applied": {
+      "yaw_accel_peak_rad_s2": 1.500000000000003,
+      "yaw_accel_rms_rad_s2": 0.373964241353436,
+      "above_limit": 0,
+      "yaw_rate_variation_rad_s": 8.37806308991009
+    }
+  },
+  "mppi_fixed1": {
+    "goal": [
+      16.05,
+      -12.45
+    ],
+    "radius_m": 0.3,
+    "direct_blockers": [
+      "cylinder_04",
+      "cylinder_11"
+    ],
+    "length_m": 23.83398715433021,
+    "duration_s": 40.74,
+    "commands": 815,
+    "plans": 2,
+    "end": [
+      16.052843249300608,
+      -12.467546848537413
+    ],
+    "error_m": 0.01777571264901493,
+    "nearest": "arch_01_left",
+    "margin_m": 0.6663071198315247,
+    "closest_xy": [
+      3.9317650789487786,
+      -1.86416691491001
+    ],
+    "xy_rmse_m": 0.004920432076039701,
+    "matches": 41,
+    "accepted": 41,
+    "invalid_cycles": 0,
+    "states": [
+      "active",
+      "waiting"
+    ],
+    "crate_margin_m": 2.150094496863794,
+    "request_s": 4.0,
+    "first_return_s": 4.219,
+    "first_cells": 28,
+    "replan_scan_s": 4.219,
+    "replan_command_s": 4.28,
+    "initial_blocked": true,
+    "mppi": true,
+    "smooth": false,
+    "baseline": false,
+    "planner": "replay",
+    "replay_plans": "data/navigation/20270102_smoothing/box_mppi1/plans.json",
+    "replan_pos": [
+      1.5500000000000007,
+      -0.04999999999999716
+    ],
+    "path_peak_deg": 17.38449533735415,
+    "cross_track_rmse_m": 0.027251672915531325,
+    "yaw_total_deg": 362.97220887308964,
+    "xy_accel_rms_m_s2": 0.16690256719263052,
+    "xy_jerk_rms_m_s3": 0.4487901434237888,
+    "control_mean_cpu_ms": 1.415292928301887,
+    "control_p95_ms": 2.1766365,
+    "control_max_ms": 3.073865,
+    "max_cycle_ms": 80.0,
+    "cmd": {
+      "yaw_accel_peak_rad_s2": 0.6790409795939922,
+      "yaw_accel_rms_rad_s2": 0.17058099321660464,
+      "above_limit": 0,
+      "yaw_rate_variation_rad_s": 5.124627755023539
+    },
+    "applied": {
+      "yaw_accel_peak_rad_s2": 0.45636469374100347,
+      "yaw_accel_rms_rad_s2": 0.15498598067695057,
+      "above_limit": 0,
+      "yaw_rate_variation_rad_s": 5.113500047624113
+    },
+    "prepare_ms": [
+      0.100271,
+      0.119427
+    ],
+    "min_plan_gap_m": [
+      null,
+      null
+    ]
+  }
+}

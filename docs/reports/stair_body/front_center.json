@@ -1,0 +1,126 @@
+{
+  "version": 4,
+  "profile": "front_box_v1",
+  "dimensions_m": {
+    "length": 0.6,
+    "width": 0.3,
+    "bottom": 0.17,
+    "top": 0.7,
+    "lidar_height": 0.5,
+    "housing_radius": 0.045,
+    "housing_bottom": 0.02,
+    "housing_top": 0.1
+  },
+  "model_sha256": {
+    "BuildingFull/model.sdf": "9fbd782672d5a507cfb83a1723c03dcfbde79626ede4bc84f136db553c0a31ca",
+    "Building/model.sdf": "fce280e87255d856d412697216c48f573f99e200fceb7e75e11094789e26e3d9",
+    "Building.dae": "40656559c56f37320789c779e59f7db4d4d3d7fcb4387cbaff3010d2cbe9fdc0"
+  },
+  "preserved_track": "nominal_support",
+  "survey": {
+    "folder": "data/mapping/building_full_north_survey_inverted_h50cm_ascent_noisy/20270101_163802_266092/frontend",
+    "inputs_sha256": {
+      "run.json": "7a7908cc9b345d7b4ffca439501357004f65463e0cd0578a607f518d1e53692e",
+      "ground_truth.tum": "861113cbe15040cc4d51de440a3c22a8f8e1c7e042f1f01b770776ae215ca00a",
+      "frontend.tum": "aef48defa7f58a369d6f78025e4ca320ba7c7c7951d0904ff047974d9c748429"
+    },
+    "poses": 12685,
+    "torso": {
+      "bottom": {
+        "gap_m": 0.013049057712332668,
+        "stamp_s": 153.76
+      },
+      "top": {
+        "gap_m": 0.2882625405434133,
+        "stamp_s": 65.88
+      },
+      "middle": {
+        "gap_m": 0.15343149638703132,
+        "stamp_s": 157.7
+      },
+      "hit_frames": 0,
+      "intervals_s": []
+    },
+    "housing": {
+      "bottom": {
+        "gap_m": 0.36646386755019955,
+        "stamp_s": 153.3
+      },
+      "top": {
+        "gap_m": 0.38733154515773727,
+        "stamp_s": 65.82
+      },
+      "middle": {
+        "gap_m": 0.35482224119987327,
+        "stamp_s": 153.9
+      },
+      "hit_frames": 0,
+      "intervals_s": []
+    },
+    "sweep": [
+      {
+        "checked": 12684,
+        "padding_m": 0.01578045880080894,
+        "uncertain": 29
+      },
+      {
+        "checked": 58,
+        "padding_m": 0.006055485077756541,
+        "uncertain": 0
+      }
+    ]
+  },
+  "loops": {
+    "folder": "data/mapping/building_full_north_loops_inverted_h50cm_ascent_noisy/20270101_171014_934632/frontend",
+    "inputs_sha256": {
+      "run.json": "310512ce2fe445ba285dcc759707b5c7636e7913d0661c261351d75fadb325a2",
+      "ground_truth.tum": "da88048affe94a73afde7c0e89ac685c1e67358d38af73b6364dad7d230a0a33",
+      "frontend.tum": "f9a09dc1141b0e313a25c22e0f86b1b2b9a9926998834ae55b636766fdf3ec4e"
+    },
+    "poses": 13782,
+    "torso": {
+      "bottom": {
+        "gap_m": 0.01321853371910292,
+        "stamp_s": 161.18
+      },
+      "top": {
+        "gap_m": 0.2882472810642854,
+        "stamp_s": 65.88
+      },
+      "middle": {
+        "gap_m": 0.16186189039524576,
+        "stamp_s": 165.12
+      },
+      "hit_frames": 0,
+      "intervals_s": []
+    },
+    "housing": {
+      "bottom": {
+        "gap_m": 0.36668163812013804,
+        "stamp_s": 160.7
+      },
+      "top": {
+        "gap_m": 0.387311968981836,
+        "stamp_s": 65.82
+      },
+      "middle": {
+        "gap_m": 0.3557472149395576,
+        "stamp_s": 161.32
+      },
+      "hit_frames": 0,
+      "intervals_s": []
+    },
+    "sweep": [
+      {
+        "checked": 13781,
+        "padding_m": 0.015796190472336956,
+        "uncertain": 29
+      },
+      {
+        "checked": 58,
+        "padding_m": 0.006060498851536757,
+        "uncertain": 0
+      }
+    ]
+  }
+}

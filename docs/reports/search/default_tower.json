@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "map_id": "north_loops_50/v001",
+  "map_sha256": "bfdd810e0c6c63806ffabc5facb885c8924d064830f7b7f61b11c74cad4e55f5",
+  "path_sha256": "5fbc1790387ce107ae35dea7fcc41a124522b6ae9ab228f2465d7bdbfe2ca2d0",
+  "path_length_m": 81.68796121878331,
+  "points": 712,
+  "sim_s": 156.51600000000002,
+  "commands": 3131,
+  "holds": 0,
+  "matches": 157,
+  "accepted": 157,
+  "tracked_poses": 1566,
+  "path_err_p95_m": 0.17028620761394794,
+  "path_err_max_m": 0.2318191486147274,
+  "estimated_end_error_m": 0.06188924110579557,
+  "truth_length_m": 80.35881901150827,
+  "truth_start_m": [
+    3.21,
+    8.45,
+    0.5
+  ],
+  "truth_end_m": [
+    13.71748654693787,
+    0.01854636036840525,
+    4.9348702800037145
+  ],
+  "anchored_goal_m": [
+    13.610301864186944,
+    0.030445323886208797,
+    4.763671497580542
+  ],
+  "fourth_floor_reference_m": [
+    13.610301864186944,
+    0.030445323886208797,
+    4.94
+  ],
+  "anchored_xy_gap_m": 0.10784313399199187,
+  "still_radius_m": 0.0,
+  "stages": [
+    {
+      "index": 135,
+      "time_s": 29.762,
+      "world_xyz_m": [
+        8.054002111309401,
+        -3.3464384268310705,
+        1.9687965261972937
+      ]
+    },
+    {
+      "index": 357,
+      "time_s": 73.212,
+      "world_xyz_m": [
+        21.351920245581248,
+        5.6886630151898485,
+        3.473102563125333
+      ]
+    },
+    {
+      "index": 624,
+      "time_s": 129.916,
+      "world_xyz_m": [
+        21.426197964123144,
+        5.507722508339965,
+        4.929898053784574
+      ]
+    },
+    {
+      "index": 711,
+      "time_s": 156.51600000000002,
+      "world_xyz_m": [
+        13.71748654693787,
+        0.01854636036840525,
+        4.9348702800037145
+      ]
+    }
+  ],
+  "raw_p95_m": 0.1766635574934267,
+  "raw_max_m": 0.2318191486147274,
+  "xy_jerk_rms_m_s3": 3.2175513030139733,
+  "yaw_total_deg": 1426.712670013012,
+  "estimated_map_gap_m": 0.5079700016421369,
+  "edges_below_margin": 0,
+  "edges_inside_radius": 0,
+  "controller": "mppi",
+  "controller_calls": 3111,
+  "reference_sha256": "1c86c586bae1492c2f75506f0dc366d76edf5b6cfcbc3ef56dafe629ac635c8a",
+  "command_xy_mean_m_s": 0.5087859086882695,
+  "command_yaw_accel_p95_rad_s2": 0.4108259379863733,
+  "controller_p95_ms": 2.500438,
+  "reference_max_shift_m": 0.059434300718933915,
+  "mppi_calls": 3111,
+  "mppi_p95_ms": 2.500438
+}

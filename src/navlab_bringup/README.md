@@ -28,7 +28,7 @@
 | 下位机仿真 | `./navlab.sh simulation control:=platform` 启动[平面控制与反馈](../../docs/platform_interface.md)。与采集巡航互斥 |
 | 仿真采集 | 传感器、话题桥接、航点巡航和原始数据录制。局部避障待接入 |
 | 离线建图 | 数据回放、里程计、点云拼接、可选的全局优化和地图导出 |
-| 已知环境定位 | 地图加载、初值设置、持续定位与离线复测。平地导航控制由[独立实验](../../docs/reports/avoidance/README.md)另行启动，可选[平滑和 MPPI](../../docs/reports/mppi/README.md#复现) |
+| 已知环境定位 | 地图加载、初值设置、持续定位与离线复测。平地导航控制由[独立实验](../../docs/reports/avoidance/README.md)另行启动，[统一脚本](../../docs/workflows.md#闭环导航实验)默认运行平滑复核和 MPPI。室外用 A* 改道，跨层跟踪已有 PCT 路径，前视对照用 `--controller lookahead` |
 
 ## 数据源切换
 

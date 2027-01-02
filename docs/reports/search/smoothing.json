@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "config_sha256": "6b693dc6b06f54d38214778bef8b557426166d1caa3c9ccd7414c2b1231daabb",
+  "outdoor": {
+    "source": "data/navigation/20270102_search/box1",
+    "stamp": 5500000000,
+    "raw": {
+      "points": 192,
+      "length_m": 21.916652224137053,
+      "turns": 25,
+      "peak_deg": 45.000000000001016,
+      "total_deg": 1125.0000000000473,
+      "sharp": 25,
+      "max_shift_m": 0.0,
+      "gap_m": 0.8602325267042635
+    },
+    "smooth": {
+      "points": 192,
+      "length_m": 21.687899264892117,
+      "turns": 190,
+      "peak_deg": 13.51765706114444,
+      "total_deg": 642.5341598297499,
+      "sharp": 0,
+      "max_shift_m": 0.04919889400713407,
+      "gap_m": 0.8846007229204493
+    }
+  },
+  "tower": {
+    "source": "data/navigation/20270102_north_loops_v2/pct",
+    "sections": [
+      {
+        "first": 0,
+        "last": 90,
+        "blend": 1.0,
+        "full_grid_ok": true,
+        "blocked_xy_m": []
+      },
+      {
+        "first": 90,
+        "last": 180,
+        "blend": 0.25,
+        "full_grid_ok": false,
+        "blocked_xy_m": [
+          [
+            -0.8944929122924812,
+            -36.3297248840332
+          ],
+          [
+            -0.5944929122924805,
+            -36.6297248840332
+          ]
+        ]
+      },
+      {
+        "first": 180,
+        "last": 270,
+        "blend": 0.125,
+        "full_grid_ok": false,
+        "blocked_xy_m": [
+          [
+            2.4055070877075195,
+            -47.929724884033206
+          ]
+        ]
+      },
+      {
+        "first": 270,
+        "last": 360,
+        "blend": 0.0625,
+        "full_grid_ok": false,
+        "blocked_xy_m": [
+          [
+            5.20550708770752,
+            -47.329724884033205
+          ]
+        ]
+      },
+      {
+        "first": 360,
+        "last": 450,
+        "blend": 1.0,
+        "full_grid_ok": true,
+        "blocked_xy_m": []
+      },
+      {
+        "first": 450,
+        "last": 540,
+        "blend": 0.75,
+        "full_grid_ok": false,
+        "blocked_xy_m": [
+          [
+            0.40550708770751953,
+            -48.5297248840332
+          ]
+        ]
+      },
+      {
+        "first": 540,
+        "last": 630,
+        "blend": 1.0,
+        "full_grid_ok": true,
+        "blocked_xy_m": []
+      },
+      {
+        "first": 630,
+        "last": 711,
+        "blend": 1.0,
+        "full_grid_ok": true,
+        "blocked_xy_m": []
+      }
+    ],
+    "raw": {
+      "points": 712,
+      "length_m": 82.68019371272527,
+      "turns": 157,
+      "peak_deg": 45.000000000002544,
+      "total_deg": 7065.000000000242,
+      "sharp": 157,
+      "max_shift_m": 0.0,
+      "gap_m": 0.5004394060560723,
+      "below_threshold": []
+    },
+    "smooth": {
+      "points": 712,
+      "length_m": 81.12520419500414,
+      "turns": 626,
+      "peak_deg": 45.00000000000153,
+      "total_deg": 4274.18056040078,
+      "sharp": 7,
+      "max_shift_m": 0.06327996193584963,
+      "gap_m": 0.5004394060560723,
+      "below_threshold": []
+    },
+    "checked": {
+      "points": 712,
+      "length_m": 81.6879612187832,
+      "turns": 626,
+      "peak_deg": 45.099848727000605,
+      "total_deg": 5565.3063400218925,
+      "sharp": 77,
+      "max_shift_m": 0.059434300718933915,
+      "gap_m": 0.5004394060560723,
+      "below_threshold": []
+    }
+  }
+}

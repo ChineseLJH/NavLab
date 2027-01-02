@@ -10,7 +10,7 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 | --- | --- | --- |
 | A · 未知环境避障与采集 | Gazebo 场景 → [南线手动巡航或南北线自动预设（含补扫和逐层绕行）](reports/forward_lidar/README.md#录包命名) → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
 | B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据 |
-| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。[PCT 自动分层](reports/auto_floors/README.md)从点云独立提取楼层并做双向搜索。[室外平地闭环实验](reports/avoidance/README.md)可根据新障碍改道，[对照实验](reports/mppi/README.md)可选 Nav2 路径平滑与 MPPI 全向控制。正式导航与跨层通行待接入。跟踪丢失后自动寻回暂缓 |
+| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。[PCT 自动分层](reports/auto_floors/README.md)从点云独立提取楼层并做双向搜索。[室外平地闭环实验](reports/avoidance/README.md)可根据新障碍改道，[闭环入口](workflows.md#闭环导航实验)默认使用 Nav2 路径平滑与 MPPI 全向控制。[室外到四楼](reports/tower/README.md)已用自由载体在线跟踪固定 PCT 路径。[新对照](reports/search/README.md)在室外改用 A*，跨层按路段接入平滑与 MPPI。室外也可按实时阻挡切换[两条归档参考线](reports/search/paired.md)。正式导航与步态待接入。跟踪丢失后自动寻回暂缓 |
 
 **A · 先到点，再探索**　后续计划先在无先验地图的环境中实现相对目标避障，再由探索模块自主选择下一个目标。两种任务都可为 B 采集数据。
 
@@ -37,7 +37,7 @@ flowchart TD
     odom -.-> local["在线感知与滚动局部地图"]
     goal["相对目标或探索目标"] -.-> control
     local -.-> control["局部规划与运动控制"]
-    loc -->|定位与状态| trial["室外重规划 · 可选平滑 · 前视或 MPPI"]
+    loc -->|定位与状态| trial["室外 A* 重规划 · 平滑复核 · MPPI"]
     sensor -->|同戳点云| trial
     maps -->|04 单层栅格| trial
     trial -->|带戳速度| platform
@@ -47,6 +47,11 @@ flowchart TD
     platform -->|执行速度与状态| test
     platform -->|施加速度| raw
     odom --> basic["轨迹与累计点云"]
+    basic -->|补扫归档| near["离线机腹间隙观测"]
+    near --> check["同戳几何评分"]
+    ref --> rigid["前缘雷达与躯干离线扫掠"]
+    basic -->|两次上楼归档| rigid
+    ref["真值与楼体网格"] --> check
     basic -->|LIO 逐帧归档| backend["可选的全局优化"]
     bag -->|GLIM 或 KISS-SLAM 原生流程| backend
     basic --> export["三维定位地图导出"]
@@ -70,6 +75,14 @@ flowchart TD
     maps -->|04 完整 XYZ| trav["离线 PCT 或 DFKI 可通行图"]
     maps --> floors["PCT 离线自动分层"]
     fusion --> floors
+    floors -->|固定上行路径| tower["跨层在线跟踪"]
+    floors -->|PCT 栅格和地面高度| stages["按高度分段投影与平滑复核"]
+    stages -->|复核参考线与路段代价图| mppi["跨层平面控制 · 默认 MPPI"]
+    odom -->|同戳里程计差分| mppi
+    loc -->|地图系位姿| mppi
+    mppi -->|平面速度| tower
+    loc -->|位姿与诊断| tower
+    tower -->|含升降速度，direct 模式| raw
     floors -->|自动选点与双向搜索| traces
     trav -->|三维起终点搜索| traces["离线路径与断点复核"]
     maps -->|北线各安装角单图与同系 PCT 栅格| body["机身硬约束"]
@@ -87,7 +100,7 @@ flowchart TD
 
 具体数据来源、必需输入、输出与消费者见[模块输入输出总表](module_io.md)。
 
-NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。[navlab_perception](../src/navlab_perception/README.md) 仅提供离线地面标签校验。可通行性评估目前仅供离线实验。
+NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组合和数据管理。下表包含规划中的职责，`navlab_description` 和 [navlab_navigation](../src/navlab_navigation/README.md) 仍预留。[独立实验](../experiments/README.md)负责生成地面标签和复核结果。[navlab_perception](../src/navlab_perception/README.md) 仅提供离线地面标签校验。可通行性评估目前仅供离线实验。[机身几何约定](body_geometry.md)区分平地半径、跨层圆柱、前缘雷达有向盒实验和待标定的实机外形。
 
 | `src/` 下的目录 | 职责 | 使用场景 |
 | --- | --- | --- |

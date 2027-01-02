@@ -21,8 +21,10 @@ CASES = dict(arches=(START, ENTRANCE), detour=(START, (28.05, -11.95, -.67)),
              down43=(F4,F3), down32=(F3,F2), down21=(F2,ENTRANCE))
 
 
-class Pct:
-    def __init__(self, path, lib, limit=20, close_stairs=False, *, body=None, cloud=None):
+class PctGrid:
+    """Shared ground, gateway and body constraints without loading a solver."""
+
+    def __init__(self, path, limit=20, close_stairs=False, *, body=None, cloud=None):
         with np.load(path) as data:
             self.r = float(data['resolution'])
             self.center = data['center']
@@ -54,6 +56,11 @@ class Pct:
             # A high cost alone still permits gateway traversal in upstream PCT.
             self.gates[self.blocked] = 0
             self.tree = cKDTree(cloud)
+
+
+class Pct(PctGrid):
+    def __init__(self, path, lib, limit=20, close_stairs=False, *, body=None, cloud=None):
+        super().__init__(path, limit, close_stairs, body=body, cloud=cloud)
         self.heights = np.nan_to_num(self.z, nan=-100.)
         self.search = ct.CDLL(str(lib.resolve())).search
         array = lambda dtype: np.ctypeslib.ndpointer(dtype, flags='C_CONTIGUOUS')

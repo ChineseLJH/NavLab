@@ -1,4 +1,4 @@
-"""Optional Nav2 plugin adapter for the live BuildingFull comparison."""
+"""Nav2 plugin adapter for the live BuildingFull experiment."""
 from pathlib import Path
 import time
 
@@ -8,6 +8,14 @@ from scipy.spatial import cKDTree
 
 from avoidance import RADIUS
 from grid import FREE, ORIGIN, RES, sample
+
+
+def load_adapter():
+    # With no extension on PYTHONPATH, the source directory is a namespace package.
+    import nav2_trial
+    if not hasattr(nav2_trial, 'Trial'):
+        raise ImportError('Build the Nav2 adapter and set PYTHONPATH, or use experiments/navigation/closed_loop.sh')
+    return nav2_trial
 
 
 def inflate(grid):
@@ -42,7 +50,7 @@ def limit(command):
 
 class Plugins:
     def __init__(self, grid, mppi, smooth, params=None):
-        import nav2_trial
+        nav2_trial = load_adapter()
         self.module = nav2_trial
         self.mppi = mppi
         self.smooth = smooth

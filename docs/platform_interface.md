@@ -1,8 +1,8 @@
 # 下位机运动接口 v1 · Gazebo 平面控制
 
-[模块输入输出](module_io.md) · [仿真配置](../src/navlab_simulation/README.md) · [BuildingFull 验收](reports/platform.md)
+[模块输入输出](module_io.md) · [仿真配置](../src/navlab_simulation/README.md) · [碰撞体与楼梯验证约定](body_geometry.md) · [BuildingFull 验收](reports/platform.md)
 
-第一版只约定上位机与运动执行端之间的 ROS 2 接口。上位机决定下一时刻的机体速度，执行端检查指令、限制速度和加速度、处理断流并回报执行情况。当前由 Gazebo 的 [MotionSystem](../src/navlab_simulation/src/motion_system.cpp) 扮演执行端。上位机可以是接口测试脚本，或[平地闭环避障实验](reports/avoidance/README.md)的控制器。
+第一版只约定上位机与运动执行端之间的 ROS 2 接口。上位机决定下一时刻的机体速度，执行端检查指令、限制速度和加速度、处理断流并回报执行情况。当前由 Gazebo 的 [MotionSystem](../src/navlab_simulation/src/motion_system.cpp) 扮演执行端。上位机可以是接口测试脚本，或[平地闭环避障实验](workflows.md#闭环导航实验)的控制器。默认 MPPI 读取机体系施加速度，输出平面速度指令。跨层实验单独使用 direct 仿真升降，不通过平台 v1。
 
 例如，上位机要求向左平移 0.30 m/s，发送 `linear.y = 0.30`，其余五项为零。插件逐步加速，反馈从零升到 0.30 m/s。收到新鲜的全零指令后开始减速，此时命令状态仍为 `active`。判断停车还要看速度。
 

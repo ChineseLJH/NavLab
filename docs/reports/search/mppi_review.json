@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "map_id": "north_loops_50/v001",
+  "map_sha256": "bfdd810e0c6c63806ffabc5facb885c8924d064830f7b7f61b11c74cad4e55f5",
+  "path_sha256": "5fbc1790387ce107ae35dea7fcc41a124522b6ae9ab228f2465d7bdbfe2ca2d0",
+  "path_length_m": 81.68796121878331,
+  "points": 712,
+  "sim_s": 157.30100000000002,
+  "commands": 3147,
+  "holds": 0,
+  "matches": 158,
+  "accepted": 158,
+  "tracked_poses": 1574,
+  "path_err_p95_m": 0.1401831570697144,
+  "path_err_max_m": 0.21265598219753154,
+  "estimated_end_error_m": 0.06376729389730272,
+  "truth_length_m": 80.05828262830505,
+  "truth_start_m": [
+    3.210015703924129,
+    8.449992118768044,
+    0.500005919638439
+  ],
+  "truth_end_m": [
+    13.717538753168594,
+    0.022121530260889855,
+    4.934076952184517
+  ],
+  "anchored_goal_m": [
+    13.610301864186944,
+    0.030445323886208797,
+    4.763671497580542
+  ],
+  "fourth_floor_reference_m": [
+    13.610301864186944,
+    0.030445323886208797,
+    4.94
+  ],
+  "anchored_xy_gap_m": 0.10755945285645295,
+  "still_radius_m": 0.0,
+  "stages": [
+    {
+      "index": 135,
+      "time_s": 29.700000000000003,
+      "world_xyz_m": [
+        8.085068240157879,
+        -3.342783835109358,
+        1.9627471966410983
+      ]
+    },
+    {
+      "index": 357,
+      "time_s": 73.551,
+      "world_xyz_m": [
+        21.32486334928761,
+        5.723930372363534,
+        3.473197292362938
+      ]
+    },
+    {
+      "index": 624,
+      "time_s": 131.251,
+      "world_xyz_m": [
+        21.43120837360535,
+        5.527271100798647,
+        4.929319630397838
+      ]
+    },
+    {
+      "index": 711,
+      "time_s": 157.30100000000002,
+      "world_xyz_m": [
+        13.717538753168594,
+        0.022121530260889855,
+        4.934076952184517
+      ]
+    }
+  ],
+  "raw_p95_m": 0.14259641874698895,
+  "raw_max_m": 0.21183774187609902,
+  "xy_jerk_rms_m_s3": 3.2130529208289014,
+  "yaw_total_deg": 1413.463660041585,
+  "estimated_map_gap_m": 0.4031496963578485,
+  "edges_below_margin": 2,
+  "edges_inside_radius": 0,
+  "controller": "mppi",
+  "controller_calls": 3127,
+  "reference_sha256": "1c86c586bae1492c2f75506f0dc366d76edf5b6cfcbc3ef56dafe629ac635c8a",
+  "command_xy_mean_m_s": 0.5043189868373067,
+  "command_yaw_accel_p95_rad_s2": 0.3962433710694313,
+  "controller_p95_ms": 2.4989646999999997,
+  "reference_max_shift_m": 0.059434300718933915,
+  "mppi_calls": 3127,
+  "mppi_p95_ms": 2.4989646999999997
+}

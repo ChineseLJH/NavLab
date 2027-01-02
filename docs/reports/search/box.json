@@ -1,0 +1,41 @@
+{
+  "goal": [
+    16.05,
+    -12.45
+  ],
+  "radius_m": 0.3,
+  "direct_blockers": [
+    "cylinder_04",
+    "cylinder_11"
+  ],
+  "length_m": 23.147443343580186,
+  "duration_s": 38.3,
+  "commands": 767,
+  "plans": 2,
+  "end": [
+    15.996584331775718,
+    -12.414193562737474
+  ],
+  "error_m": 0.0643065670152108,
+  "nearest": "cylinder_04",
+  "margin_m": 0.5657660982156976,
+  "closest_xy": [
+    3.679500224767933,
+    -1.6114535202270468
+  ],
+  "xy_rmse_m": 0.005352350344562176,
+  "matches": 39,
+  "accepted": 39,
+  "invalid_cycles": 0,
+  "states": [
+    "active",
+    "waiting"
+  ],
+  "crate_margin_m": 2.1237001796301365,
+  "request_s": 4.0,
+  "first_return_s": 4.239,
+  "first_cells": 37,
+  "replan_scan_s": 4.239,
+  "replan_command_s": 4.3,
+  "initial_blocked": true
+}

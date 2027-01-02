@@ -38,8 +38,8 @@ source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=192 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST OPENBLAS_NUM_THREADS=1
 out=data/navigation/20270102_avoid/repeat
-python3 experiments/navigation/live.py "$out/base" --baseline
-python3 experiments/navigation/live.py "$out/box"
+python3 experiments/navigation/live.py "$out/base" --planner scipy --controller lookahead --no-smooth --baseline
+python3 experiments/navigation/live.py "$out/box" --planner scipy --controller lookahead --no-smooth
 for run in base box; do
   python3 experiments/navigation/score_live.py "$out/$run" /datasets/Gazebo/models/legbot/BuildingFull/model.sdf
 done

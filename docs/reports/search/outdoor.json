@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "input": "data/navigation/20270102_mppi/v1",
+  "hashes": {
+    "ground.pgm": "86677a46b0293bdbfc971cd0f597ac8eb481f3878619052aebf6d458ffeb6130",
+    "plans.json": "e17b11d5cca2a4ab9a504220ff31cc0602920c1d9c74f9e6b927b75a59c9b022",
+    "hits.csv": "fe1f70629b679fe62a06bf560c319b76f855ce3e79f94cfdf4e2742621f33741"
+  },
+  "goal": [
+    16.05,
+    -12.45
+  ],
+  "initial": {
+    "stamp": 1200000000,
+    "start": [
+      0.05000000000000071,
+      -0.04999999999999716
+    ],
+    "stats": {
+      "astar": {
+        "expanded": 6150,
+        "weighted_m": 23.981350094197524,
+        "points": 184,
+        "length_m": 22.483556979968263,
+        "turns": 23,
+        "peak_deg": 45.00000000000051,
+        "total_deg": 1035.0000000000646,
+        "median_ms": 11.6396055,
+        "p95_ms": 12.67089805,
+        "gap_m": 0.8602325267042621,
+        "same_indices_as_scipy": 115
+      },
+      "dijkstra": {
+        "expanded": 30534,
+        "weighted_m": 23.981350094197524,
+        "points": 184,
+        "length_m": 22.483556979968263,
+        "turns": 23,
+        "peak_deg": 45.000000000001016,
+        "total_deg": 1035.000000000076,
+        "median_ms": 33.563302,
+        "p95_ms": 34.89304895,
+        "gap_m": 0.8602325267042621,
+        "same_indices_as_scipy": 184
+      },
+      "scipy": {
+        "expanded": null,
+        "weighted_m": 23.981350094197524,
+        "points": 184,
+        "length_m": 22.483556979968263,
+        "turns": 23,
+        "peak_deg": 45.000000000001016,
+        "total_deg": 1035.000000000076,
+        "median_ms": 14.754954999999999,
+        "p95_ms": 16.149448200000002,
+        "gap_m": 0.8602325267042621,
+        "same_indices_as_scipy": 184
+      }
+    }
+  },
+  "replan": {
+    "stamp": 5500000000,
+    "start": [
+      2.3499999999999996,
+      -0.25
+    ],
+    "stats": {
+      "astar": {
+        "expanded": 4954,
+        "weighted_m": 23.327136792850293,
+        "points": 192,
+        "length_m": 21.916652224137053,
+        "turns": 27,
+        "peak_deg": 45.000000000001016,
+        "total_deg": 1215.0000000000432,
+        "median_ms": 10.238277499999999,
+        "p95_ms": 11.28290795,
+        "gap_m": 0.8602325267042635,
+        "same_indices_as_scipy": 145
+      },
+      "dijkstra": {
+        "expanded": 30967,
+        "weighted_m": 23.327136792850293,
+        "points": 192,
+        "length_m": 21.916652224137053,
+        "turns": 25,
+        "peak_deg": 45.000000000001016,
+        "total_deg": 1125.0000000000443,
+        "median_ms": 35.760032,
+        "p95_ms": 37.8577852,
+        "gap_m": 0.8602325267042635,
+        "same_indices_as_scipy": 192
+      },
+      "scipy": {
+        "expanded": null,
+        "weighted_m": 23.327136792850293,
+        "points": 192,
+        "length_m": 21.916652224137053,
+        "turns": 25,
+        "peak_deg": 45.000000000001016,
+        "total_deg": 1125.0000000000443,
+        "median_ms": 15.626877499999999,
+        "p95_ms": 16.3855508,
+        "gap_m": 0.8602325267042635,
+        "same_indices_as_scipy": 192
+      }
+    }
+  }
+}

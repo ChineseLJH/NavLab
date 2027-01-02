@@ -1,26 +1,13 @@
 """Hard body clearance on a PCT grid and along its returned 3-D polyline."""
-from dataclasses import dataclass
+from pathlib import Path
+import sys
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
 
-
-@dataclass(frozen=True)
-class Body:
-    radius: float = .30
-    margin: float = .20
-    bottom: float = .17
-    top: float = .70
-
-    def __post_init__(self):
-        if not (np.isfinite([self.radius, self.margin, self.bottom, self.top]).all()
-                and self.radius > 0 and self.margin >= 0 and 0 <= self.bottom < self.top):
-            raise ValueError('Invalid body dimensions in metres')
-
-    @property
-    def reach(self):
-        return self.radius + self.margin
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from body_geometry import Body
 
 
 def node_mask(plan, cloud, body):

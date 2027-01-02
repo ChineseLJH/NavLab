@@ -20,7 +20,7 @@ flowchart LR
   sim["倒装雷达转到载体系与 IMU 采集"] -->|录制| bag[("MCAP")]
   demo["快速开始 · 合成录包"] --> bag
   sim -->|实时| frontend["里程计前端"]
-  loc -->|估计位姿与状态| trial["平地重规划 · 前视或 MPPI"]
+  loc -->|估计位姿与状态| trial["平地 A* · 平滑复核 · MPPI"]
   maps -->|04 栅格| trial
   sim -->|同步点云| trial
   trial -->|带戳速度| platform
@@ -30,6 +30,11 @@ flowchart LR
   platform -->|施加速度| sim
   bag -->|回放| frontend
   frontend -->|"位姿 + 机体系单帧点云"| record["建图记录器"]
+  record -->|补扫归档| near["离线机腹间隙观测"]
+  near --> check["同戳几何评分"]
+  ref --> rigid["前缘雷达与躯干离线扫掠"]
+  record -->|补扫和逐层绕行| rigid
+  ref["真值与楼体网格"] --> check
   record -->|归档| rtabmap["RTAB-Map 可选"]
   bag -->|原生流程| native["GLIM / KISS-SLAM"]
   record -->|基础拼图| export["地图导出"]
@@ -45,6 +50,10 @@ flowchart LR
   maps -->|04 完整 XYZ| trav["离线 PCT 或 DFKI 图与路径复核"]
   maps --> floors["离线 PCT 分层与双向路径复核"]
   fusion --> floors
+  floors -->|固定上行路径和分层栅格| tower["分段平滑复核 · MPPI · 仿真升降"]
+  frontend -->|同戳里程计差分| tower
+  loc -->|位姿与诊断| tower
+  tower -->|含升降速度，direct 模式| sim
   maps -->|北线上楼图与同系 PCT 栅格| body["机身硬约束与双向路径复核"]
   maps -->|完整 XYZ| labels["地面标签校验"]
   maps --> ground["地面标签归档"]
@@ -182,15 +191,38 @@ flowchart LR
 | [路径请求](../experiments/navigation/run.py) | map_server、实验用例，可选 03 定位归档 | `/map`、地图系起终点、[规划配置](../experiments/navigation/planner.yaml)。可选 `--replay` 额外读取同地图的 GICP 已接受位姿 | `/compute_path_to_pose` 返回路径或错误，保存 `paths.json` 和成功路径的 XY CSV | 仅供离线复核与制图。无效归档、地图不一致、超时或断言不符时实验失败，障碍和未知目标预期无路径 |
 | [拱门复核](../experiments/navigation/arches.py) | 04 点云与入口路径 | 同版地图、栅格摘要、半径、入口路径 | `arches.json`、`arches.png` | 仅评估三处截面。缺少地面、顶部证据或未按预期穿过时停止，不反馈给规划器 |
 
+## 实验用机身几何
+
+| 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [共享圆柱](../experiments/body_geometry.py) | [支撑参考与米制默认值](body_geometry.md)，无需运行时输入 | 单图复核可指定半径、侧向余量、底部和顶部高度 | `support_cylinder_v1` 的 Body 参数供 PCT 和楼梯复核，半径供平地闭环、Nav2 插件与评分。静态 Nav2 配置由测试核对 | 非有限、半径非正、余量或底部为负、顶部不高于底部时拒绝。不会向 Gazebo 添加实体 |
+
+## 闭环导航实验入口
+
+| 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [统一启动和评分](../experiments/navigation/closed_loop.sh) | 已加载 Jazzy 和 NavLab 环境、独立本机 ROS 域、Nav2 插件与编译依赖、场景名 outdoor 或 tower、未使用的目录和下列场景输入 | [控制选项](../experiments/navigation/control_options.py)默认 `--controller mppi --smooth`，`--controller lookahead` 仅用于复现对照 | 在 build/navlab_trial_plugins 编译适配器，启动对应实验，结束后独立评分，写出 score.json | 构建、插件加载、运行或评分失败返回非零，不自动改用前视。历史命令见[运行说明](workflows.md#闭环导航实验) |
+
+## 跨层在线跟踪独立实验
+
+| 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [室外到四楼](../experiments/navigation/tower.py) | 北线绕行融合图 `north_loops_50/v001`、同版 PCT 上行 CSV、独立 ROS 域、BuildingFull、全新目录。实时读取 `/clock` Clock、`/localization/pose` PoseStamped 与 `/localization/status` DiagnosticArray | 默认分段平滑和 MPPI，依赖下行插件适配与同戳 `/lio/odom` Odometry。仅历史 `--controller lookahead --no-smooth` 可跳过两者 | 向 direct 载体发 `/cmd_vel` Twist，含升降速度。保存场景、控制与配准 CSV，另记 `/ground_truth/odom` 供评分 | 路径或地图不符则拒绝。未定位、定位拒绝或过期时发零速。越界、进程退出、超时则停止试验并保留日志 |
+| [跨层插件适配](../experiments/navigation/tower_plugins.py) | 同版 grid.npz、地图点云、地图系 XYZ、[Nav2 扩展与配置](reports/mppi/README.md#复现)、仿真时间、定位位姿和连续 odom → base_link 位姿差分 | 默认 MPPI 在禁行格中心 0.30 m 内提高控制代价，`--legacy-costs` 复现旧值。`--controller lookahead` 用前视，均按同一规则平滑、限速和升降 | 分段平滑并复核的 reference.csv、plugins.json（新增 tracking_cost，旧版按 section）、mppi.csv 或 lookahead.csv。给实验发送端提供机体系 vx、vy、wz，另按原 Z 剖面给出仿真 vz | 无同步速度则零速。网格不匹配、平滑后无合格路径或插件运行异常则终止，运行中请求停车 |
+| [独立评分](../experiments/navigation/score_tower.py) | 控制、真值、配准三份 CSV、同版地图点云、路径及建图首帧对齐归档。插件组另需上述三份输出 | `--output` 给历史数据指定新评分路径 | score.json 供[轨迹和到达核验](reports/tower/README.md)和[同路径控制对照](reports/search/controller.md)，不回传控制器 | 轨迹缺帧、未到达或未停稳时终止 |
+
 ## 平地闭环避障独立实验
 
 [实验与复现](reports/avoidance/README.md)单独启动仿真、Point-LIO、3D-BBS 和 GICP。控制用估计值，真值仅用于复核。与接口测试脚本分开运行。
 
 | 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
 | --- | --- | --- | --- | --- |
-| [仿真编排](../experiments/navigation/live.py) | 新目录、空闲本机 ROS 域、BuildingFull、04 地图、平台模式 | `--baseline` 关闭中途加箱，`--smooth` 和 `--mppi` 独立可选，`--nav2-params` 可替换插件参数 | 默认在出发 4 s 后调用 Gazebo `/world/tower/create`，供模拟雷达观测。保存日志和轨迹 | 模型生成失败、子进程退出或墙钟 150 s 超时则中止并关闭实验 |
-| [在线栅格与路径跟踪](../experiments/navigation/avoidance.py) | 04 栅格、固定目标、同戳 `/lidar/points` PointCloud2 与 `/localization/pose` PoseStamped、`/localization/status` DiagnosticArray、平台速度和状态 | 下列平滑器与控制器 | 地图系 XY 路径，平均 20 Hz 向平台发 `/platform/cmd_vel`。保存控制、规划、配准与新增占用记录，另存 settings.json 和 timing.csv | 首次定位前静止。启动控制后无路、定位未接受、配对数据达到 350 ms、定位诊断达到 1.6 s 或平台状态异常则发零速。无速度反馈时由插件超时制动 |
+| [仿真编排](../experiments/navigation/live.py) | 新目录、空闲本机 ROS 域、BuildingFull、04 地图、平台模式 | `--planner` 默认 `astar`，可选 `dijkstra`（同实现零启发）或 `scipy`（历史实现）。`--baseline` 关闭中途加箱，默认平滑加 MPPI，`--no-smooth` 跳过平滑，`--controller lookahead` 用前视，`--nav2-params` 可替换插件参数 | 默认在出发 4 s 后调用 Gazebo `/world/tower/create`，供模拟雷达观测。保存日志和轨迹 | 模型生成失败、子进程退出或墙钟 150 s 超时则中止并关闭实验 |
+| [在线栅格与路径跟踪](../experiments/navigation/avoidance.py) | 04 栅格、固定目标、同戳 `/lidar/points` PointCloud2 与 `/localization/pose` PoseStamped、`/localization/status` DiagnosticArray、平台速度和状态 | 默认用下列平滑器与 MPPI，使用平台施加速度 | 八邻域 A* 默认生成地图系 XY 路径，平均 20 Hz 向平台发 `/platform/cmd_vel`。保存控制、规划、配准与新增占用记录，另存 settings.json（新增 controller，保留 mppi 和 smooth）和 timing.csv | 首次定位前静止。启动控制后无路、定位未接受、配对数据达到 350 ms、定位诊断达到 1.6 s 或平台状态异常则发零速。无速度反馈时由插件超时制动 |
 | [Nav2 插件适配](../experiments/navigation/plugins.py) | [Jazzy 插件与编译扩展](reports/mppi/README.md#复现)、地图系路径、在线代价地图。MPPI 还用地图系位姿、仿真时间和机体系 `/platform/applied_velocity` | [默认参数](../experiments/navigation/nav2_trial/params.yaml)可替换。可只用平滑或只用 MPPI | Constrained Smoother 输出地图系路径供跟踪，MPPI 输出机体系 vx、vy、wz 给原发送端。参数和原路径另存 plugins.json | 启动缺依赖则终止。运行期插件失败、路径检查失败或指令非有限则请求停车并退出 |
+| [室外固定路线跟踪](../experiments/navigation/live.py) | 上述加箱仿真和在线栅格，`--replay-plans` 读取已有 plans.json 的起步和改道两条 map 系 XY 路径（m） | 默认 MPPI，`--controller lookahead` 用前视。与无箱、再次平滑和非默认搜索选项互斥 | 实时阻挡触发切换，跳过搜索与平滑，向同一平台发令。settings.json 记录 replay 和输入位置，沿用原轨迹和[评分](reports/search/paired.md) | 归档无效、请求第三条路线、目标不符、距最近参考点超过 0.20 m 或当前栅格净空不足 0.72 m 则中止，运行中请求零速 |
+| [纯平滑对比](../experiments/navigation/compare_smoothing.py) | box1 加箱栅格、命中格、设置与计划，北线地图、PCT 栅格和上行路径，tower2 插件记录与参考路径，Nav2 扩展和配置，新输出目录 | 无 | 室外 XY、跨层地面 XYZ 路径 CSV（m）和 results.json 供[离线报告](reports/search/smoothing.md)，不发控制指令 | 纯平滑跨层进入禁行格时记录位置。输入校验失败、无合格回退路径或无法复现归档时退出 |
+| [原始路径对比](../experiments/navigation/compare_search.py)与[跨层搜索对比](../experiments/navigation/compare_pct_search.py) | 平地读取未平滑的历史 ground.pgm、plans.json 和 hits.csv。跨层读取固定北线 PCT 栅格、源码、地图、上行路径，依赖 g++ 和 Eigen。分别传入新目录 | 无 | 原始路径 CSV、搜索与折角统计 results.json，供[对照报告](reports/search/README.md) | 归档无法复现、构建或路径校验失败则退出，不改上游源码 |
 | [控制统计](../experiments/navigation/compare.py) | 新版两次规划的加箱运行目录、score.json、settings.json、truth.csv、control.csv、plans.json、timing.csv | 插件组另读 plugins.json | 标准输出 JSON，供离线比较控制开销、跟踪和运动平顺性 | 缺少必需记录、真值缺帧或规划次数不符则停止。旧版归档仍用原几何评分 |
 | [几何评分](../experiments/navigation/score_live.py) | 运行目录、`/ground_truth/odom` 归档及 BuildingFull 模型 | 加箱时另读箱体 SDF 与创建记录 | 生成 score.json、obstacles.json 供人工复核 | 真值缺帧、模型不匹配、未停稳、净空或到达检查失败则中止，不向控制器反馈 |
 
@@ -206,6 +238,9 @@ flowchart LR
 | [DFKI 扩展](../experiments/traversability/expand.sh) | 同版 PCD 副本、编译好的生成器、内置种子与参数、新目录 | 无 | 节点、分类、失败原因与有向连接，给离线 Dijkstra | 摘要或范围不符、空图或写入失败时退出，保留部分文件 |
 | [查询](../experiments/traversability/routes.py)与[复核](../experiments/traversability/audit.py) | 对应通行图、原生 A* 库、预设地面起终点、新目录。复核另读原图和场景 SDF | 独立制图 | 请求状态、成功路径 CSV、净空与踏面统计供开发者复核 | 拒绝缺失或阻断的端点，搜索无解不写路径。地图摘要不符时停止复核 |
 | [单图机身硬约束](../experiments/traversability/north_body.py) | 北线 90° 竖装 0.70 m 上楼 v001 完整 XYZ、前端及真值首个共同位姿、v1 的 grid.npz 与 result.json、原生 A* 库和新输出目录 | 半径、侧向余量、机身底部与顶部相对地面高度，均为米。可给场景 SDF 供事后圆柱复核 | 04 初始雷达系的地面 XYZ 路径 CSV 和 results.json，供[单图双向对照](reports/forward_lidar/body.md)，不发控制指令 | 地图或栅格摘要不符、尺寸无效、输出目录冲突时终止。端点无效、无路或线段碰撞时该请求无路径，不挪动端点 |
+| [前缘雷达与躯干](../experiments/traversability/front_body.py) | 北线补扫、逐层绕行的 0.50 m 倒装归档和 50 Hz 真值、楼体模型、[FrontBody](../experiments/body_geometry.py)、新目录。默认另需补扫 10 Hz 点云与里程计 | `--scene` 指定模型，`--center-track` 固定原支撑路线并跳过观测复用 | 世界系盒心与间隙 CSV、几何及帧间检查 JSON，光心组另存观测 CSV。只供[离线复核](reports/stair_body/front.md) | 输入校验不符、缺帧或输出冲突时停止，可能保留部分结果。缺测为未知，细分后仍不能排除的区间保留未决 |
+| [单帧和短窗机腹复核](../experiments/traversability/scan_body.py) | 北线补扫 0.50 m 的 Point-LIO 前端归档、10 Hz 同戳机体系点云与位姿、新输出目录。评分需同戳真值与 BuildingFull 网格 | `--folder` 与 `--scene` 指定输入目录 | `frames.csv` 和 `results.json` 供[离线对照](reports/stair_body/README.md#v3-独立上楼录包)，不发控制指令 | 缺帧、输入不符、窗口超出裁剪范围、中面或顶部接触、输出冲突时停止。无下方回波记缺测 |
+| [楼体网格复核](../experiments/traversability/stair_body.py) | 北线逐层绕行 v2 分层目录、融合 PCD 及归档、前端与真值轨迹、BuildingFull 模型和新目录 | `--folder` 和 `--scene` 指定分层与模型目录 | 世界系逐段间隙 CSV 与 results.json，供[机身碰撞复核](reports/stair_body/README.md)，不控制平台 | 资源或地图校验不符、缺少支撑参考或目录冲突则停止。碰撞保留并标出，未完成时可能保留部分输出 |
 | [安装角单图复测](../experiments/forward_lidar/plan.py) | 对应北线 0.70 m 上楼 v001 和首帧对齐数据、原 PCT 依赖及 GPU、北线 v1 的网格中心与请求、全新输出目录 | `--pitch-deg` 指定同名地图，默认 180 度，SDF 仅供事后核对圆柱 | 独立重建 grid.npz，保存 inputs.json、results.json 和有效路径 CSV，供[倒装](reports/forward_lidar/inverted.md)与[斜装](reports/forward_lidar/tilt.md)对照 | 依赖或校验失败则终止，保留已产生的文件。端点高度容差 10 cm，不替换端点，机身约束失败不输出路径 |
 | [安装角端点诊断](../experiments/forward_lidar/diagnose.py) | 单图复测目录、同版地图与归档、A* 库、输出根目录 | SDF 仅供事后核对圆柱 | 分别写入 bottom17 和 bottom20 的结果与路径，fixed 保留原请求，near 单独尝试同图邻近有效格，供斜装失败定位 | 摘要不符、子目录已存在时停止。找不到邻近格时保留无效状态，无有效路径不写 CSV |
 | [三楼转角追溯](../experiments/forward_lidar/landing.py) | 斜装单图复测目录、地图、同戳真值、逐帧机体系 PCD、A* 库、新 CSV 路径 | 可同时给多个复测目录 | 打印分段通行结果，按观察方向输出时间、点数与高度中位数，供[误差定位](reports/forward_lidar/tilt.md) | 摘要、时间或地图点配对失败、探针无效时停止，拒绝覆盖 CSV |
@@ -219,13 +254,15 @@ flowchart LR
 
 | 模块 | 预期输入 | 预期输出 | 下游 |
 | --- | --- | --- | --- |
-| 机器人描述 navlab_description | 机器人几何、传感器安装标定 | 机体到各传感器的静态外参、碰撞几何 | 输入适配、感知、规划 |
+| 机器人描述 navlab_description | 实测外形、传感器安装标定与关节状态 | 机体到各传感器的静态外参、[躯干与附件碰撞体、腿部包络和支撑区](body_geometry.md) | 输入适配、感知、规划 |
 | 环境感知 navlab_perception | 机体系扫描、外参、运动估计 | 障碍物与局部可通行性观测 | 滚动局部地图、避障 |
 | 滚动局部地图 navlab_mapping | 连续位姿、局部环境观测 | 机器人附近的可通行区域与障碍信息 | 局部规划 |
 | 分层导航地图 navlab_mapping | 版本化三维地图、楼层范围、通行条件 | 楼层栅格、地图原点与分辨率、跨层连接 | 全局规划 |
 | 跟踪丢失检测与自动寻回 navlab_localization | 先验地图、当前扫描或短时子图 | 经过验证的初始地图系位姿或失败状态 | 持续定位 |
-| 全局规划 navlab_navigation | 全局位姿、目标、导航地图 | 全局路径或规划失败 | 局部规划与跟踪 |
-| 局部规划与控制 navlab_navigation | 路径或相对目标、里程计、局部障碍信息 | 机体系速度指令、到达或受阻状态，定位失效时请求停车 | 计划接入上方平台接口，实机适配待定 |
+| [导航任务与安全管理](../src/navlab_navigation/README.md#统一导航接口草案) | 地图版本、目标、平台能力和定位健康状态，可选取消或抢占 | 任务状态与进度，取消、超时、失定位或不支持路段时停车 | 规划器、控制器和上层任务 |
+| 全局规划 navlab_navigation | 三维起终点、分层导航地图、机身包络，可选带有效期的阻断区域 | 带版本、层与通行方式的 XYZ 路径，无路报告失败 | 分段与平滑 |
+| 分段与平滑 navlab_navigation | 全局路径、地面高度、层内代价、机身约束，可选平滑参数 | 保留高度与连接的参考路径，校验失败则拒绝下发 | 局部控制 |
+| MPPI 局部控制 navlab_navigation | 路段、同层局部障碍、位姿、施加速度和平台状态，可选速度上限 | 机体系平面速度和受阻位置，持续阻断反馈全局重算。输入过期或无安全指令时请求停车 | 平台接口与任务管理，楼梯执行适配待定 |
 
 [navlab_interfaces](../src/navlab_interfaces/README.md)负责共享消息定义，[third_party](../src/third_party/README.md)提供固定版本的上游源码。它们提供开发依赖，不单独发布运行时数据。
 

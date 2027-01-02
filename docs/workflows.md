@@ -156,7 +156,28 @@ ros2 run tf2_ros tf2_echo map base_link
 
 单独测试平面运动可运行 `./navlab.sh simulation control:=platform`。保持 `follow:=false`，由一个发送端提供带仿真时间戳的 `/platform/cmd_vel`。详见[接口、反馈与停车行为](platform_interface.md)和[独立验收命令](reports/platform.md)。下方采集流程使用默认 `control:=direct`。
 
-[平地闭环避障对照](reports/avoidance/README.md#复现)由独立脚本启动平台仿真、在线定位和避障控制，在空闲 ROS 域单独运行。可选的 `--smooth`、`--mppi` 和 `--nav2-params` 需先按[插件对照说明](reports/mppi/README.md#复现)编译独立扩展。
+## 闭环导航实验
+
+[统一脚本](../experiments/navigation/closed_loop.sh)在 Jazzy 容器里编译 Nav2 适配器，依次启动独立仿真、在线定位与控制，退出后运行评分。室外和跨层都默认启用 Constrained Smoother、路径复核和 MPPI Omni。前视仅作历史对照。控制器加载或求解失败时终止，运行中请求零速，不自动切换控制器。
+
+先准备已构建的工作区、GPU 渲染、[BuildingFull 场景](recording.md)、CMake、pybind11-dev 和 [Jazzy 插件](../src/third_party/README.md)。室外需要 [04 地图](reports/avoidance/README.md#复现)，跨层另需[北线地图、PCT 栅格、上行路径和建图归档](reports/tower/README.md#控制和复现)。在仓库根目录选择空闲本机域，按场景单独执行，每次换新目录。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=210 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+experiments/navigation/closed_loop.sh outdoor data/navigation/outdoor_run
+experiments/navigation/closed_loop.sh tower data/navigation/tower_run
+```
+
+| 场景 | 默认行为 | 可选对照 |
+| --- | --- | --- |
+| outdoor | 平台模式，4 s 加箱，实时阻挡触发 A* 重算，按平台反馈求机体系平面速度 | `--baseline` 不加箱，`--no-smooth` 用原始路径，`--nav2-params FILE` 换插件参数，`--replay-plans FILE` 直接复用两条参考线，跳过搜索与平滑 |
+| tower | direct 仿真，按高度分段复核既有 PCT 路径，用同戳里程计差分速度和分段代价图，独立升降 | `--legacy-costs` 复现原 MPPI 代价图。MPPI 必须使用已平滑复核的参考线。跨层没有在线避障和重规划 |
+
+两个脚本共用 `--controller mppi|lookahead`。默认等价于 `--controller mppi --smooth`，回放例外。仅用 `--controller lookahead` 可在相同平滑线上做前视对照，加 `--no-smooth` 复现原始前视。旧室外 `--mppi` 保留仅使用 MPPI 的含义，加 `--smooth` 才同时平滑。旧跨层 `--nav2` 和 `--smooth-lookahead` 分别选择 MPPI、平滑前视。复现旧跨层 MPPI 测量还需 `--legacy-costs`。
+
+运行后检查输出目录的 score.json、控制日志和[复测结果](reports/search/defaults.md)。评分中的仿真真值不回传给控制器。室外平台接口与跨层自由载体的能力边界见[模块输入输出](module_io.md#闭环导航实验入口)。
 
 ## 采集录包
 

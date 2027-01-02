@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "map_id": "north_loops_50/v001",
+  "map_sha256": "bfdd810e0c6c63806ffabc5facb885c8924d064830f7b7f61b11c74cad4e55f5",
+  "path_sha256": "5fbc1790387ce107ae35dea7fcc41a124522b6ae9ab228f2465d7bdbfe2ca2d0",
+  "path_length_m": 81.68796121878331,
+  "points": 712,
+  "sim_s": 123.2,
+  "commands": 2465,
+  "holds": 0,
+  "matches": 124,
+  "accepted": 124,
+  "tracked_poses": 1233,
+  "path_err_p95_m": 0.08039487667531527,
+  "path_err_max_m": 0.11674504523856147,
+  "estimated_end_error_m": 0.06117028309735692,
+  "truth_length_m": 78.10601701307066,
+  "truth_start_m": [
+    3.210088769157139,
+    8.449976689267555,
+    0.5000019714191863
+  ],
+  "truth_end_m": [
+    13.72096678582441,
+    0.011852622366226539,
+    4.934453027699273
+  ],
+  "anchored_goal_m": [
+    13.610301864186944,
+    0.030445323886208797,
+    4.763671497580542
+  ],
+  "fourth_floor_reference_m": [
+    13.610301864186944,
+    0.030445323886208797,
+    4.94
+  ],
+  "anchored_xy_gap_m": 0.11221592324994607,
+  "still_radius_m": 0.0,
+  "stages": [
+    {
+      "index": 135,
+      "time_s": 23.25,
+      "world_xyz_m": [
+        8.0170904950165,
+        -3.3082064592516587,
+        1.9503968497831052
+      ]
+    },
+    {
+      "index": 357,
+      "time_s": 59.95,
+      "world_xyz_m": [
+        21.194990934964014,
+        5.711205414634444,
+        3.467326597481708
+      ]
+    },
+    {
+      "index": 624,
+      "time_s": 104.55000000000001,
+      "world_xyz_m": [
+        21.371750028601465,
+        5.533611433766814,
+        4.931026873995552
+      ]
+    },
+    {
+      "index": 711,
+      "time_s": 123.2,
+      "world_xyz_m": [
+        13.72096678582441,
+        0.011852622366226539,
+        4.934453027699273
+      ]
+    }
+  ],
+  "raw_p95_m": 0.07885720149319708,
+  "raw_max_m": 0.11997280420139199,
+  "xy_jerk_rms_m_s3": 1.492502500799358,
+  "yaw_total_deg": 1413.8453123561799,
+  "estimated_map_gap_m": 0.44884160322002287,
+  "edges_below_margin": 42,
+  "edges_inside_radius": 0,
+  "controller": "lookahead",
+  "controller_calls": 2445,
+  "reference_sha256": "1c86c586bae1492c2f75506f0dc366d76edf5b6cfcbc3ef56dafe629ac635c8a",
+  "command_xy_mean_m_s": 0.6316425366365892,
+  "command_yaw_accel_p95_rad_s2": 2.625641430311073,
+  "controller_p95_ms": 0.4028717999999999,
+  "reference_max_shift_m": 0.059434300718933915
+}

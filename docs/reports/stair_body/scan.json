@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "profile": "support_cylinder_v1",
+  "body_m": {
+    "radius": 0.3,
+    "margin": 0.2,
+    "bottom": 0.17,
+    "top": 0.7
+  },
+  "sensor_height_m": 0.5,
+  "window_frames": 5,
+  "patch_radius_m": 0.12,
+  "bag": "bags/building_full_north_survey_inverted_h50cm_ascent_noisy",
+  "frontend": "data/mapping/building_full_north_survey_inverted_h50cm_ascent_noisy/20270101_163802_266092/frontend",
+  "model_sha256": {
+    "BuildingFull/model.sdf": "9fbd782672d5a507cfb83a1723c03dcfbde79626ede4bc84f136db553c0a31ca",
+    "Building/model.sdf": "fce280e87255d856d412697216c48f573f99e200fceb7e75e11094789e26e3d9",
+    "Building.dae": "40656559c56f37320789c779e59f7db4d4d3d7fcb4387cbaff3010d2cbe9fdc0"
+  },
+  "clouds_digest_sha256": "91237794b32b85a74316860dc466a5f52da15d54d522e1339d0beaa31a1d4691",
+  "inputs_sha256": {
+    "frontend.tum": "aef48defa7f58a369d6f78025e4ca320ba7c7c7951d0904ff047974d9c748429",
+    "ground_truth.tum": "861113cbe15040cc4d51de440a3c22a8f8e1c7e042f1f01b770776ae215ca00a",
+    "run.json": "7a7908cc9b345d7b4ffca439501357004f65463e0cd0578a607f518d1e53692e"
+  },
+  "frames": 2536,
+  "mesh_hit_frames": 2,
+  "single": {
+    "no_lower": 2332,
+    "empty_centre": 2536,
+    "hit_frames": 1,
+    "missed_frames": 1,
+    "extra_frames": 0,
+    "median_abs_m": 0.0032508338865387676,
+    "p95_abs_m": 0.1362144293562944,
+    "max_optimism_m": 0.13644234554551005
+  },
+  "recent": {
+    "no_lower": 255,
+    "empty_centre": 1079,
+    "hit_frames": 2,
+    "missed_frames": 0,
+    "extra_frames": 0,
+    "median_abs_m": 0.0028953647669418547,
+    "p95_abs_m": 0.007927296647840087,
+    "max_optimism_m": 0.13644234554551005
+  },
+  "paired_frames": 204,
+  "paired_single": {
+    "no_lower": 0,
+    "empty_centre": 204,
+    "hit_frames": 1,
+    "missed_frames": 1,
+    "extra_frames": 0,
+    "median_abs_m": 0.0032508338865387676,
+    "p95_abs_m": 0.1362144293562944,
+    "max_optimism_m": 0.13644234554551005
+  },
+  "paired_recent": {
+    "no_lower": 0,
+    "empty_centre": 87,
+    "hit_frames": 2,
+    "missed_frames": 0,
+    "extra_frames": 0,
+    "median_abs_m": 0.0028914898900533476,
+    "p95_abs_m": 0.011503441788092003,
+    "max_optimism_m": 0.13644234554551005
+  }
+}

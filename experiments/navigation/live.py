@@ -1,5 +1,4 @@
 """One BuildingFull-only closed-loop test. Run inside Jazzy on a private ROS domain."""
-import argparse
 import json
 import os
 from pathlib import Path
@@ -17,7 +16,8 @@ from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
 
-from avoidance import GOAL, obstacles, plan, track
+from avoidance import GOAL, frozen_route, obstacles, plan, track
+from control_options import parse_options
 from grid import BLOCKED, ORIGIN, RES, generate
 from navlab_mapping.recorder import transform, xyz
 
@@ -32,7 +32,9 @@ def pose(msg):
 
 
 class Controller:
-    def __init__(self, node, grid, plugins=None):
+    def __init__(self, node, grid, plugins=None, planner='astar', references=None):
+        self.planner = planner
+        self.references = references
         self.grid = grid
         self.plugins = plugins
         self.timing = []
@@ -106,7 +108,10 @@ class Controller:
         if self.plugins and len(fresh):
             self.plugins.update(self.grid)
         if self.route is None:
-            self.route = plan(self.grid, self.pos, GOAL)
+            if self.references is None:
+                self.route = plan(self.grid, self.pos, GOAL, self.planner)
+            else:
+                self.route = frozen_route(self.references, len(self.plans), self.grid, self.pos)
             if self.route is not None:
                 if self.plugins:
                     self.route = self.plugins.prepare(self.route, t)
@@ -162,7 +167,17 @@ class Controller:
         self.done = self.still >= 10
 
 
-def run(out, baseline, mppi=False, smooth=False, params=None):
+def run(out, baseline=False, *, controller='mppi', smooth=None, params=None, planner='astar', replay=None):
+    if controller not in ('mppi', 'lookahead'):
+        raise ValueError('Unknown controller')
+    mppi = controller == 'mppi'
+    if smooth is None:
+        smooth = replay is None
+    references = None
+    if replay is not None:
+        if baseline or smooth or planner != 'astar':
+            raise ValueError('Replay replaces planning and smoothing in the crate trial')
+        references = json.loads(replay.read_text())
     if not os.getenv('ROS_DOMAIN_ID') or os.getenv('ROS_AUTOMATIC_DISCOVERY_RANGE') != 'LOCALHOST':
         raise RuntimeError('Choose an unused ROS_DOMAIN_ID and LOCALHOST discovery')
     os.environ.update(GZ_PARTITION=f'avoid_{os.getpid()}',
@@ -174,8 +189,11 @@ def run(out, baseline, mppi=False, smooth=False, params=None):
     if mppi or smooth:
         from plugins import Plugins
         plugins = Plugins(grid, mppi, smooth, params)
-    control = Controller(node, grid, plugins)
-    (out/'settings.json').write_text(json.dumps(dict(mppi=mppi, smooth=smooth, baseline=baseline)))
+    control = Controller(node, grid, plugins, planner, references)
+    settings = dict(controller=controller, mppi=mppi, smooth=smooth, baseline=baseline, planner=planner)
+    if replay is not None:
+        settings.update(planner='replay', replay_plans=str(replay))
+    (out/'settings.json').write_text(json.dumps(settings))
     truth = []
     node.create_subscription(Odometry, '/ground_truth/odom',
                              lambda m: truth.append([ns(m), *pose(m.pose.pose)]), 128)
@@ -245,13 +263,6 @@ def run(out, baseline, mppi=False, smooth=False, params=None):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('out', type=Path)
-    parser.add_argument('--baseline', action='store_true', help='Leave the original scene unchanged')
-    parser.add_argument('--mppi', action='store_true', help='Use Nav2 MPPI Omni')
-    parser.add_argument('--smooth', action='store_true', help='Use Nav2 Constrained Smoother')
-    parser.add_argument('--nav2-params', type=Path, help='Override the trial plugin YAML')
-    args = parser.parse_args()
-    if args.nav2_params and not (args.mppi or args.smooth):
-        parser.error('--nav2-params requires --mppi or --smooth')
-    run(args.out.resolve(), args.baseline, args.mppi, args.smooth, args.nav2_params)
+    args = parse_options(tower=False)
+    run(args.out.resolve(), args.baseline, controller=args.controller, smooth=args.smooth,
+        params=args.nav2_params, planner=args.planner, replay=args.replay_plans)

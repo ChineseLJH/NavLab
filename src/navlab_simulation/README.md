@@ -19,7 +19,7 @@
 
 Gazebo 向 ROS 2 提供点云 `/lidar/points`、惯性测量 `/lidar/imu` 和时钟 `/clock`，默认接收 `/cmd_vel`。控制平台时只启用一个速度指令来源。
 
-[当前载体](models/lidar_platform/model.sdf)关闭了重力。雷达绕 +Y 轴倒装 180°，扫描原点在载体中心。[场景](worlds/building_full.sdf)起点与[默认南线上楼航线](config/waypoints.yaml)按平地离地 0.50 m 设置。楼梯段按航点插值，实际距离随踏面起伏。机身碰撞参数独立设置。
+[当前载体](models/lidar_platform/model.sdf)关闭了重力。雷达绕 +Y 轴倒装 180°，扫描原点在载体中心。[场景](worlds/building_full.sdf)起点与[默认南线上楼航线](config/waypoints.yaml)按平地离地 0.50 m 设置。楼梯段按航点插值，实际距离随踏面起伏。载体只有雷达外观，没有躯干碰撞体。[规划圆柱和离线前缘雷达盒体](../../docs/body_geometry.md)只参与几何计算，不会产生接触反力。
 
 桥接先发布内部 `/forward/points`（`forward_sensor`），[转轴节点](scripts/lidar_mount.py)将 (x, y, z) 转为 (−x, y, −z)，在原时间戳发布 `/lidar/points`（`lidar_link`）。仿真 IMU 固定在载体系，前端继续使用单位外参，旧包不经过该节点。实机内置 IMU 随雷达翻转时应按标定外参处理。巡航脚本使用 `/ground_truth/odom` 跟踪航点，采集结果不能证明真实机器人的避障、碰撞处理或爬楼能力。
 

@@ -14,17 +14,19 @@
 | Gazebo 场景和航点 | [录制并检查数据](workflows.md#采集录包) | 带时钟、点云、IMU 和真值的 MCAP |
 | 原始录包 | [离线建图](workflows.md#离线建图) 或 [实时回放](workflows.md#实时建图) | 点云、轨迹和本次运行记录 |
 | 保存过逐帧点云的前端归档 | [重新融合](workflows.md#点云融合)或[重跑后端](workflows.md#重新优化) | 新的阶段结果，保留原归档 |
+| 机身多大，楼梯盲区怎样核验 | [碰撞体与楼梯验证约定](body_geometry.md) · [逐帧对照](reports/stair_body/README.md#v3-独立上楼录包) | 本体、保护半径、采集与规划坐标、独立复核 |
 | 楼梯点云出现双层或缺测 | [选择融合方式](workflows.md#点云融合) · [区分踏面和板底](reports/forward_lidar/fusion.md) | 不改变轨迹的对照地图与采样核查方法 |
 | 已选定的建图结果 | [导出并校验地图](workflows.md#地图管理) | 可独立加载的三维定位地图版本 |
 | 正式地图和另一份前端归档 | [离线定位复测](workflows.md#离线复测) | 配准记录、修正轨迹和误差统计 |
 | 正式地图和运行中的前端 | [在线定位](workflows.md#在线定位) | 地图系位姿、TF 和诊断 |
 | 完整地图和分割归档 | [校验地面标签](../src/navlab_perception/README.md#读取地面标签) | 原始 XYZ、同序标签和来源摘要 |
 | 04 地图和 Gazebo | [平地闭环避障](reports/avoidance/README.md) | 无箱对照、临时加箱和实测轨迹 |
+| 默认闭环控制 | [启动与评分](workflows.md#闭环导航实验) · [默认配置复测](reports/search/defaults.md) | 室外与跨层的平滑复核、MPPI 和前视对照入口 |
 | 实验控制器 | [Gazebo 平滑与 MPPI 对照](reports/mppi/README.md) | 五组加箱实测、旋转惩罚复测与运行命令 |
 | 04 地图和目标点 | [单层 Nav2 路径实验](reports/navigation_04/README.md#数据流和复现) | 路径与净空复核，无速度输出 |
 | 三维定位地图或融合 PCD | [PCT 自动分层](workflows.md#pct-自动分层) · [结果与已知缺陷](reports/auto_floors/README.md#已知缺陷) | 楼层截面、自动测试点与跨层双向查询结果 |
 
-**当前边界**　根菜单可完成采集、建图、批量评估、地图管理和定位。地面分割独立实验不参与导航。平地闭环避障由独立脚本运行，正式导航节点与跨层通行尚未接入。
+**当前边界**　根菜单可完成采集、建图、批量评估、地图管理和定位。地面分割独立实验不参与导航。平地闭环避障和[室外到四楼固定路径在线跟踪](reports/tower/README.md)由独立脚本运行，正式导航节点与爬楼步态尚未接入。
 
 ## 开发与排错
 

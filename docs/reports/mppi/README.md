@@ -2,7 +2,7 @@
 
 2027-01-02 · 闭环实验 v2 · NavLab `cf737a2` 加工作区[平台接口 v1](../../platform_interface.md)和[实验控制器](../../../experiments/navigation/live.py)。沿用[原始加箱场景](../avoidance/README.md)，单独保存本轮数据。V1 至 V5 是本轮配置编号。
 
-**建议下一阶段用 V5 做控制基线。** 保留八邻域 Dijkstra 选路，用 Nav2 MPPI Omni 根据当前施加速度预测接下来 2 秒的运动，再加旋转代价。首轮相比 V1 多用 3.26 s，实际平移加加速度均方根降低了 65%，累计转向也略有下降。路径平滑可独立启用。本轮各组都绕到 7 号柱南面，没有验证窄缝通行。
+**本轮历史建议为 V5，当前默认配置见[MPPI 复测](../search/defaults.md)。** 保留八邻域 Dijkstra 选路，用 Nav2 MPPI Omni 根据当前施加速度预测接下来 2 秒的运动，再加旋转代价。首轮相比 V1 多用 3.26 s，实际平移加加速度均方根降低了 65%，累计转向也略有下降。路径平滑可独立启用。本轮各组都绕到 7 号柱南面，没有验证窄缝通行。
 
 ![同一加箱场景中 V1 与 V5 的规划、实际轨迹、偏航速度指令和执行曲线](comparison.png)
 
@@ -69,12 +69,12 @@ printf '      TwirlingCritic:\n        cost_weight: 2.0\n' >> "$root/turn.yaml"
 run_trial() {
   local folder="$root/$1"
   shift
-  python3 "$nav/live.py" "$folder" "$@"
+  python3 "$nav/live.py" "$folder" --planner scipy "$@"
   python3 "$nav/score_live.py" "$folder" /datasets/Gazebo/models/legbot/BuildingFull/model.sdf
 }
-run_trial v1
+run_trial v1 --controller lookahead --no-smooth
 run_trial v3 --mppi
-run_trial v2 --smooth
+run_trial v2 --controller lookahead --smooth
 run_trial v4 --smooth --mppi
 run_trial v5 --mppi --nav2-params "$root/turn.yaml"
 for suffix in b c; do

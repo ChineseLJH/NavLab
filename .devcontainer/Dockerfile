@@ -6,7 +6,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 # 开发工具与常用算法库
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake git gdb clang-format ccache \
+    build-essential cmake git gdb clang-format ccache pybind11-dev \
     vim tmux htop tree curl wget \
     python3-pip python3-venv python3-colcon-common-extensions \
     python3-numpy python3-scipy python3-matplotlib \
@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 建图、定位、导航与数据分析
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ros-jazzy-{navigation2,nav2-bringup} \
+    ros-jazzy-{navigation2,nav2-bringup,nav2-mppi-controller,nav2-constrained-smoother} \
     ros-jazzy-{slam-toolbox,robot-localization} \
     ros-jazzy-{octomap-server,grid-map} \
     ros-jazzy-{rosbag2,rosbag2-storage-mcap,plotjuggler-ros} \

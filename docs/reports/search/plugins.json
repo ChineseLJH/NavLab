@@ -1,0 +1,54 @@
+{
+  "grid_sha256": "20e85321125b49745f360aa379c4e53f9745f46a380a199d9ac4a111bcd3fa1b",
+  "params": "trial:\n  ros__parameters:\n    smooth:\n      reversing_enabled: false\n      keep_start_orientation: false\n      keep_goal_orientation: false\n      w_curve: 0.0\n      w_dist: 10.0\n      w_smooth: 200000.0\n      w_cost: 0.015\n    follow:\n      motion_model: Omni\n      time_steps: 40\n      model_dt: 0.05\n      batch_size: 1000\n      iteration_count: 1\n      prune_distance: 2.0\n      ax_max: 0.6\n      ax_min: -0.6\n      ay_max: 0.6\n      ay_min: -0.6\n      az_max: 1.5\n      vx_max: 0.65\n      vx_min: -0.2\n      vy_max: 0.5\n      wz_max: 0.65\n      vx_std: 0.2\n      vy_std: 0.2\n      wz_std: 0.4\n      visualize: false\n      regenerate_noises: false\n      critics: [ConstraintCritic, CostCritic, GoalCritic, PathAlignCritic, PathFollowCritic, PathAngleCritic, PreferForwardCritic]\n      PathAlignCritic:\n        offset_from_furthest: 5\n        threshold_to_consider: 0.5\n        cost_weight: 14.0\n      PathFollowCritic:\n        offset_from_furthest: 5\n        threshold_to_consider: 1.2\n        cost_weight: 5.0\n      GoalCritic:\n        threshold_to_consider: 1.2\n        cost_weight: 5.0\n      PathAngleCritic:\n        offset_from_furthest: 4\n        threshold_to_consider: 0.5\n        max_angle_to_furthest: 0.5\n        cost_weight: 2.0\n      CostCritic:\n        consider_footprint: false\n        cost_weight: 3.81\n        near_collision_cost: 253\n",
+  "sections": [
+    {
+      "first": 0,
+      "last": 90,
+      "blend": 1.0,
+      "gap_m": 0.6064061222159404
+    },
+    {
+      "first": 90,
+      "last": 180,
+      "blend": 0.25,
+      "gap_m": 0.5469744755208287
+    },
+    {
+      "first": 180,
+      "last": 270,
+      "blend": 0.125,
+      "gap_m": 0.5300581224363118
+    },
+    {
+      "first": 270,
+      "last": 360,
+      "blend": 0.0625,
+      "gap_m": 0.50081058475596
+    },
+    {
+      "first": 360,
+      "last": 450,
+      "blend": 1.0,
+      "gap_m": 0.5004394060560723
+    },
+    {
+      "first": 450,
+      "last": 540,
+      "blend": 0.75,
+      "gap_m": 0.5387457625054743
+    },
+    {
+      "first": 540,
+      "last": 630,
+      "blend": 1.0,
+      "gap_m": 0.5230995669786282
+    },
+    {
+      "first": 630,
+      "last": 711,
+      "blend": 1.0,
+      "gap_m": 0.523622073795159
+    }
+  ]
+}
