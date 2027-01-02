@@ -1,6 +1,6 @@
 # NavLab 文档
 
-[项目首页](../README.zh-CN.md) · [操作手册](workflows.md) · [接口总表](module_io.md) · [实验报告](reports/README.md)
+[项目首页](../README.zh-CN.md) · [English guides](en/README.md) · [操作手册](workflows.md) · [接口总表](module_io.md) · [实验报告](reports/README.md)
 
 第一次使用先看[开发容器和源码准备](../README.zh-CN.md#1-准备开发容器和源码)。已有数据时，从下面对应的一行开始。
 
@@ -40,6 +40,7 @@
 - 根目录的[英文首页](../README.md)和[中文首页](../README.zh-CN.md)共用实验报告和数据。更新项目进度、快速开始命令或实验指标时同步两版。中文文档引用首页章节时链接到中文版。
 - 提交双语文档前，逐张预览插图和流程图，核对标题、图例、坐标轴、注释和替代文本的语言。含中文标注的图表用同一份数据另绘英文版，文件名加 `_en`，其余图片可以共用。
 - 新增文件先看[目录与命名约定](development.md)，其中列出实验编号、楼层图、测试和 ROS 2 启动文件的命名示例。
+- 英文导读和复现步骤放在 [docs/en/](en/README.md)，共用原报告的 CSV、JSON 和图片。英文[交互报告](en/benchmark.html)对应 04 后端复测的固定快照，保留原始数值和切片。
 - 启动命令和菜单操作集中在[操作手册](workflows.md)。包内 README 说明该模块的输入、输出、参数和限制。
 - 模块边界变化时按[更新清单](module_io.md#更新清单)同步接口、架构和测试。在仓库根运行 `python3 -m unittest discover -s src/navlab_bringup/test -p test_module_io.py`，完整单元测试用 `./navlab.sh test`。
 - 独立实验代码和配置放在 [experiments/](../experiments/README.md)。新测量在 [reports/](reports/README.md) 另记版本、输入、参数、结果与适用范围，保留原始测量。

@@ -6,9 +6,9 @@
   <a href="README.md">English</a> · <strong>简体中文</strong>
 </p>
 
-NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定位与评估平台**。你可以用同一份 Gazebo 录包比较五条 SLAM 路线，选一张三维地图，再用另一份录包验证定位精度。单层规划和楼梯通行性目前在静态地图上独立验证。
+NavLab 是面向四足机器人的 **ROS 2 三维激光雷达导航开发与评估平台**。用同一份 Gazebo 录包对比五种 SLAM 方案，导出三维地图，再用另一次采集的数据验证定位精度。当前规划实验使用已建好的静态地图。
 
-[快速开始](#快速开始) · [复现建筑录包](#复现建筑录包) · [五条路线对比](#五条路线如何比较) · [楼梯点云复核](#楼梯上有路径就能落脚吗) · [文档导航](docs/README.md) · [实验报告](docs/reports/README.md) · [致谢与来源](#致谢与来源)
+[英文文档](docs/en/README.md) · [快速开始](#快速开始) · [复现建筑录包](#复现建筑录包) · [五条路线对比](#五条路线如何比较) · [定位与规划](#从建图到导航) · [文档导航](docs/README.md) · [实验报告](docs/reports/README.md) · [致谢与来源](#致谢与来源)
 
 [![Point-LIO 在 BuildingFull 场景中的三维点云地图，白线从室外绕过立柱，进入楼内并逐层上升](docs/images/pointlio_map_04.png)](docs/reports/backend_04/README.md#地图效果)
 
@@ -24,13 +24,15 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 
 **定位效果**　在 BuildingFull 的 [35 个静止起始位姿](docs/reports/bbs_initialization/README.md#接入后的冷启动)上，默认配置有 32 次定位通过、3 次超时，未观察到误接受。另用同一路线的两次录包分别建图和查询，[GICP 接受了全部 275 次更新](docs/reports/bbs_initialization/README.md#持续定位与接口回归)，三维位置 RMSE 为 6.41 cm。
 
-**导航进度**　[PCT 自动分层](docs/reports/auto_floors/README.md)从已建地图分析静态通行性。[北线逐层绕行](docs/reports/auto_floors/loops.md)识别出四层，8 次离线查询均有解，第三段楼梯仍有 6/10 个参考区高度误差超过 10 cm。[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。栅格由点云按高度投影生成，[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。实验只输出路径，尚未接入在线规划和跟踪控制。
+**导航进度**　[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。[PCT 自动分层](docs/reports/auto_floors/README.md)在北线逐层绕行地图上识别出四个候选楼层，找到一楼和四楼之间的双向路径。[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。两项规划实验只输出静态路径，尚未接入在线规划和跟踪控制。
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 
 [脚本操作手册](docs/workflows.md) · [系统架构](docs/architecture.md) · [模块输入输出](docs/module_io.md) · [独立实验](experiments/README.md) · [命名约定](docs/development.md)
 
 ## 快速开始
+
+菜单和命令行提示默认跟随系统语言。用 `./navlab.sh --lang zh` 打开中文菜单，或执行 `export NAVLAB_LANG=zh` 让当前终端后续命令都显示中文提示。
 
 想复现报告中的建筑录包，请先看[场景准备和十一组录包预设](docs/recording.md)。只体验建图与定位流程，可以用两份小型合成录包走完下图。已有 Gazebo 录包时，直接看[如何换成自己的数据](#换成自己的数据)。只想看建筑场景的结果，可以下载[交互报告](docs/reports/backend_04/source_run/index.html)在浏览器中打开。
 
@@ -195,7 +197,14 @@ BuildingFull 使用 [Robot-Nav / Legbot_3D_Nav](https://github.com/Robot-Nav/Leg
 
 **离线查看**　在 GitHub 打开[复测交互报告](docs/reports/backend_04/source_run/index.html)或[首次横评](docs/reports/backend_04/index.html)，点击 **Download raw file**，再用浏览器打开下载的 HTML。可切换楼层、拖动时间轴对比两组轨迹，也可直接查看[逐帧误差 CSV](docs/reports/backend_04/source_run/errors.csv)。无需安装 ROS 2。
 
-## 楼梯上有路径就能落脚吗
+## 导航实验
+
+[北线逐层绕行](docs/reports/auto_floors/loops.md)的 8 次离线查询均有解。第三段楼梯的 10 个参考区中，上下行仍各有 6 个参考区的路径高度误差超过 10 cm。
+
+### 楼梯上有路径就能落脚吗
+
+<details>
+<summary>南线案例 · 从规划路径的高度追溯到雷达回波</summary>
 
 只看路径还不够。在[南线水平正装 0.70 m 的 04 录包](docs/reports/forward_lidar/fusion.md)上，三种拼图方式的全图 F1 都超过 99%，PCT 都能在三楼和四楼之间双向找到路径。在多帧融合图上[抽查 100 处路径高度](docs/reports/forward_lidar/fusion.md#八路径实际取了哪一层)，发现 **86 处取自楼梯板底面**，其余 14 处也未确认取自本级踏面。
 
@@ -204,6 +213,8 @@ BuildingFull 使用 [Robot-Nav / Legbot_3D_Nav](https://github.com/Robot-Nav/Leg
 以图中的第三级为例，雷达先从下方扫到板底，约 52 秒后从上方扫到踏面。用 Point-LIO 估计的位姿拼图后，板底反而高于踏面。再加近距过滤，图中确认来自踏面的代表点从 **254 个降到 9 个**。复查时可保留默认的首点图作为基线，用同一份逐帧归档[对比多帧融合与近距过滤](docs/workflows.md#点云融合)。
 
 还要检查机身净空。[04 地图的前两段楼梯未连通](docs/reports/traversability_04/README.md)。在另一张[北线竖装 0.70 m 上楼图](docs/reports/forward_lidar/body.md#验证)上，机身模型顶部离地 0.70 m 时，三段楼梯上、下行共 6 次搜索全部有解。把模型顶部升至 0.92 m 后，6 次搜索全部无解。
+
+</details>
 
 ## 致谢与来源
 
