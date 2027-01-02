@@ -17,6 +17,7 @@ if [[ $command == record ]]; then
         --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
 fi
 if [[ ! -x install/navlab_simulation/lib/navlab_simulation/follow_waypoints ||
+      src/navlab_simulation/scripts/follow_waypoints.py -nt install/navlab_simulation/lib/navlab_simulation/follow_waypoints ||
       ! -x install/navlab_simulation/lib/navlab_simulation/lidar_mount || ${NAVLAB_REBUILD:-0} == 1 ]]; then
     colcon build --base-paths src/navlab_simulation
 fi

@@ -3,6 +3,7 @@
 
 import argparse
 import math
+import os
 import signal
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -83,7 +84,10 @@ class WaypointFollower(Node):
         self.pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.create_subscription(Odometry, '/ground_truth/odom', self._odom_cb, 10)
         self.create_timer(self.period, self._step)
-        self.get_logger().info(f'已加载 {len(self.wps)} 个航点（速度朝向模式）: {cfg_path}')
+        self.chinese = os.environ.get('NAVLAB_LANG') == 'zh'
+        self.get_logger().info(
+            f'已加载 {len(self.wps)} 个航点（速度朝向模式）: {cfg_path}' if self.chinese else
+            f'Loaded {len(self.wps)} waypoints (velocity-aligned heading): {cfg_path}')
 
     def _odom_cb(self, msg: Odometry):
         stamp = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
@@ -125,10 +129,13 @@ class WaypointFollower(Node):
                 self.still_frames = 0
                 if dist < self.tol:
                     self.idx += 1
-                    self.get_logger().info(f'全部航点完成，停车。终点误差 {dist:.3f} m')
+                    message = (f'全部航点完成，停车。终点误差 {dist:.3f} m' if self.chinese else
+                               f'All waypoints reached. Stopped with a final error of {dist:.3f} m')
+                    self.get_logger().info('[navlab:route_complete] ' + message)
             return self._pub()
         if not final and dist < self.tol:
-            self.get_logger().info(f'到达航点 {self.idx + 1}/{len(self.wps)}: ({tx}, {ty}, {tz})')
+            label = '到达航点' if self.chinese else 'Reached waypoint'
+            self.get_logger().info(f'{label} {self.idx + 1}/{len(self.wps)}: ({tx}, {ty}, {tz})')
             self.idx = (self.idx + 1) % len(self.wps)
             return
 

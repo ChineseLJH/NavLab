@@ -43,6 +43,11 @@ def prepare(work, direction, pitch_deg=DEFAULT_PITCH, height_m=DEFAULT_HEIGHT, r
     (work/'bridge.yaml').write_bytes((SIM/'config/bridge.yaml').read_bytes())
 
 
+def route_complete(log):
+    # Older installed followers only emit the Chinese completion message.
+    return '[navlab:route_complete]' in log or '全部航点完成' in log
+
+
 def record(direction, bag, work, pitch_deg=DEFAULT_PITCH, height_m=DEFAULT_HEIGHT, route_name='north'):
     if bag.exists() or bag.is_symlink():
         raise FileExistsError(bag)
@@ -95,7 +100,7 @@ def record(direction, bag, work, pitch_deg=DEFAULT_PITCH, height_m=DEFAULT_HEIGH
         start('route.log', str(prefix/'lib/navlab_simulation/follow_waypoints'),
               str(work/'route.yaml'), '--ros-args', '-p', 'use_sim_time:=true')
         wait_for('bag.log', lambda log: "Subscribed to topic '/cmd_vel'" in log, 20)
-        wait_for('route.log', lambda log: '全部航点完成' in log, 1200)
+        wait_for('route.log', route_complete, 1200)
         time.sleep(5)
     finally:
         for p in reversed(list(processes.values())):

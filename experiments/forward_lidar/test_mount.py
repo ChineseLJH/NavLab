@@ -9,13 +9,19 @@ import yaml
 from sensor_msgs.msg import PointCloud2, PointField
 
 from points import to_body
-from record import prepare
+from record import prepare, route_complete
 from mounting import add_mount
 from route import flight_route, north_route
 from presets import PRESETS
 
 
 class MountTests(unittest.TestCase):
+    def test_route_completion(self):
+        self.assertFalse(route_complete('Reached waypoint 1/7'))
+        self.assertTrue(route_complete('[navlab:route_complete] All waypoints reached.'))
+        self.assertTrue(route_complete('[navlab:route_complete] 停车。'))
+        self.assertTrue(route_complete('全部航点完成，停车。终点误差 0.01 m'))
+
     def test_mount_options(self):
         import argparse
         parser = argparse.ArgumentParser()
