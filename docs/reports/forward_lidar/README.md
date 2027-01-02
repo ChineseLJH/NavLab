@@ -20,7 +20,7 @@
 
 ### 北线录包与参数
 
-下表的方向、角度、高度依次对应 `record.py` 和 `verify.py` 的方向参数、`--pitch-deg`、`--height-m`。所有北线包均使用带噪声 IMU。旧包名未写高度的五组均为 0.70 m。
+下表的方向、角度、高度依次对应 `record.py` 和 `verify.py` 的方向参数、`--pitch-deg`、`--height-m`。补扫和逐层绕行需通过对应的 `record-preset` 预设选择航点，独立脚本默认只走原北线。所有北线包均使用带噪声 IMU。旧包名未写高度的五组均为 0.70 m。
 
 | 自动录包预设 | 原始 rosbag 名称 | 方向 | 角度 | 高度 | 点云帧数 |
 | --- | --- | --- | --- | --- | ---: |
@@ -30,6 +30,8 @@
 | `north_forward_down` | `building_full_north_vertical_forward_descent_noisy` | `descent` | 90° 竖装向前 | 0.70 m | [2,106](descent.json) |
 | `north_tilt30` | `building_full_north_tilt30deg_ascent_noisy` | `ascent` | 30° 前倾 | 0.70 m | [2,103](tilt30deg.json) |
 | `north_tilt45` | `building_full_north_tilt45deg_ascent_noisy` | `ascent` | 45° 前倾 | 0.70 m | [2,100](tilt45deg.json) |
+| [`north_survey_50`](../../../experiments/forward_lidar/north_survey.yaml) | `building_full_north_survey_inverted_h50cm_ascent_noisy` | `ascent` | 180° 倒装 | 0.50 m | [2,537](../auto_floors/survey.json) |
+| [`north_loops_50`](../../../experiments/forward_lidar/north_loops.yaml) | `building_full_north_loops_inverted_h50cm_ascent_noisy` | `ascent` | 180° 倒装 | 0.50 m | [2,757](../auto_floors/loops.json) |
 
 重录[楼梯复核手册](fusion.md)的北线倒装 0.50 m 组可执行 `./navlab.sh record-preset north_inverted_50`。如需自定义输出目录，在已构建并加载工作区的 Jazzy 开发容器内，从仓库根目录执行。需要 BuildingFull 资源、GPU 渲染环境、空闲 ROS 域及两个未使用的输出目录。脚本会启动仿真、录制和巡航，不需要另外启动根菜单的三个终端。
 

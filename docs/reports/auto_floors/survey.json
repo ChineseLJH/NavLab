@@ -1,0 +1,846 @@
+{
+  "version": 1,
+  "base": "788c142",
+  "preset": "north_survey_50",
+  "baseline_preset": "north_inverted_50",
+  "recording": {
+    "bag": "building_full_north_survey_inverted_h50cm_ascent_noisy",
+    "height_m": 0.5,
+    "counts": {
+      "/clock": 253715,
+      "/lidar/points": 2537,
+      "/lidar/imu": 50741,
+      "/ground_truth/odom": 12686
+    },
+    "distance_m": 196.31046426205947,
+    "start": [
+      -26.0,
+      6.0,
+      0.5
+    ],
+    "end": [
+      14.971685760369015,
+      -4.499278583826286,
+      4.9399999999990305
+    ],
+    "imu": {
+      "static_samples": 602,
+      "mean": [
+        -0.0003357143475281656,
+        -0.0003108370704419784,
+        9.810530249281886,
+        1.2510260948518572e-05,
+        4.941303251852063e-06,
+        -4.1516885189831794e-05
+      ],
+      "std": [
+        0.010303893536249942,
+        0.009734406632880412,
+        0.009814240570430318,
+        0.0007670036747577481,
+        0.0007765921142085318,
+        0.0008254822757319644
+      ],
+      "rmse": [
+        0.027697513128413172,
+        0.01640975346454077,
+        0.009846428572506836,
+        0.0007882885002882357,
+        0.0007873153764957882,
+        0.00099133975748657
+      ],
+      "peak_abs": [
+        2.5864577435966094,
+        0.6551356929303955,
+        9.927404804633081,
+        0.12087980098985462,
+        0.24412678988318998,
+        1.002527979535838
+      ]
+    },
+    "body_elevation_deg": [
+      -51.99999237060547,
+      6.999998569488525
+    ],
+    "pitch_deg": 180,
+    "points_total": 233809920,
+    "points_finite": 223986197,
+    "min_finite_per_scan": 81243,
+    "covered_cells": [
+      [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    ],
+    "route": "north_survey",
+    "direction": "ascent",
+    "imu_profile": "noisy"
+  },
+  "baseline": {
+    "measurements": {
+      "source": "data/mapping/building_full_north_inverted_h50cm_ascent_noisy/20261230_110108_994445/frontend",
+      "frames": 2093,
+      "truth_distance_m": 164.3028213573112,
+      "rmse_cm": 11.56516935352967,
+      "end_z_cm": -15.983559702702,
+      "coverage": [
+        {
+          "level": 2,
+          "model_cells": 24692,
+          "covered": 20560,
+          "box": [
+            9.4,
+            13.2,
+            -2.9,
+            1.6
+          ],
+          "cells": 1710,
+          "box_covered": 1638,
+          "probe": [
+            12.95,
+            -2.35
+          ],
+          "probe_frames": 0
+        },
+        {
+          "level": 3,
+          "model_cells": 23969,
+          "covered": 22877,
+          "box": [
+            7.0,
+            12.0,
+            -5.5,
+            5.5
+          ],
+          "cells": 5500,
+          "box_covered": 5057,
+          "probe": [
+            10.25,
+            -6.35
+          ],
+          "probe_frames": 0
+        },
+        {
+          "level": 4,
+          "model_cells": 20796,
+          "covered": 20518
+        }
+      ]
+    },
+    "run": {
+      "source": "bag",
+      "bag": "bags/building_full_north_inverted_h50cm_ascent_noisy",
+      "frontend": "pointlio",
+      "extrinsic": "identity: simulated lidar_link coincides with base_link",
+      "frames": [
+        "odom",
+        "base_link"
+      ],
+      "status": "complete",
+      "expected": 2094,
+      "initializing": 1,
+      "received": 2093,
+      "paired": 2093,
+      "poses": 2093,
+      "input_run": "data/mapping/building_full_north_inverted_h50cm_ascent_noisy/20261230_110108_994445/frontend",
+      "map_frame": "odom",
+      "archive_stride": 0,
+      "map_voxel": 0.05,
+      "fusion": {
+        "method": "near20",
+        "version": 1,
+        "occupied": 1844894,
+        "frame_votes": 35316234,
+        "percent": 20,
+        "range_factor": 1.5,
+        "radius_m": 0.12,
+        "neighbors": 32
+      },
+      "points": 1535122
+    },
+    "pct_result": {
+      "version": 2,
+      "source": "data/mapping/building_full_north_inverted_h50cm_ascent_noisy/20261230_150312_395035/fusion/map.pcd",
+      "points": 1535122,
+      "sha256": "1988bd492540872ffa6de65d59501995821ab4c19dc33fd6e3391b3ee755ad32",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.516980767250061,
+        "initial_slices": 12,
+        "retained_slices": 7
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.487060546875,
+          "area_m2": 509.7000000000001,
+          "target_m": [
+            9.862726211547852,
+            -27.733427047729492,
+            -0.488525390625
+          ]
+        },
+        {
+          "z_m": 0.96142578125,
+          "area_m2": 111.07000000000002,
+          "target_m": [
+            7.562726211547852,
+            -42.53342704772949,
+            0.95361328125
+          ]
+        },
+        {
+          "z_m": 2.37890625,
+          "area_m2": 134.92000000000002,
+          "target_m": [
+            6.062726211547852,
+            -43.03342704772949,
+            2.384765625
+          ]
+        },
+        {
+          "z_m": 3.73828125,
+          "area_m2": 125.10000000000002,
+          "target_m": [
+            5.162726211547851,
+            -36.73342704772949,
+            3.7109375
+          ]
+        }
+      ],
+      "review": [],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.12255859375,
+          "status": "found",
+          "length_m": 32.24960592370731
+        },
+        "2to1": {
+          "max_dz_m": 0.13427734375,
+          "status": "found",
+          "length_m": 32.31223469655624
+        },
+        "2to3": {
+          "max_dz_m": 0.140625,
+          "status": "found",
+          "length_m": 27.902514249961214
+        },
+        "3to2": {
+          "max_dz_m": 0.140625,
+          "status": "found",
+          "length_m": 27.913167363725258
+        },
+        "3to4": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 35.13880623999579
+        },
+        "4to3": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 35.087455285721646
+        },
+        "1to4": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 83.79030226822121
+        },
+        "4to1": {
+          "max_dz_m": 0.146484375,
+          "status": "found",
+          "length_m": 83.79864089714947
+        }
+      }
+    },
+    "sections": [
+      {
+        "z_m": -0.487060546875,
+        "area_m2": 509.7,
+        "enclosed_m2": 56.57,
+        "gray_enclosed_m2": 131.13
+      },
+      {
+        "z_m": 0.96142578125,
+        "area_m2": 111.07,
+        "enclosed_m2": 0.0,
+        "gray_enclosed_m2": 6.61
+      },
+      {
+        "z_m": 2.37890625,
+        "area_m2": 134.92,
+        "enclosed_m2": 14.5,
+        "gray_enclosed_m2": 20.57
+      },
+      {
+        "z_m": 3.73828125,
+        "area_m2": 125.1,
+        "enclosed_m2": 5.44,
+        "gray_enclosed_m2": 17.62
+      }
+    ],
+    "probes": {
+      "3to4": [
+        {
+          "flight": 3,
+          "within_10cm": 3,
+          "missing": 0,
+          "errors_cm": [
+            9.007,
+            9.361,
+            7.761,
+            11.825,
+            12.568,
+            12.726,
+            12.689,
+            13.823,
+            14.372,
+            14.529
+          ]
+        }
+      ],
+      "4to3": [
+        {
+          "flight": 3,
+          "within_10cm": 3,
+          "missing": 0,
+          "errors_cm": [
+            8.812,
+            9.361,
+            7.761,
+            10.848,
+            12.568,
+            12.726,
+            12.689,
+            13.628,
+            14.372,
+            14.529
+          ]
+        }
+      ],
+      "1to4": [
+        {
+          "flight": 1,
+          "within_10cm": 10,
+          "missing": 0,
+          "errors_cm": [
+            1.747,
+            2.001,
+            1.84,
+            1.956,
+            2.214,
+            2.505,
+            2.173,
+            2.28,
+            2.167,
+            2.153
+          ]
+        },
+        {
+          "flight": 2,
+          "within_10cm": 11,
+          "missing": 0,
+          "errors_cm": [
+            3.63,
+            2.495,
+            1.458,
+            0.715,
+            0.264,
+            0.089,
+            0.638,
+            1.088,
+            1.441,
+            2.185,
+            4.492
+          ]
+        },
+        {
+          "flight": 3,
+          "within_10cm": 3,
+          "missing": 0,
+          "errors_cm": [
+            8.812,
+            9.361,
+            7.761,
+            11.825,
+            12.568,
+            12.726,
+            12.689,
+            13.823,
+            14.372,
+            14.529
+          ]
+        }
+      ],
+      "4to1": [
+        {
+          "flight": 1,
+          "within_10cm": 10,
+          "missing": 0,
+          "errors_cm": [
+            1.137,
+            1.977,
+            1.84,
+            1.956,
+            2.153,
+            2.333,
+            2.27,
+            2.182,
+            2.216,
+            2.056
+          ]
+        },
+        {
+          "flight": 2,
+          "within_10cm": 11,
+          "missing": 0,
+          "errors_cm": [
+            3.434,
+            2.397,
+            1.166,
+            0.715,
+            0.264,
+            0.089,
+            0.638,
+            1.088,
+            1.441,
+            2.185,
+            4.492
+          ]
+        },
+        {
+          "flight": 3,
+          "within_10cm": 3,
+          "missing": 0,
+          "errors_cm": [
+            8.812,
+            9.361,
+            7.761,
+            10.848,
+            12.568,
+            12.726,
+            12.689,
+            13.628,
+            14.372,
+            14.529
+          ]
+        }
+      ]
+    }
+  },
+  "survey": {
+    "measurements": {
+      "source": "data/mapping/building_full_north_survey_inverted_h50cm_ascent_noisy/20270101_163802_266092/frontend",
+      "frames": 2536,
+      "truth_distance_m": 196.30178471596864,
+      "rmse_cm": 12.156452897860474,
+      "end_z_cm": -16.574127121013227,
+      "coverage": [
+        {
+          "level": 2,
+          "model_cells": 24692,
+          "covered": 20706,
+          "box": [
+            9.4,
+            13.2,
+            -2.9,
+            1.6
+          ],
+          "cells": 1710,
+          "box_covered": 1710,
+          "probe": [
+            12.95,
+            -2.35
+          ],
+          "probe_frames": 91
+        },
+        {
+          "level": 3,
+          "model_cells": 23969,
+          "covered": 23883,
+          "box": [
+            7.0,
+            12.0,
+            -5.5,
+            5.5
+          ],
+          "cells": 5500,
+          "box_covered": 5500,
+          "probe": [
+            10.25,
+            -6.35
+          ],
+          "probe_frames": 66
+        },
+        {
+          "level": 4,
+          "model_cells": 20796,
+          "covered": 20540
+        }
+      ]
+    },
+    "run": {
+      "source": "bag",
+      "bag": "bags/building_full_north_survey_inverted_h50cm_ascent_noisy",
+      "frontend": "pointlio",
+      "extrinsic": "identity: simulated lidar_link coincides with base_link",
+      "frames": [
+        "odom",
+        "base_link"
+      ],
+      "status": "complete",
+      "expected": 2537,
+      "initializing": 1,
+      "received": 2536,
+      "paired": 2536,
+      "poses": 2536,
+      "input_run": "data/mapping/building_full_north_survey_inverted_h50cm_ascent_noisy/20270101_163802_266092/frontend",
+      "map_frame": "odom",
+      "archive_stride": 0,
+      "map_voxel": 0.05,
+      "fusion": {
+        "method": "near20",
+        "version": 1,
+        "occupied": 1907897,
+        "frame_votes": 43225532,
+        "percent": 20,
+        "range_factor": 1.5,
+        "radius_m": 0.12,
+        "neighbors": 32
+      },
+      "points": 1557360
+    },
+    "pct_result": {
+      "version": 2,
+      "source": "data/mapping/building_full_north_survey_inverted_h50cm_ascent_noisy/20270101_163802_266092/fusion/map.pcd",
+      "points": 1557360,
+      "sha256": "42d69737b3cba4af3e75af3527c51eb362be29a1b1d6c76ea057a50e21e26bd0",
+      "library_sha256": "3f5a84642d0795217129ecd7bda4b48e10aa743450c7f723cc644337317405f4",
+      "pct": {
+        "resolution": 0.1,
+        "slice_dh": 0.5,
+        "kernel_size": 7,
+        "interval_min": 0.5,
+        "interval_free": 0.65,
+        "slope_max": 0.4,
+        "step_max": 0.17,
+        "standable_ratio": 0.2,
+        "cost_barrier": 50.0,
+        "safe_margin": 0.4,
+        "inflation": 0.2,
+        "ground_h": -0.5162259936332703,
+        "initial_slices": 12,
+        "retained_slices": 6
+      },
+      "body_m": {
+        "radius": 0.3,
+        "margin": 0.2,
+        "bottom": 0.17,
+        "top": 0.7
+      },
+      "floors": [
+        {
+          "z_m": -0.486572265625,
+          "area_m2": 483.8300000000001,
+          "target_m": [
+            9.869851112365723,
+            -27.722076416015625,
+            -0.484619140625
+          ]
+        },
+        {
+          "z_m": 0.9599609375,
+          "area_m2": 115.43000000000002,
+          "target_m": [
+            7.469851112365723,
+            -42.222076416015625,
+            0.95703125
+          ]
+        },
+        {
+          "z_m": 2.37890625,
+          "area_m2": 169.15000000000003,
+          "target_m": [
+            4.269851112365723,
+            -40.92207641601563,
+            2.37109375
+          ]
+        },
+        {
+          "z_m": 3.73046875,
+          "area_m2": 119.66000000000003,
+          "target_m": [
+            5.369851112365723,
+            -36.42207641601563,
+            3.70703125
+          ]
+        }
+      ],
+      "review": [],
+      "queries": {
+        "1to2": {
+          "max_dz_m": 0.1350555419921875,
+          "status": "found",
+          "length_m": 32.59620063268011
+        },
+        "2to1": {
+          "max_dz_m": 0.1278076171875,
+          "status": "found",
+          "length_m": 32.58099040527928
+        },
+        "2to3": {
+          "max_dz_m": 0.13671875,
+          "status": "found",
+          "length_m": 30.859292277424707
+        },
+        "3to2": {
+          "max_dz_m": 0.13671875,
+          "status": "found",
+          "length_m": 30.845589376784382
+        },
+        "3to4": {
+          "max_dz_m": 0.1484375,
+          "status": "found",
+          "length_m": 35.61086953779623
+        },
+        "4to3": {
+          "max_dz_m": 0.14453125,
+          "status": "found",
+          "length_m": 35.5293255061337
+        },
+        "1to4": {
+          "max_dz_m": 0.1484375,
+          "status": "found",
+          "length_m": 84.15805980968773
+        },
+        "4to1": {
+          "max_dz_m": 0.14453125,
+          "status": "found",
+          "length_m": 84.06583023457938
+        }
+      }
+    },
+    "sections": [
+      {
+        "z_m": -0.486572265625,
+        "area_m2": 483.83,
+        "enclosed_m2": 55.82,
+        "gray_enclosed_m2": 125.27
+      },
+      {
+        "z_m": 0.9599609375,
+        "area_m2": 115.43,
+        "enclosed_m2": 0.0,
+        "gray_enclosed_m2": 4.62
+      },
+      {
+        "z_m": 2.37890625,
+        "area_m2": 169.15,
+        "enclosed_m2": 0.0,
+        "gray_enclosed_m2": 16.64
+      },
+      {
+        "z_m": 3.73046875,
+        "area_m2": 119.66,
+        "enclosed_m2": 0.05,
+        "gray_enclosed_m2": 17.74
+      }
+    ],
+    "probes": {
+      "3to4": [
+        {
+          "flight": 3,
+          "within_10cm": 2,
+          "missing": 0,
+          "errors_cm": [
+            8.51,
+            9.056,
+            10.385,
+            11.516,
+            10.111,
+            12.221,
+            11.79,
+            11.36,
+            13.275,
+            14.213
+          ]
+        }
+      ],
+      "4to3": [
+        {
+          "flight": 3,
+          "within_10cm": 2,
+          "missing": 0,
+          "errors_cm": [
+            8.51,
+            9.056,
+            10.385,
+            11.126,
+            10.111,
+            12.221,
+            11.79,
+            11.36,
+            13.666,
+            14.017
+          ]
+        }
+      ],
+      "1to4": [
+        {
+          "flight": 1,
+          "within_10cm": 10,
+          "missing": 0,
+          "errors_cm": [
+            1.442,
+            2.06,
+            2.185,
+            2.373,
+            2.268,
+            2.435,
+            2.42,
+            2.501,
+            2.437,
+            2.763
+          ]
+        },
+        {
+          "flight": 2,
+          "within_10cm": 11,
+          "missing": 0,
+          "errors_cm": [
+            4.418,
+            3.58,
+            2.741,
+            1.901,
+            1.157,
+            0.61,
+            0.13,
+            0.201,
+            0.539,
+            1.283,
+            2.806
+          ]
+        },
+        {
+          "flight": 3,
+          "within_10cm": 2,
+          "missing": 0,
+          "errors_cm": [
+            8.51,
+            9.056,
+            10.385,
+            11.516,
+            10.111,
+            12.221,
+            11.79,
+            11.36,
+            13.275,
+            14.213
+          ]
+        }
+      ],
+      "4to1": [
+        {
+          "flight": 1,
+          "within_10cm": 10,
+          "missing": 0,
+          "errors_cm": [
+            1.442,
+            1.914,
+            2.185,
+            1.852,
+            2.22,
+            2.68,
+            2.396,
+            2.502,
+            2.437,
+            2.811
+          ]
+        },
+        {
+          "flight": 2,
+          "within_10cm": 11,
+          "missing": 0,
+          "errors_cm": [
+            4.029,
+            2.896,
+            2.545,
+            1.803,
+            1.157,
+            0.61,
+            0.13,
+            0.201,
+            0.539,
+            1.283,
+            2.806
+          ]
+        },
+        {
+          "flight": 3,
+          "within_10cm": 2,
+          "missing": 0,
+          "errors_cm": [
+            8.51,
+            9.056,
+            10.385,
+            11.126,
+            10.111,
+            12.221,
+            11.79,
+            11.36,
+            13.666,
+            14.017
+          ]
+        }
+      ]
+    }
+  }
+}

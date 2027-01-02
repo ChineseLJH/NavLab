@@ -19,7 +19,7 @@ NavLab is a **ROS 2 platform for evaluating 3D LiDAR mapping and localization** 
 
 | Stage | What you can run | Scope |
 | --- | --- | --- |
-| A · Data collection | Record and verify LiDAR, IMU and ground truth using [nine Gazebo presets](docs/recording.md) with different routes, sensor orientations and mounting heights. | The waypoint follower uses simulation ground truth. Autonomous exploration and local obstacle avoidance are planned. |
+| A · Data collection | Record and verify LiDAR, IMU and ground truth using [eleven Gazebo presets](docs/recording.md) with different routes, sensor orientations and mounting heights. | The waypoint follower uses simulation ground truth. Autonomous exploration and local obstacle avoidance are planned. |
 | B · Offline mapping | Replay a bag, compare front ends, try [back-end optimization](docs/backend_design.md) or [point cloud fusion](docs/workflows.md#点云融合), and export a versioned 3D map. | The [benchmark](#slam-benchmark) measures both trajectory error and map overlap. |
 | C · Localization | Load a map and feed timestamp-matched odometry and scans to [3D-BBS for initialization and GICP for tracking](docs/localization_interfaces.md). | Online localization and offline scoring are available. Automatic recovery after tracking loss is pending. |
 
@@ -27,7 +27,7 @@ NavLab is a **ROS 2 platform for evaluating 3D LiDAR mapping and localization** 
 
 **Continuous tracking.** In a separate test, we built the map with one recording and localized against it with a second recording of the same route. [GICP accepted all 275 updates](docs/reports/bbs_initialization/README.md#持续定位与接口回归) with a 3D position RMSE of **6.41 cm**.
 
-**Planning.** [Automatic floor extraction](docs/reports/auto_floors/README.md) uses PCT to produce horizontal sections and test routes between floors offline. A [single-floor Nav2 experiment](docs/reports/navigation_04/README.md) used a start position from the localization replay to plan a path to the entrance on a static grid. The grid came from a height projection of the point cloud. [Ground segmentation](docs/reports/ground_segmentation/README.md) and [label validation](src/navlab_perception/README.md) run separately.
+**Planning.** [Automatic floor extraction](docs/reports/auto_floors/README.md) uses PCT to assess traversability on a saved point cloud. On the [latest north route](docs/reports/auto_floors/loops.md), all eight offline searches found paths across four floors. Height errors still exceeded 10 cm in six of ten reference regions on the last stair flight. A [single-floor Nav2 experiment](docs/reports/navigation_04/README.md) used a start position from the localization replay to plan a path to the entrance on a static grid. The grid came from a height projection of the point cloud. [Ground segmentation](docs/reports/ground_segmentation/README.md) and [label validation](src/navlab_perception/README.md) run separately.
 
 The planner returns a path without issuing velocity commands. Online planning and motion control are still pending. Gazebo simulates a sensor rig with six degrees of freedom. Quadruped gait, stair climbing and navigation on physical hardware remain untested.
 

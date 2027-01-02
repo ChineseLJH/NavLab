@@ -18,13 +18,13 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 
 | 工作模式 | 现在能做什么 | 验证范围 |
 | --- | --- | --- |
-| A · 仿真采集 | 用[九组预设](docs/recording.md)切换路线、雷达安装角和高度，录制并核验点云、IMU 和真值 | 航点巡航依赖仿真真值，自主探索与局部避障待接入 |
+| A · 仿真采集 | 用[十一组预设](docs/recording.md)切换路线、雷达安装角和高度，录制并核验点云、IMU 和真值 | 航点巡航依赖仿真真值，自主探索与局部避障待接入 |
 | B · 离线建图 | 回放录包，比较前端、[后端优化](docs/backend_design.md)或[点云融合](docs/workflows.md#点云融合)，导出版本化三维地图 | [五条路线复测](#五条路线如何比较)同时检查轨迹误差和地图重合度 |
 | C · 先验地图定位 | 加载地图，接收前端位姿和单帧点云，做 [3D-BBS 全局初始化与 GICP 跟踪](docs/localization_interfaces.md) | 支持在线定位和离线评分，跟踪丢失后尚不能自动寻回 |
 
 **定位效果**　在 BuildingFull 的 [35 个静止起始位姿](docs/reports/bbs_initialization/README.md#接入后的冷启动)上，默认配置有 32 次定位通过、3 次超时，未观察到误接受。另用同一路线的两次录包分别建图和查询，[GICP 接受了全部 275 次更新](docs/reports/bbs_initialization/README.md#持续定位与接口回归)，三维位置 RMSE 为 6.41 cm。
 
-**导航进度**　[PCT 自动分层](docs/reports/auto_floors/README.md)可从点云生成楼层截面，离线检查跨层路径。[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。栅格由点云按高度投影生成，[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。实验只输出路径，尚未接入在线规划和跟踪控制。
+**导航进度**　[PCT 自动分层](docs/reports/auto_floors/README.md)从已建地图分析静态通行性。[北线逐层绕行](docs/reports/auto_floors/loops.md)识别出四层，8 次离线查询均有解，第三段楼梯仍有 6/10 个参考区高度误差超过 10 cm。[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。栅格由点云按高度投影生成，[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。实验只输出路径，尚未接入在线规划和跟踪控制。
 
 当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 
@@ -32,7 +32,7 @@ NavLab 是面向四足机器人导航的 **ROS 2 三维激光雷达建图、定�
 
 ## 快速开始
 
-想复现报告中的建筑录包，请先看[场景准备和九组录包预设](docs/recording.md)。只体验建图与定位流程，可以用两份小型合成录包走完下图。已有 Gazebo 录包时，直接看[如何换成自己的数据](#换成自己的数据)。只想看建筑场景的结果，可以下载[交互报告](docs/reports/backend_04/source_run/index.html)在浏览器中打开。
+想复现报告中的建筑录包，请先看[场景准备和十一组录包预设](docs/recording.md)。只体验建图与定位流程，可以用两份小型合成录包走完下图。已有 Gazebo 录包时，直接看[如何换成自己的数据](#换成自己的数据)。只想看建筑场景的结果，可以下载[交互报告](docs/reports/backend_04/source_run/index.html)在浏览器中打开。
 
 ```mermaid
 flowchart LR

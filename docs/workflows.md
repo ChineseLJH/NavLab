@@ -148,7 +148,7 @@ ros2 run tf2_ros tf2_echo map base_link
 
 ## 采集录包
 
-**单终端预设**　先在宿主机执行 `./navlab.sh prepare-scene --download`，已有模型可用 `--check`。选 **1 → 5 按预设自动录包**，或执行 `./navlab.sh record-preset south_short` 试录南线短包。用 `north_inverted_50` 录北线倒装上楼，`south_upright_70` 录旧 04 的水平配置。所有预设使用带噪声 IMU，同名另存。见[完整配置与核验](recording.md)。
+**单终端预设**　先在宿主机执行 `./navlab.sh prepare-scene --download`，已有模型可用 `--check`。选 **1 → 5 按预设自动录包**，或执行 `./navlab.sh record-preset south_short` 试录南线短包。用 `north_inverted_50` 录北线倒装上楼，`north_survey_50` 在相同安装下补扫二、三楼，`north_loops_50` 一楼直入、二楼绕隔间、三楼绕厅从另一侧上楼、四楼绕行后停在中央，`south_upright_70` 录旧 04 的水平配置。所有预设使用带噪声 IMU，同名另存。见[完整配置与核验](recording.md)。
 
 **手动三终端默认走南线上楼**，雷达倒装 180°，扫描中心室外离地 0.50 m。启动时可选带噪声 `noisy` 或理想 `ideal`，默认 `noisy`。`record NAME` 只指定保存名称，`follow` 使用[南线航点](../src/navlab_simulation/config/waypoints.yaml)。北线各组另见[录包参数表](reports/forward_lidar/README.md#北线录包与参数)。
 
@@ -219,14 +219,22 @@ archive="data/mapping/$bag/<时间戳>/frontend"
 
 ### PCT 自动分层
 
-先运行 `./navlab.sh mapping --archive "$archive" --fusion near20`，记下终端输出的融合目录。也可以使用旧融合目录或地图库版本。以下命令在有 [PCT 实验环境](reports/auto_floors/README.md#复现)的宿主机执行。需要 NVIDIA GPU、CuPy、SciPy、Pillow 和 Noto Sans CJK。依赖目录默认 `data/navigation/20261230_pct`，可以用 `NAVLAB_PCT_ROOT` 指向包含 `venv/bin/python`、`deps/pct`、`astar.so` 的其他目录。
+**已有完整地图时，直接从 `map.pcd` 开始。** [逐层绕行实验](reports/auto_floors/loops.md)使用 Point-LIO 和 `near20` 离线建图，也可以读取地图库中的 XYZ 点云。采集航点只决定从哪里扫描，后续搜索不读取航点或真值。
+
+1. PCT 从点云生成多层栅格 `grid.npz`。每格记录地面高度、上方高度和通行代价。水平分辨率为 10 cm，垂直切片间隔为 50 cm。高差、坡度、净空和障碍物膨胀共同影响通行代价。
+2. NavLab 按机身尺寸排除空间不足的位置，再根据可通行地面的高度峰和连通面积提取楼层，写入 `floors.npz`。一层楼可能跨越多张切片。
+3. NavLab 自动选取每层的测试点，调用 PCT 原生 A* 在完整多层栅格上双向搜索，保留楼梯过渡区。通过机身扫掠和相邻高差复核的路径写入 XYZ CSV。
+
+这一步只检查静态地图上的几何通行性。当前 `floors` 命令不接收实时传感器数据，不跟踪移动障碍物，也不向 Gazebo 发布控制指令。
+
+若只有逐帧归档，可先运行 `./navlab.sh mapping --archive "$archive" --fusion near20`，记下终端输出的融合目录。以下命令在有 [PCT 实验环境](reports/auto_floors/README.md#复现)的宿主机执行。需要 NVIDIA GPU、CuPy、SciPy、Pillow 和 Noto Sans CJK。依赖目录默认 `data/navigation/20261230_pct`，可以用 `NAVLAB_PCT_ROOT` 指向包含 `venv/bin/python`、`deps/pct`、`astar.so` 的其他目录。
 
 ```bash
 fusion="data/mapping/$bag/<时间戳>/fusion"
 ./navlab.sh floors "$fusion/map.pcd" data/navigation/floor_check/run1
 ```
 
-将占位路径换成实际路径，输出目录须未创建。自动从 PCD 估算高度并选择每层测试点，无需输入楼层数、楼高、轨迹或楼梯位置。查看 `floors.png`、`results.json` 和 `floors.npz`，原地图不变。只有成功的路径才写 CSV。图中只画每层最大连通块和邻近点云，未通过机身约束、未观测或不连通的部分均可能留白。可按[截面空白排查方法](reports/auto_floors/coverage.md)逐步核对采集覆盖、融合和通行代价。
+将占位路径换成实际路径，输出目录须未创建。查看 `results.json` 中的楼层候选和逐条查询结果，原地图不变。`floors.png` 只画每层最大连通块和邻近点云，未通过机身约束、未观测或不连通的部分均可能留白。可按[截面空白排查方法](reports/auto_floors/coverage.md)逐步核对采集覆盖、融合和通行代价。
 
 ### 后端准备
 

@@ -22,7 +22,8 @@ class Preset(NamedTuple):
         return f'building_full_{self.route_name}_{mount}{height}_{self.direction}_noisy'
 
     def label(self):
-        route = {'north': '北线', 'south': '南线'}[self.route_name]
+        route = {'north': '北线', 'south': '南线',
+                 'north_survey': '北线二三楼补扫', 'north_loops': '北线逐层绕行'}[self.route_name]
         direction = {'ascent': '上楼', 'descent': '下楼', 'short': '室外前七点'}[self.direction]
         return f'{route} · {self.pitch_deg}° · {self.height_m:.2f} m · {direction}'
 
@@ -37,6 +38,8 @@ PRESETS = {
     'north_tilt30': Preset('north', 'ascent', 30, .70),
     'north_tilt45': Preset('north', 'ascent', 45, .70),
     'south_inverted_50': Preset('south', 'ascent', 180, .50),
+    'north_survey_50': Preset('north_survey', 'ascent', 180, .50),
+    'north_loops_50': Preset('north_loops', 'ascent', 180, .50),
 }
 
 

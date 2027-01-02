@@ -8,7 +8,7 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 
 | 模式 | 目前能运行的流程 | 开发边界 |
 | --- | --- | --- |
-| A · 未知环境避障与采集 | Gazebo 场景 → [南线手动巡航或南北线自动预设](reports/forward_lidar/README.md#录包命名) → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
+| A · 未知环境避障与采集 | Gazebo 场景 → [南线手动巡航或南北线自动预设（含补扫和逐层绕行）](reports/forward_lidar/README.md#录包命名) → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
 | B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据 |
 | C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。[PCT 自动分层](reports/auto_floors/README.md)从点云独立提取楼层并做双向搜索。在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
 

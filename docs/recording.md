@@ -75,11 +75,17 @@ git -C ~/Datasets/Gazebo/repos/legbot checkout 44eddc6646213f04181811cee406d270e
 | `south_short` | 南线前七个航点 | 水平 0° / 0.70 m | 旧 04 短包路线，无楼梯 |
 | `north_inverted_50` | 北线上楼 | 倒装 180° / 0.50 m | [楼梯排错与多帧融合](reports/forward_lidar/fusion.md) |
 | `south_upright_70` | 南线上楼 | 水平 0° / 0.70 m | [旧 04 建图基准](mapping_experiments.md) |
+| `north_survey_50` | [北线二、三楼补扫](../experiments/forward_lidar/north_survey.yaml) | 倒装 180° / 0.50 m | 保留一楼、楼梯和四楼航点，二楼进入西侧隔间，三楼绕行西侧 |
+| `north_loops_50` | [北线逐层绕行](../experiments/forward_lidar/north_loops.yaml) | 倒装 180° / 0.50 m | 一楼直入，二楼绕行隔间，三楼从另一侧出厅上楼，四楼绕行后停在中央 |
 | `north_inverted_70` | 北线上楼 | 倒装 180° / 0.70 m | [高度对照](reports/forward_lidar/height.md) |
 | `north_forward_up` | 北线上楼 | 竖装向前 90° / 0.70 m | [单图机身检查](reports/forward_lidar/body.md) |
 | `north_forward_down` | 北线下楼 | 竖装向前 90° / 0.70 m | [反向采集对照](reports/forward_lidar/README.md) |
 | `north_tilt30`、`north_tilt45` | 北线上楼 | 前倾 30°、45° / 0.70 m | [斜装对照](reports/forward_lidar/tilt.md) |
 | `south_inverted_50` | 南线上楼 | 倒装 180° / 0.50 m | 对应当前手动仿真和默认巡航 |
+
+[逐层绕行航点预览](reports/auto_floors/loops_route.png) · `./navlab.sh record-preset north_loops_50 --dry-run` 可检查输出名称。去掉 `--dry-run` 启动采集。共 59 个航点，三维折线 215.13 m，长于原北线，录包需预留更多空间。二楼南廊只走一遍，东侧门内外共用一小段通道。三楼由东北入口进厅，沿北、西、南三侧到东南出口，直接上楼。四楼沿用[旧 04 水平安装路线](../src/navlab_simulation/config/waypoints.yaml)的平面航点，从东侧中段转向大厅中央，终点为世界坐标 (14.5, 0, 4.94) m。雷达仍倒装，离地 0.50 m。全程 `loop: false`，只执行一次。图中红点取自上次补扫的四楼主厅，本次实测见[四楼主厅与跨层路径对照](reports/auto_floors/loops.md)。
+
+要复测[北线补扫实验](reports/auto_floors/survey.md)，运行 `./navlab.sh record-preset north_survey_50`。核验通过后，使用终端打印的实际包名运行 `./navlab.sh mapping --bag "<实际包名>" --frontend pointlio --fusion near20`，再按 [PCT 自动分层](workflows.md#pct-自动分层)读取这次的 `fusion/map.pcd`。预设只改变采集路线，融合方式由建图命令指定。
 
 [北线](../experiments/forward_lidar/north.yaml)绕过第一座拱门北侧，再穿第二、三座拱门。[南线](../src/navlab_simulation/config/waypoints.yaml)穿第一座拱门后绕南侧圆柱区。上楼从室外到四楼，下楼反向。角度绕机体 +Y 轴，高度为平地扫描中心离地距离。录包中的点已转到 `lidar_link`，回放无需再转轴。旧 03 用理想 IMU 且有缺样，只保留历史对照。
 

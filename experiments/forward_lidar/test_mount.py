@@ -11,7 +11,7 @@ from sensor_msgs.msg import PointCloud2, PointField
 from points import to_body
 from record import prepare
 from mounting import add_mount
-from route import north_route
+from route import flight_route, north_route
 from presets import PRESETS
 
 
@@ -70,8 +70,39 @@ class MountTests(unittest.TestCase):
                         self.assertEqual(len(route), 7)
                         self.assertEqual(route[-1], [-11, -5.5, .7])
                     else:
-                        self.assertEqual(len(route), 43 if preset.route_name == 'north' else 49)
+                        expected = {'north': 43, 'south': 49, 'north_survey': 53, 'north_loops': 59}
+                        self.assertEqual(len(route), expected[preset.route_name])
                         self.assertAlmostEqual(route[-1][2], preset.height_m + 4.44)
+
+    def test_survey_only_changes_two_landings(self):
+        preset = PRESETS['north_survey_50']
+        original = PRESETS['north_inverted_50']
+        self.assertEqual(preset[1:], original[1:])
+        old = north_route('ascent', .50)['waypoints']
+        new = flight_route(preset.route_name, preset.direction, preset.height_m)['waypoints']
+        self.assertEqual(new[:17], old[:17])
+        self.assertEqual(new[24:35], old[18:29])
+        self.assertEqual(new[39:], old[29:])
+        self.assertEqual({p[2] for p in new[17:24]}, {1.96})
+        self.assertEqual({p[2] for p in new[35:39]}, {3.46})
+
+    def test_loops_keep_approach_stairs_and_stop_in_fourth_floor_hall(self):
+        preset = PRESETS['north_loops_50']
+        self.assertEqual(preset[1:], PRESETS['north_survey_50'][1:])
+        route = flight_route(preset.route_name, preset.direction, preset.height_m)
+        self.assertFalse(route['loop'])
+        points = route['waypoints']
+        survey = flight_route('north_survey', 'ascent', .50)['waypoints']
+        self.assertEqual(points[:15], survey[:15])
+        self.assertEqual(points.count([8.7, -4.5, 1.96]), 1)
+        self.assertEqual(points[17], points[30])
+        self.assertEqual({p[2] for p in points[17:31]}, {1.96})
+        # Same west-side passage and stair connections as the survey route.
+        self.assertEqual(points[33:51], survey[29:47])
+        # Use the 04 top-floor path at this preset's mounting height.
+        south = flight_route('south', 'ascent', preset.height_m)['waypoints']
+        self.assertEqual(points[51:], south[-8:])
+        self.assertEqual(points[-1], [14.5, 0, 4.94])
 
     def test_default_model_matches_inverted_recording(self):
         sim = Path(__file__).resolve().parents[2]/'src/navlab_simulation'

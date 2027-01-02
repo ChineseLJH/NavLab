@@ -13,7 +13,7 @@
 | [单层导航](navigation/) | [投影](navigation/grid.py)读取 04 地图，[静态规划](navigation/run.py)调用 Nav2，可选读入 03 定位结果 | [路径和拱门验证](../docs/reports/navigation_04/README.md) |
 | [点云融合对照](forward_lidar/multiframe.py) | 从带完整逐帧归档的 Point-LIO 地图生成多档支持帧数和近距阈值结果。与[单路线建图](../docs/workflows.md#点云融合)共用融合实现 | [踏面与板底复核](../docs/reports/forward_lidar/fusion.md) |
 | [单图机身硬约束](traversability/north_body.py) | 北线上楼点云和同一张 PCT 图，复核跨层往返时机身扫过范围 | [高度、侧向余量与失败记录](../docs/reports/forward_lidar/body.md) |
-| [PCT 自动分层](traversability/auto_floors.py) | 从原坐标系的 XYZ 点云提取楼层候选，自动选点并双向搜索 | [九份点云的分层与规划结果](../docs/reports/auto_floors/README.md) · [保点截面对照](../docs/reports/auto_floors/keep.md) |
+| [PCT 自动分层](traversability/auto_floors.py) | 从原坐标系的 XYZ 点云提取楼层候选，自动选点并双向搜索 | [九份点云的分层与规划结果](../docs/reports/auto_floors/README.md) · [逐层扫描与跨层路径](../docs/reports/auto_floors/loops.md) |
 | [三维可通行性](traversability/) | [PCT 层析](traversability/tomograms.py)和 [DFKI 扩展](traversability/expand.sh)读取同一份 04 完整点云，[路径查询](traversability/routes.py)使用三维目标 | [跨层与封路复核](../docs/reports/traversability_04/README.md) |
 
 ## 运行与归档
