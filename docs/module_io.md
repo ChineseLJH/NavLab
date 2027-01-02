@@ -24,7 +24,7 @@ flowchart LR
   record -->|归档| rtabmap["RTAB-Map 可选"]
   bag -->|原生流程| native["GLIM / KISS-SLAM"]
   record -->|基础拼图| export["地图导出"]
-  record -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤和孤立空格保点"]
+  record -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤"]
   fusion --> export
   rtabmap --> export
   native --> export
@@ -83,7 +83,7 @@ flowchart LR
 | [建图记录器](../src/navlab_mapping/scripts/map_recorder.py) | 前端 | 同戳位姿和机体系点云、初始化通知 `/lio/initializing`、地图体素与归档间隔 | `frontend.tum`、`map.pcd`、`run.json`、可选 `clouds/<ns>.pcd`，预览 `/mapping/preview` | 地图导出、离线优化、回放评估、RViz |
 | 读包确认与结束 | 记录器和读包节点 | 已完成配对或初始化的帧头、结束请求 | `/mapping/paired` Header、`/mapping/finish` Trigger 响应 | 读包节点做流量控制并确认写盘，仅录包回放路径使用 |
 | 基础拼图 `none`，默认 `first` | 建图记录器 | 前端位姿和扫描 | `odom` 系累计点云及前端轨迹 | 可直接导出，保留逐帧归档后也可重做优化 |
-| [点云融合](../src/navlab_mapping/navlab_mapping/fusion.py) `multiframe`、`near20`、`near20_keep` | 离线 LIO 原始前端，含复用归档 | `run.json`、`frontend.tum`、全部同戳 `clouds/<ns>.pcd`，间隔 1。可选体素边长、近距过滤和孤立空格保点。后者以过滤后 XY 中心建立 10 cm 网格，八邻格有同高支持时可保留被删实测点。真值仅随附供评估。与后端和 HBA 互斥 | `fusion/` 下的 `odom` 系 `map.pcd`、原 `frontend.tum`、含 `fusion` 字段的 `run.json`（保点时附网格参数与 `restored_points`），有真值时复制 `ground_truth.tum` | RViz、地图导出、定位。缺帧、坐标系不符或无有效点时中止，保留原归档，不发布融合结果 |
+| [点云融合](../src/navlab_mapping/navlab_mapping/fusion.py) `multiframe`、`near20` | 离线 LIO 原始前端，含复用归档 | `run.json`、`frontend.tum`、全部同戳 `clouds/<ns>.pcd`，间隔 1。可选体素边长和近距过滤。真值仅随附供评估。与后端和 HBA 互斥 | `fusion/` 下的 `odom` 系 `map.pcd`、原 `frontend.tum`、含 `fusion` 字段的 `run.json`，有真值时复制 `ground_truth.tum` | RViz、地图导出、定位。未知融合方法在写出前拒绝。缺帧、坐标系不符或无有效点时中止，保留原归档，不发布融合结果 |
 | [RTAB-Map](../src/navlab_mapping/native/rtab.cpp) `rtabmap` | 三种 LIO 的归档 | 位姿、同时间戳的机体系扫描和后端参数 | `rtab.tum`、`closures.csv`、数据库 | HBA 或地图重建 |
 | [GLIM 原生优化](../src/navlab_mapping/navlab_mapping/glim_native.py) | MCAP | 点云、IMU、GLIM 配置 | `glim/traj_lidar.txt` | 与原始扫描按时间配对后交给 HBA 或地图重建 |
 | [KISS-SLAM](../src/navlab_mapping/navlab_mapping/kiss_native.py) | MCAP | 点云、KISS-SLAM 配置 | `before.tum`、`coarse.tum`、`after.tum` | 最终轨迹与原始扫描配对，交给 HBA 或地图重建 |

@@ -192,16 +192,15 @@ ros2 run tf2_ros tf2_echo map base_link
 
 ### 点云融合
 
-**新录包**在 **2 → 1** 选择 `pointlio`、`fastlio2` 或 `dlio`，再选「无后端 → 不精化 → 点云融合」。**已有逐帧归档**在 **2 → 3** 选择原始前端目录和「无后端」，选择多帧融合、近距过滤或孤立空格保点。实时、后端和 HBA 路线不提供这些选项。
+**新录包**在 **2 → 1** 选择 `pointlio`、`fastlio2` 或 `dlio`，再选「无后端 → 不精化 → 点云融合」。**已有逐帧归档**在 **2 → 3** 选择原始前端目录和「无后端」，选择多帧融合或近距过滤。实时、后端和 HBA 路线不提供这些选项。
 
 | 菜单 | 命令行 | 使用场景 |
 | --- | --- | --- |
 | 首点保留 | `--fusion first`，默认 | 保留每个体素最先写入的点，作为基础图 |
 | 多帧融合 | `--fusion multiframe` | 每帧投一票，选最接近均值的实测点。保留只出现过一次的体素 |
 | 多帧融合＋近距过滤 | `--fusion near20` | 实验对照。额外过滤近邻支持更强的远距点，可能误删踏面和细小障碍 |
-| 近距过滤＋孤立空格保点 | `--fusion near20_keep` | 对 near20 待删点做局部平面和八邻格检查，每个孤立高度空格最多保留一个实测点 |
 
-从录包运行后三种方法时自动使用 `--stride 1`，写入磁盘的逐帧点云和融合所需内存会增加。旧归档必须已经是间隔 1，缺帧时从原包重跑。只改间隔参数无法恢复丢失的帧。
+从录包运行后两种方法时自动使用 `--stride 1`，写入磁盘的逐帧点云和融合所需内存会增加。旧归档必须已经是间隔 1，缺帧时从原包重跑。只改间隔参数无法恢复丢失的帧。
 
 下面换用[北线倒装 0.50 m 上楼包](reports/forward_lidar/README.md#北线录包与参数)。若用刚从菜单录制的南线数据，请把 `bag` 改为自己的包名。
 
@@ -216,18 +215,18 @@ archive="data/mapping/$bag/<时间戳>/frontend"
 ./navlab.sh maps runs near20
 ```
 
-新结果写入当次运行的 `fusion/`。在 **4 → 1** 输入 `/multiframe`、`/near20` 或 `/near20_keep`，核对包名和时间戳后预览或导出。原始 `frontend/` 保留。各融合方法均沿用原轨迹，有真值时只评估一次轨迹。对楼梯先检查[踏面和板底](reports/forward_lidar/fusion.md)，不要只凭点云整齐程度或路径有解选择地图。
+新结果写入当次运行的 `fusion/`。在 **4 → 1** 输入 `/multiframe` 或 `/near20`，核对包名和时间戳后预览或导出。原始 `frontend/` 保留。各融合方法均沿用原轨迹，有真值时只评估一次轨迹。对楼梯先检查[踏面和板底](reports/forward_lidar/fusion.md)，不要只凭点云整齐程度或路径有解选择地图。
 
 ### PCT 自动分层
 
-先运行 `./navlab.sh mapping --archive "$archive" --fusion near20_keep`，记下终端输出的融合目录。也可以使用旧融合目录或地图库版本。以下命令在有 [PCT 实验环境](reports/auto_floors/README.md#复现)的宿主机执行。需要 NVIDIA GPU、CuPy、SciPy、Pillow 和 Noto Sans CJK。依赖目录默认 `data/navigation/20261230_pct`，可以用 `NAVLAB_PCT_ROOT` 指向包含 `venv/bin/python`、`deps/pct`、`astar.so` 的其他目录。
+先运行 `./navlab.sh mapping --archive "$archive" --fusion near20`，记下终端输出的融合目录。也可以使用旧融合目录或地图库版本。以下命令在有 [PCT 实验环境](reports/auto_floors/README.md#复现)的宿主机执行。需要 NVIDIA GPU、CuPy、SciPy、Pillow 和 Noto Sans CJK。依赖目录默认 `data/navigation/20261230_pct`，可以用 `NAVLAB_PCT_ROOT` 指向包含 `venv/bin/python`、`deps/pct`、`astar.so` 的其他目录。
 
 ```bash
 fusion="data/mapping/$bag/<时间戳>/fusion"
 ./navlab.sh floors "$fusion/map.pcd" data/navigation/floor_check/run1
 ```
 
-将占位路径换成实际路径，输出目录须未创建。自动从 PCD 估算高度并选择每层测试点，无需输入楼层数、楼高、轨迹或楼梯位置。查看 `floors.png`、`results.json` 和 `floors.npz`，原地图不变。只有成功的路径才写 CSV。图中只画每层最大连通块和邻近点云，未通过机身约束、未观测或不连通的部分均可能留白。见[保点前后对照](reports/auto_floors/keep.md)。
+将占位路径换成实际路径，输出目录须未创建。自动从 PCD 估算高度并选择每层测试点，无需输入楼层数、楼高、轨迹或楼梯位置。查看 `floors.png`、`results.json` 和 `floors.npz`，原地图不变。只有成功的路径才写 CSV。图中只画每层最大连通块和邻近点云，未通过机身约束、未观测或不连通的部分均可能留白。可按[截面空白排查方法](reports/auto_floors/coverage.md)逐步核对采集覆盖、融合和通行代价。
 
 ### 后端准备
 

@@ -41,7 +41,7 @@ flowchart TD
     basic -->|LIO 逐帧归档| backend["可选的全局优化"]
     bag -->|GLIM 或 KISS-SLAM 原生流程| backend
     basic --> export["三维定位地图导出"]
-    basic -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤和孤立空格保点"]
+    basic -->|LIO 逐帧归档| fusion["多帧融合，可选近距过滤"]
     fusion --> export
     backend --> export
     export --> maps[("版本化地图")]

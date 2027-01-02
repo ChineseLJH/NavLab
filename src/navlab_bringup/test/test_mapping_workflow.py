@@ -113,12 +113,12 @@ class MappingTest(unittest.TestCase):
         self.assertTrue(plan.rviz and plan.no_eval)
 
     def test_fusion_menu_and_stride(self):
-        for answer, method, stride in [('1', 'first', 10), ('2', 'multiframe', 1), ('3', 'near20', 1),
-                                       ('4', 'near20_keep', 1)]:
+        for answer, method, stride in [('1', 'first', 10), ('2', 'multiframe', 1), ('3', 'near20', 1)]:
             text, args = self.menu(['2', '1', '2', '1', '1', answer, '1'])
             self.assertIn('可能误删', text)
             plan = mapping.plan(mapping.parse(args[1:]))
             self.assertEqual((plan.fusion, plan.stride), (method, stride))
+        self.assertEqual(list(mapping.FUSION), ['first', 'multiframe', 'near20'])
         self.assertEqual(self.route('pointlio').fusion, 'first')
         for args in ('--sim --frontend pointlio', '--bag demo --frontend glim',
                      '--bag demo --frontend fastlio2 --stride 10',

@@ -66,17 +66,17 @@ def render(folder, baseline=None):
     def text(x, y, value, size=16, color=ink, bold=False, anchor='lm'):
         draw.text((x*2, y*2), value, font=font(size, bold), fill=color, anchor=anchor)
 
-    text(24, 37, 'PCT 自动分层  /  孤立空格保点对照' if old else 'PCT 自动分层与水平截面', 26, bold=True)
+    text(24, 37, 'PCT 自动分层  /  同网格对照' if old else 'PCT 自动分层与水平截面', 26, bold=True)
     text(width-23, 39, f'{r*100:g} cm 栅格    ·    连通区外扩 1 m 裁剪    ·    同列同尺度，楼层间独立缩放', 16, muted, anchor='rm')
     if not masks:
         text(24, 116, '未找到满足条件的楼层候选')
     else:
         text(22, 224, '点云截面', 18, bold=True)
         text(22, 252, '层高 ±15 cm', 15, muted)
-        text(22, 526, '原近距过滤' if old else '最大连通区', 18, bold=True)
+        text(22, 526, '基准组' if old else '最大连通区', 18, bold=True)
         text(22, 554, '最大连通区' if old else '机身约束后', 15, muted)
     if old:
-        text(22, 821, '孤立格保点', 18, bold=True)
+        text(22, 821, '当前组', 18, bold=True)
         text(22, 850, '最大连通区', 15, muted)
         text(22, 1025, '■ 新增区域', 17, green, True)
         text(160, 1025, '■ 减少区域', 17, orange, True)

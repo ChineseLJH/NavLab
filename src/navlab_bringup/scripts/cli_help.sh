@@ -32,8 +32,8 @@ NavLab · ./navlab.sh 打开建图、地图管理与定位菜单
   ./navlab.sh mapping --archive RUN [--backend rtabmap] [--refine hba]
   ./navlab.sh mapping --bag BAG --frontend pointlio --fusion multiframe
   ./navlab.sh mapping --archive RUN --fusion multiframe
-  离线 LIO 无后端和 HBA 时可选 --fusion first（默认）|multiframe|near20|near20_keep
-  多帧融合需要逐帧归档。near20 另加近距过滤，near20_keep 再保留孤立空格的实测点，两者都可能误删踏面和障碍
+  离线 LIO 无后端和 HBA 时可选 --fusion first（默认）|multiframe|near20
+  多帧融合需要逐帧归档。near20 另加近距过滤，可能误删踏面和障碍
   ./navlab.sh mapping --help  查看实时模式及其他参数
   ./navlab.sh maps [list | runs [关键词 ...]]
   ./navlab.sh maps export RUN NAME [--allow-partial]
