@@ -10,7 +10,7 @@ NavLab 面向四足机器人导航。A、B、C 按使用场景划分。已有录
 | --- | --- | --- |
 | A · 未知环境避障与采集 | Gazebo 场景 → [南线手动巡航或南北线自动预设（含补扫和逐层绕行）](reports/forward_lidar/README.md#录包命名) → 录包与时序检查 | 巡航使用仿真真值。自主探索、在线感知和局部避障待接入 |
 | B · 离线建图 | 录包 → 前端拼图 → 按需优化和精化 → 版本化三维定位地图 | 地图包含点云、轨迹和元数据 |
-| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。[PCT 自动分层](reports/auto_floors/README.md)从点云独立提取楼层并做双向搜索。在线规划、跟踪控制和跨层通行待接入。跟踪丢失后自动寻回暂缓 |
+| C · 已知环境导航 | 已有地图与前端观测 → [初始化和持续定位](localization_interfaces.md)。[单层规划实验](reports/navigation_04/README.md)可读入定位归档 | [三维通行性实验](reports/traversability_04/README.md)已在[北线 90° 竖装 0.70 m 上楼图](reports/forward_lidar/body.md)离线复核机身约束和跨层往返。[PCT 自动分层](reports/auto_floors/README.md)从点云独立提取楼层并做双向搜索。[室外平地闭环实验](reports/avoidance/README.md)可根据新障碍改道，[对照实验](reports/mppi/README.md)可选 Nav2 路径平滑与 MPPI 全向控制。正式导航与跨层通行待接入。跟踪丢失后自动寻回暂缓 |
 
 **A · 先到点，再探索**　后续计划先在无先验地图的环境中实现相对目标避障，再由探索模块自主选择下一个目标。两种任务都可为 B 采集数据。
 
@@ -37,6 +37,15 @@ flowchart TD
     odom -.-> local["在线感知与滚动局部地图"]
     goal["相对目标或探索目标"] -.-> control
     local -.-> control["局部规划与运动控制"]
+    loc -->|定位与状态| trial["室外重规划 · 可选平滑 · 前视或 MPPI"]
+    sensor -->|同戳点云| trial
+    maps -->|04 单层栅格| trial
+    trial -->|带戳速度| platform
+    platform -->|反馈| trial
+    control -.->|待接入| platform["Gazebo 下位机接口 · 平面控制"]
+    test["仿真测试脚本"] -->|带戳速度| platform
+    platform -->|执行速度与状态| test
+    platform -->|施加速度| raw
     odom --> basic["轨迹与累计点云"]
     basic -->|LIO 逐帧归档| backend["可选的全局优化"]
     bag -->|GLIM 或 KISS-SLAM 原生流程| backend
@@ -82,7 +91,7 @@ NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组�
 
 | `src/` 下的目录 | 职责 | 使用场景 |
 | --- | --- | --- |
-| [navlab_simulation](../src/navlab_simulation/README.md) | Gazebo 场景、传感器、ROS 2 桥接、采集轨迹和评估真值 | 仿真与录包 |
+| [navlab_simulation](../src/navlab_simulation/README.md) | Gazebo 场景、传感器、ROS 2 桥接、采集轨迹、评估真值和[下位机运动接口](platform_interface.md) | 仿真与录包 |
 | [navlab_bringup](../src/navlab_bringup/README.md) | 选择数据源、算法和地图，组合启动节点并配置话题映射 | A/B/C，定位可由根菜单第 5 项启动 |
 | `navlab_description` | 机器人几何、传感器安装外参、静态 TF | A/B/C |
 | [navlab_localization](../src/navlab_localization/README.md) | 统一里程计输出，提供全图搜索、精配准和持续定位 | 里程计用于 A/B/C，全局定位用于 C |
@@ -98,6 +107,7 @@ NavLab 复用开源算法，负责传感器适配、坐标系约定、模块组�
 - **传感器与里程计**　前端可使用纯激光里程计或激光惯性里程计。下游使用统一的机体位姿和单帧点云，根据消息时间戳配对。传感器外参、时间基准和运动补偿方式随数据来源记录。
 - **建图与存储**　默认保存估计轨迹和降采样点云地图。需要重做优化时可保留关键帧或录制前端输出。完整 SLAM 框架可以保留原生处理流程，通过文件与评估和地图导出模块交接。
 - **地图与导航**　三维定位地图与分层导航地图共享全局参考系。地图版本应记录数据来源、原点和楼层关系。跨层规划还需要楼层连接信息和经过验证的通行能力。
+- **运动执行**　默认巡航控制六自由度载体。可单独切换为平台模式，由接口测试端或独立避障实验发送机体系平面速度，Gazebo 插件限速、处理超时并回传施加速度和状态。两种控制源互斥。
 - **仿真与评估**　仿真真值供采集脚本和独立评估使用。里程计、建图和导航只使用传感器与估计结果，回放时隔离真值变换和控制指令。
 
 ## 坐标系与时间

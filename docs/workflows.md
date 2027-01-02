@@ -152,6 +152,12 @@ ros2 run tf2_ros tf2_echo map base_link
 - `no_support`、`not_converged` 等表示本次未接受。节点保留之前的修正量，暂停发布位姿和 TF，等下一次成功再恢复。持续失败时检查地图和初值。
 - 等回放保存完成，关闭 RViz，再用 `Ctrl+C` 停止定位器和 TF 查看器。重新从头播放录包时重启定位器，避免时间戳回退。需要落盘的定位轨迹与评分时使用[离线复测](#离线复测)。
 
+## 下位机仿真
+
+单独测试平面运动可运行 `./navlab.sh simulation control:=platform`。保持 `follow:=false`，由一个发送端提供带仿真时间戳的 `/platform/cmd_vel`。详见[接口、反馈与停车行为](platform_interface.md)和[独立验收命令](reports/platform.md)。下方采集流程使用默认 `control:=direct`。
+
+[平地闭环避障对照](reports/avoidance/README.md#复现)由独立脚本启动平台仿真、在线定位和避障控制，在空闲 ROS 域单独运行。可选的 `--smooth`、`--mppi` 和 `--nav2-params` 需先按[插件对照说明](reports/mppi/README.md#复现)编译独立扩展。
+
 ## 采集录包
 
 **单终端预设**　先在宿主机执行 `./navlab.sh prepare-scene --download`，已有模型可用 `--check`。选 **1 → 5 按预设自动录包**，或执行 `./navlab.sh record-preset south_short` 试录南线短包。用 `north_inverted_50` 录北线倒装上楼，`north_survey_50` 在相同安装下补扫二、三楼，`north_loops_50` 一楼直入、二楼绕隔间、三楼绕厅从另一侧上楼、四楼绕行后停在中央，`south_upright_70` 录旧 04 的水平配置。所有预设使用带噪声 IMU，同名另存。见[完整配置与核验](recording.md)。

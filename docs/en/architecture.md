@@ -15,6 +15,18 @@ NavLab has two entry points for sensor data. A running simulator supplies live t
 | [Evaluation](../../src/navlab_evaluation/navlab_evaluation/benchmark.py) | Synchronized estimates and reference poses | Position and rotation errors, map overlap and comparative reports. |
 | [Traversability](../../experiments/traversability/auto_floors.py) | One saved XYZ cloud | Floor candidates and static paths on disk. No commands to a robot or Gazebo. |
 
+## Platform control
+
+Run `./navlab.sh simulation control:=platform` to test the simulated motion controller independently of navigation. Keep `follow:=false`. The default `control:=direct` retains the six-axis acquisition interface on `/cmd_vel`. In platform mode the motion plugin ignores that channel.
+
+| ROS 2 topic | Type | Direction and meaning |
+| --- | --- | --- |
+| `/platform/cmd_vel` | `geometry_msgs/msg/TwistStamped` | One sender, nominally 20 Hz. Use simulation time and `base_link`. Command forward and left in m/s and yaw in rad/s. Set other axes to zero. |
+| `/platform/applied_velocity` | `geometry_msgs/msg/TwistStamped` | The plugin reports the constrained velocity it applies to Gazebo at 50 Hz. This is a control signal, independent of position estimates. |
+| `/platform/status` | `std_msgs/msg/String` | The command state at 50 Hz is `waiting`, `active`, `timeout` or `rejected`. An active command can request zero speed. |
+
+Invalid commands trigger braking. A command expires 0.50 s after its timestamp. Repeated timestamps cannot extend it. Send fresh zero commands to stop and monitor the velocity during deceleration. The [BuildingFull test](../../src/navlab_simulation/test/check_platform.py) checks motion against ground truth. The separate [outdoor experiment](../../experiments/navigation/live.py) pairs live scans with estimated poses, marks new obstacles, runs Dijkstra search and tracks the path. The run with a newly inserted stationary box covered 23.16 m in 38.3 s. The baseline covered 21.46 m in 35.7 s. [Results and limitations in Chinese](../reports/avoidance/README.md). A [controller comparison in Chinese](../reports/mppi/README.md) adds optional Nav2 Constrained Smoother and MPPI Omni plugins to that experiment. Physical hardware remains untested.
+
 ## Sensor contract
 
 The [simulation model](../../src/navlab_simulation/models/lidar_platform/model.sdf) uses a 360° horizontal field of view, 1,440 horizontal samples, 64 vertical samples and a 0.1–40 m range. Scans are simultaneous snapshots. The LiDAR and IMU are colocated. The noisy IMU profile adds independent white noise without extra bias or random walk. This simplifies timing, calibration and motion distortion relative to a physical sensor.

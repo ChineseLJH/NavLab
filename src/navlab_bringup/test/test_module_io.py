@@ -42,8 +42,9 @@ class ModuleIOTest(unittest.TestCase):
     def test_topics_and_services(self):
         positions = dict(create_publisher=1, create_subscription=1, create_client=1,
                          create_service=1, Subscriber=2)
-        bridge = yaml.safe_load((SRC / 'navlab_simulation/config/bridge.yaml').read_text())
-        names = {entry['ros_topic_name'] for entry in bridge}
+        config = SRC / 'navlab_simulation/config'
+        names = {entry['ros_topic_name'] for file in ('bridge.yaml', 'platform.yaml')
+                 for entry in yaml.safe_load((config / file).read_text())}
         for path in SRC.glob('navlab_*/scripts/*.py'):
             names.update(literals(path, positions))
         self.assertFalse(names - self.io, f'Add ROS names to docs/module_io.md: {names - self.io}')

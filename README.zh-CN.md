@@ -24,9 +24,9 @@ NavLab 是面向四足机器人的 **ROS 2 三维激光雷达导航开发与评�
 
 **定位效果**　在 BuildingFull 的 [35 个静止起始位姿](docs/reports/bbs_initialization/README.md#接入后的冷启动)上，默认配置有 32 次定位通过、3 次超时，未观察到误接受。另用同一路线的两次录包分别建图和查询，[GICP 接受了全部 275 次更新](docs/reports/bbs_initialization/README.md#持续定位与接口回归)，三维位置 RMSE 为 6.41 cm。
 
-**导航进度**　[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。[PCT 自动分层](docs/reports/auto_floors/README.md)在北线逐层绕行地图上识别出四个候选楼层，找到一楼和四楼之间的双向路径。[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。两项规划实验只输出静态路径，尚未接入在线规划和跟踪控制。
+**导航进度**　[Nav2 单层实验](docs/reports/navigation_04/README.md)从定位回放中取出一个起点，在静态栅格上规划出通往入口的路径。[PCT 自动分层](docs/reports/auto_floors/README.md)在北线逐层绕行地图上识别出四个候选楼层，找到一楼和四楼之间的双向路径。[地面分割](docs/reports/ground_segmentation/README.md)与[标签校验](src/navlab_perception/README.md)仍是独立实验。两项规划实验只输出静态路径。另一个[平地闭环实验](docs/reports/avoidance/README.md)用实时雷达发现临时加入的箱子，重新规划并驱动仿真载体绕行，终点误差 6.6 cm。[控制器对照实验](docs/reports/mppi/README.md)进一步比较路径平滑、MPPI 全向控制与旋转惩罚。
 
-当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
+[下位机运动接口](docs/platform_interface.md)可在 Gazebo 中独立测试前进、横移、转向和断流制动，回传执行速度与命令状态。当前仿真使用六自由度传感器载体，尚未验证四足机器人的步态、爬楼或实机导航能力。
 
 [脚本操作手册](docs/workflows.md) · [系统架构](docs/architecture.md) · [模块输入输出](docs/module_io.md) · [独立实验](experiments/README.md) · [命名约定](docs/development.md)
 

@@ -6,6 +6,8 @@
 
 独立的 [04 可通行性对照](../../docs/reports/traversability_04/README.md)使用[实验专用版本清单](../../experiments/traversability/sources.repos)。这些依赖只导入实验工作目录，不参与 ROS 工作区构建。
 
+[平地闭环对照](../../docs/reports/mppi/README.md#复现)使用 Jazzy 1.3.14 的 Nav2 二进制插件和 pybind11 2.11.1。独立编译实验适配器，无需向源码清单添加仓库。
+
 [场景与算法致谢](../../README.zh-CN.md#致谢与来源)列出上游仓库。BuildingFull 使用的开源仿真地图来自 [Robot-Nav/Legbot_3D_Nav](https://github.com/Robot-Nav/Legbot_3D_Nav/tree/44eddc6646213f04181811cee406d270eb66e92f/src/legbot_bringup)，由[场景准备脚本](../navlab_simulation/scripts/prepare_scene.py)在数据集目录生成，独立于下方的 vcstool 源码导入。详见[原始场景文件、许可说明与安装](../../docs/recording.md#开源仿真地图来源)。
 
 ## 恢复源码

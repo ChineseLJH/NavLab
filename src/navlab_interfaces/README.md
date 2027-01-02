@@ -14,4 +14,6 @@
 
 [里程计](../navlab_localization/README.md)和[建图模块](../navlab_mapping/README.md)通过标准的 `Odometry` 和 `PointCloud2` 通信。录制与回放沿用这些消息，保持同一数据含义。
 
+[下位机运动接口 v1](../../docs/platform_interface.md)复用 `TwistStamped` 表达机体系速度命令与执行反馈，使用 `String` 报告命令状态。Gazebo 桥与运动插件位于仿真包。
+
 地图保存接口表达输出位置、需要保存的内容以及执行结果。建图模块负责写入地图和轨迹，并报告失败原因。基础拼图可直接保存，启用后端时再等待优化完成。离线框架也可直接导出等价文件。

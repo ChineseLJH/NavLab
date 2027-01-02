@@ -30,6 +30,7 @@ def help_text(command):
         tr('  ./navlab.sh prepare-scene [--download | --source LEGBOT_DIR | --check]  Prepare or verify scene assets on the host'),
         tr('  ./navlab.sh record-preset --list | NAME [NAME ...] [--dry-run]  Record in one terminal with noisy IMU'),
         '  ./navlab.sh simulation [launch arguments...] | record NAME | follow | check-bag BAG',
+        '  ./navlab.sh simulation control:=platform follow:=false  # docs/platform_interface.md',
         tr('  New simulations default to 180° inverted mounting at 0.50 m with a noisy IMU. Existing bags retain their frames.'),
         '  ./navlab.sh mapping --bag BAG --frontend FRONTEND [--backend rtabmap|glim|kiss_slam] [--refine hba]',
         '  ./navlab.sh mapping --archive RUN [--backend rtabmap] [--refine hba]',

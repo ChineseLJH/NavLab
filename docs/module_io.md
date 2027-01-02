@@ -7,6 +7,7 @@
 | 任务 | 启动前需要什么 | 运行时持续输入 | 最终得到什么 |
 | --- | --- | --- | --- |
 | A 采集 | Gazebo 场景、载体、采集航点或人工控制 | 运动指令、仿真时间 | 传感器观测和可复用的 MCAP 录包 |
+| [下位机仿真](platform_interface.md) | BuildingFull，`control:=platform`，关闭巡航 | 机体系带戳平面速度 | 受限执行速度与命令状态 |
 | B 离线建图 | 录包、前端选择、可选的融合或后端与精化配置 | 按时间读取点云，惯性前端还要 IMU | 轨迹、累计点云；选定阶段导出为独立三维地图版本 |
 | C 先验地图定位 | 已导出地图，可选初始 `map → odom` 和配准方法 | 同戳的里程计位姿和机体系单帧点云 | 地图系机体位姿、定位诊断、可选的全局修正 TF |
 | [地面分割与校验](#地面分割离线实验) | 前端归档或地图，按实验提供录包、索引或已有标签 | 离线读文件 | 逐点地面候选、来源摘要与评估结果 |
@@ -19,6 +20,14 @@ flowchart LR
   sim["倒装雷达转到载体系与 IMU 采集"] -->|录制| bag[("MCAP")]
   demo["快速开始 · 合成录包"] --> bag
   sim -->|实时| frontend["里程计前端"]
+  loc -->|估计位姿与状态| trial["平地重规划 · 前视或 MPPI"]
+  maps -->|04 栅格| trial
+  sim -->|同步点云| trial
+  trial -->|带戳速度| platform
+  platform -->|反馈| trial
+  driver["测试发送端"] -->|带戳平面速度| platform["Gazebo 运动插件 · 平台模式"]
+  platform -->|执行速度与命令状态| driver
+  platform -->|施加速度| sim
   bag -->|回放| frontend
   frontend -->|"位姿 + 机体系单帧点云"| record["建图记录器"]
   record -->|归档| rtabmap["RTAB-Map 可选"]
@@ -56,13 +65,22 @@ flowchart LR
 | [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选 `--fusion`、后端、精化、采样间隔、`NAVLAB_DOMAIN_ID`。语言依次取全局 `--lang`、`NAVLAB_LANG`、系统语言 | 启动参数、运行目录、日志，ROS 域默认 168。将 `NAVLAB_LANG`（`en` 或 `zh`）传给菜单、子命令和容器。无效语言参数返回 2 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。宿主机 `floors` 读取 PCD 与新目录，缺 PCT 环境时退出。不兼容的融合组合在启动前拒绝，容器不可用或构建失败时中止对应命令 |
 | [场景准备](../src/navlab_simulation/scripts/prepare_scene.py) | Legbot_3D_Nav 固定提交的世界、楼体模型及网格，或已有五个资源文件 | `prepare-scene` 默认只检查。可选 `--download` 或 `--source` 本地仓库，`--dest` 指定 legbot 目录 | 宿主机 `~/Datasets/Gazebo/models/legbot` 下的 BuildingFull、Building 和 Building.dae，容器只读访问 | Gazebo 通过模型 URI 加载。文件缺失且未指定来源、下载失败或摘要不符时退出，已有文件不覆盖 |
 | [预设录包](../experiments/forward_lidar/presets.py) | 已校验的场景、南线、北线、[北线补扫](../experiments/forward_lidar/north_survey.yaml)或[北线逐层绕行](../experiments/forward_lidar/north_loops.yaml)、仿真插件与带噪声 IMU | `record-preset` 接受一个或多个预设名，可选 `NAVLAB_DOMAIN_ID`。只读 `--list` 或 `--dry-run` 无需 ROS 和模型 | 每组输出 `bags/<实际包名>` 六话题 MCAP，`data/recordings/<实际包名>` 保存场景、航点、桥接配置和日志，核验通过后写 result.json | 供离线建图和复查。同名追加时间戳。未知或重复预设拒绝运行。预计空间不足时提醒，采集或核验失败停止本批，保留已有输出 |
-| [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 默认倒装 180°，起始离地 0.50 m，两个 launch 入口可选 `imu_profile` 默认 `noisy`，运动时接收 `/cmd_vel` | 内部 `/forward/points` PointCloud2（`forward_sensor`），另有 `/lidar/imu` Imu（`lidar_link`）、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 原生点云供转轴，其余供前端、巡航、录包、独立评估。桥接进程退出时结束仿真启动组 |
+| [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 默认倒装 180°，起始离地 0.50 m，两个 launch 入口可选 `imu_profile` 默认 `noisy`，默认 `control:=direct` 时运动插件接收 `/cmd_vel` Twist。平台模式只消费下表所列的带戳命令 | 内部 `/forward/points` PointCloud2（`forward_sensor`），另有 `/lidar/imu` Imu（`lidar_link`）、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 原生点云供转轴，其余供前端、巡航、录包、独立评估。桥接进程退出时结束仿真启动组 |
 | [雷达转轴](../src/navlab_simulation/scripts/lidar_mount.py) | Gazebo 桥的 `/forward/points`，必须是小端 FLOAT32 XYZ，坐标系 `forward_sensor` | 默认倒装 180°，预设传入实际安装角。水平 0° 保留 XYZ，仅转换帧名 | `/lidar/points` PointCloud2，10 Hz，`lidar_link`，保留原时间戳和其他字段，可靠传输、队列 10 | 给前端、RViz 和录包。帧或字段异常时报错结束，标准 launch 同步关闭。旧包不再转轴 |
 | [安装角实验](../experiments/forward_lidar/record.py) | BuildingFull、[北线航点](../experiments/forward_lidar/north.yaml)、Gazebo 桥 | 必填方向、全新包目录和工作目录。录制与核查默认倒装 180°、离地 0.50 m，`--height-m` 可选 0.50 或 0.70，按历史北线整体平移 Z。两者用相同的 `--pitch-deg` 选择绕 +Y 轴 30、45、90 或 180 度，`--inverted` 等价于 180 度。内部需要 `/forward/points`（PointCloud2，`forward_sensor`）及原时钟、IMU、真值与控制流。可用环境变量选择 ROS 域 | [转轴](../experiments/forward_lidar/points.py)后输出 `/lidar/points`（PointCloud2，`lidar_link`，原时间戳），与 IMU 等六话题写入 MCAP。场景和日志单独保留 | 供原读包节点和[离线核查](../experiments/forward_lidar/verify.py)。目录冲突、坐标系错误、子进程退出、超时或时序检查失败时中止，可能留下未通过检查的包 |
 | [采集巡航](../src/navlab_simulation/scripts/follow_waypoints.py) | 航点配置、仿真桥 | 航点、`/ground_truth/odom`，可选 `NAVLAB_LANG` 控制日志语言 | `/cmd_vel` Twist，完成时日志包含 `[navlab:route_complete]` | 仿真运动插件和自动录包脚本。录包兼容旧版“全部航点完成”日志，1200 秒未等到完成信号时中止。该脚本依赖真值，仅用于采集 |
 | [录包](../src/navlab_bringup/scripts/run_simulation.sh) | ROS 2 总线 | 未占用的包名，订阅上述传感器、时钟、真值、`/tf`、控制指令 | `bags/<名称>/` 下的 MCAP 与元数据 | 回放、原生建图、录包检查。包名无效或已占用时退出 |
 | [快速开始样例](../src/navlab_bringup/scripts/synthetic_bags.py) | 内置三平面场景和两段平移轨迹 | 容器中的 ROS 2 Python 环境和新名称前缀，无可选参数 | `bags/<前缀>_{map,query}/`，各含 16 帧点云、IMU、时钟和真值 | 录包检查、建图与离线定位复测。前缀无效或任一目录已存在时拒绝写入。写盘中断可能留下部分数据 |
 | [读包节点](../src/navlab_bringup/scripts/bag_source.py) | 录包、建图记录器 | 点云，按需读取 IMU，接收 `/mapping/paired` 确认 | 传感器话题与 `/clock`，结束时调用 `/mapping/finish`。有真值时提取 `ground_truth.tum` | 前端、记录器、评估。原录包的控制指令和仿真 TF 不送入估计器 |
+
+## 下位机运动接口 v1
+
+[控制约定](platform_interface.md) · [桥接类型与方向](../src/navlab_simulation/config/platform.yaml) · [仿真验收](reports/platform.md)。只在独立仿真启动时选 `control:=platform`。速度使用 `base_link` 的前、左、偏航三轴，单位 m/s、m/s、rad/s，共用仿真时间。桥端可靠、易失、队列 1。
+
+| 模块 | 数据来源 | 必需输入与可选项 | 输出 | 下游与失败行为 |
+| --- | --- | --- | --- | --- |
+| [上位机测试脚本](../src/navlab_simulation/test/check_platform.py) | 脚本内置速度序列、仿真反馈，独立评分使用真值 | 空闲 ROS 域、BuildingFull、反馈速度与状态、`/ground_truth/odom`。无额外参数 | `/platform/cmd_vel` TwistStamped，约 20 Hz，另对旧入口做隔离测试 | 下发给平台桥，断言或等待失败时终止测试并关闭本次仿真 |
+| [平台桥和执行端](../src/navlab_simulation/src/motion_system.cpp) | 上位机单一指令源、Gazebo 仿真时钟和模型参数 | 平台模式，运动需 `/platform/cmd_vel`。可选 `headless`、`rviz`，与 `follow:=true` 互斥 | 每步给载体施加速度。50 Hz 回传 `/platform/applied_velocity` TwistStamped 和 `/platform/status` String | 测试端与监视端。启动静止，非法命令或 0.50 s 未续期时受限制动，重复戳不续期，重置清空历史。平台桥退出时结束该启动组 |
 
 ## B 里程计、拼图和地图交付
 
@@ -109,7 +127,7 @@ flowchart LR
 | 位姿预测 | 当前里程计和修正量 | `T_odom_body`、最近一次有效的 `T_map_odom` 或初值 | `T_map_body_guess = T_map_odom × T_odom_body` | 配准初值、两次更新间的位姿推算 |
 | 扫描配准 | 同步器、预测器、目标地图索引 | 一帧机体系 XYZ、预测位姿、已准备的目标索引 | `Match`，含状态、成功时的 `T_map_body`、迭代数、可用的内点数与得分、耗时 | 修正量更新、状态发布、离线统计 |
 | 修正量更新 | 配准器、同步器 | 接受的 `T_map_body` 和**同一时刻**的 `T_odom_body` | `T_map_odom = T_map_body × inverse(T_odom_body)`，拒绝时保持原值 | 下一帧预测、TF 发布 |
-| 在线发布 | 定位器 | 当前修正量、里程计、配准状态 | `/localization/pose`（地图系机体位姿）、可选 `/tf`（`map → odom`）、`/localization/status` | 可视化、诊断，后续供导航使用。拒绝后暂停位姿和 TF，恢复成功后继续 |
+| 在线发布 | 定位器 | 当前修正量、里程计、配准状态 | `/localization/pose`（地图系机体位姿）、可选 `/tf`（`map → odom`）、`/localization/status` | 可视化、诊断与平地闭环实验。拒绝后暂停位姿和 TF，恢复成功后继续 |
 | [离线回放](../src/navlab_localization/benchmark/run.py) | 地图库、独立前端归档 | 地图、查询归档、全新输出路径，评分端另读建图和查询真值。可选 `--init`、`--bbs-config`、方法、采样间隔和配置 | 首次得到修正量后的全频轨迹、每次尝试的计时与诊断日志、`results.json` | 评估与方法对比。全程初始化失败时保留诊断、耗时和 uninitialized 摘要，不生成修正轨迹。已有修正时若配准被拒，则保留旧修正并记录状态。输入校验或算法进程失败时中止，可能留下部分文件 |
 
 ### 一帧数据走完定位链路
@@ -164,6 +182,18 @@ flowchart LR
 | [路径请求](../experiments/navigation/run.py) | map_server、实验用例，可选 03 定位归档 | `/map`、地图系起终点、[规划配置](../experiments/navigation/planner.yaml)。可选 `--replay` 额外读取同地图的 GICP 已接受位姿 | `/compute_path_to_pose` 返回路径或错误，保存 `paths.json` 和成功路径的 XY CSV | 仅供离线复核与制图。无效归档、地图不一致、超时或断言不符时实验失败，障碍和未知目标预期无路径 |
 | [拱门复核](../experiments/navigation/arches.py) | 04 点云与入口路径 | 同版地图、栅格摘要、半径、入口路径 | `arches.json`、`arches.png` | 仅评估三处截面。缺少地面、顶部证据或未按预期穿过时停止，不反馈给规划器 |
 
+## 平地闭环避障独立实验
+
+[实验与复现](reports/avoidance/README.md)单独启动仿真、Point-LIO、3D-BBS 和 GICP。控制用估计值，真值仅用于复核。与接口测试脚本分开运行。
+
+| 模块 | 来源与必需输入 | 可选项 | 输出与下游 | 失败行为 |
+| --- | --- | --- | --- | --- |
+| [仿真编排](../experiments/navigation/live.py) | 新目录、空闲本机 ROS 域、BuildingFull、04 地图、平台模式 | `--baseline` 关闭中途加箱，`--smooth` 和 `--mppi` 独立可选，`--nav2-params` 可替换插件参数 | 默认在出发 4 s 后调用 Gazebo `/world/tower/create`，供模拟雷达观测。保存日志和轨迹 | 模型生成失败、子进程退出或墙钟 150 s 超时则中止并关闭实验 |
+| [在线栅格与路径跟踪](../experiments/navigation/avoidance.py) | 04 栅格、固定目标、同戳 `/lidar/points` PointCloud2 与 `/localization/pose` PoseStamped、`/localization/status` DiagnosticArray、平台速度和状态 | 下列平滑器与控制器 | 地图系 XY 路径，平均 20 Hz 向平台发 `/platform/cmd_vel`。保存控制、规划、配准与新增占用记录，另存 settings.json 和 timing.csv | 首次定位前静止。启动控制后无路、定位未接受、配对数据达到 350 ms、定位诊断达到 1.6 s 或平台状态异常则发零速。无速度反馈时由插件超时制动 |
+| [Nav2 插件适配](../experiments/navigation/plugins.py) | [Jazzy 插件与编译扩展](reports/mppi/README.md#复现)、地图系路径、在线代价地图。MPPI 还用地图系位姿、仿真时间和机体系 `/platform/applied_velocity` | [默认参数](../experiments/navigation/nav2_trial/params.yaml)可替换。可只用平滑或只用 MPPI | Constrained Smoother 输出地图系路径供跟踪，MPPI 输出机体系 vx、vy、wz 给原发送端。参数和原路径另存 plugins.json | 启动缺依赖则终止。运行期插件失败、路径检查失败或指令非有限则请求停车并退出 |
+| [控制统计](../experiments/navigation/compare.py) | 新版两次规划的加箱运行目录、score.json、settings.json、truth.csv、control.csv、plans.json、timing.csv | 插件组另读 plugins.json | 标准输出 JSON，供离线比较控制开销、跟踪和运动平顺性 | 缺少必需记录、真值缺帧或规划次数不符则停止。旧版归档仍用原几何评分 |
+| [几何评分](../experiments/navigation/score_live.py) | 运行目录、`/ground_truth/odom` 归档及 BuildingFull 模型 | 加箱时另读箱体 SDF 与创建记录 | 生成 score.json、obstacles.json 供人工复核 | 真值缺帧、模型不匹配、未停稳、净空或到达检查失败则中止，不向控制器反馈 |
+
 ## 三维通行性离线实验
 
 [04 复现与测量](reports/traversability_04/README.md)使用 map 系米制 XYZ。[自动分层](reports/auto_floors/README.md)还可直接读取融合阶段的 odom 系地图，各自保留输入坐标系。实验不订阅 ROS 话题，不改变定位地图，不向 Nav2 或控制器发送路径。
@@ -195,7 +225,7 @@ flowchart LR
 | 分层导航地图 navlab_mapping | 版本化三维地图、楼层范围、通行条件 | 楼层栅格、地图原点与分辨率、跨层连接 | 全局规划 |
 | 跟踪丢失检测与自动寻回 navlab_localization | 先验地图、当前扫描或短时子图 | 经过验证的初始地图系位姿或失败状态 | 持续定位 |
 | 全局规划 navlab_navigation | 全局位姿、目标、导航地图 | 全局路径或规划失败 | 局部规划与跟踪 |
-| 局部规划与控制 navlab_navigation | 路径或相对目标、里程计、局部障碍信息 | 速度指令、到达或受阻状态 | 仿真平台或实机控制器 |
+| 局部规划与控制 navlab_navigation | 路径或相对目标、里程计、局部障碍信息 | 机体系速度指令、到达或受阻状态，定位失效时请求停车 | 计划接入上方平台接口，实机适配待定 |
 
 [navlab_interfaces](../src/navlab_interfaces/README.md)负责共享消息定义，[third_party](../src/third_party/README.md)提供固定版本的上游源码。它们提供开发依赖，不单独发布运行时数据。
 

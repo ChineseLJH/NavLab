@@ -17,7 +17,7 @@
 
 ## 数据与使用边界
 
-Gazebo 向 ROS 2 提供点云 `/lidar/points`、惯性测量 `/lidar/imu` 和时钟 `/clock`，并接收 `/cmd_vel`。控制平台时只启用一个速度指令来源。
+Gazebo 向 ROS 2 提供点云 `/lidar/points`、惯性测量 `/lidar/imu` 和时钟 `/clock`，默认接收 `/cmd_vel`。控制平台时只启用一个速度指令来源。
 
 [当前载体](models/lidar_platform/model.sdf)关闭了重力。雷达绕 +Y 轴倒装 180°，扫描原点在载体中心。[场景](worlds/building_full.sdf)起点与[默认南线上楼航线](config/waypoints.yaml)按平地离地 0.50 m 设置。楼梯段按航点插值，实际距离随踏面起伏。机身碰撞参数独立设置。
 
@@ -40,6 +40,10 @@ ros2 launch navlab_simulation simulation.launch.py
 ```
 
 默认打开完整建筑场景和 RViz，平台静止。可追加 `headless:=true rviz:=false` 无界面运行，或用 `follow:=true` 自动巡航。`waypoints:=/绝对路径/route.yaml` 可替换路线。修改脚本、插件或模型后重新构建。
+
+## 下位机仿真
+
+`./navlab.sh simulation control:=platform` 启用[平面控制接口 v1](../../docs/platform_interface.md)，与 `follow:=true` 互斥。运动插件仅接收 `/platform/cmd_vel`，回传 `/platform/applied_velocity` 与 `/platform/status`。查看[桥接配置](config/platform.yaml)和[自动验收](../../docs/reports/platform.md)。以下六自由度采集、录包命令沿用默认 `control:=direct`。
 
 ## 六自由度运动
 

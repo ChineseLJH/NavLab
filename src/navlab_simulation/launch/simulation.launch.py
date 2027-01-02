@@ -23,16 +23,28 @@ def generate_launch_description():
             cmd=['gz', 'sim', '-r', *options, str(share / 'worlds/building_full.sdf')],
             additional_env={'GZ_SIM_RESOURCE_PATH': resources,
                             'GZ_SIM_SYSTEM_PLUGIN_PATH': plugins,
+                            'NAVLAB_SIM_CONTROL': LaunchConfiguration('control'),
                             'NAVLAB_IMU_PROFILE': LaunchConfiguration('imu_profile')},
             condition=(IfCondition if options else UnlessCondition)(LaunchConfiguration('headless')),
             on_exit=Shutdown(reason='Gazebo exited'))
 
-    def start_bridge(context):
+    def start(context):
+        platform = LaunchConfiguration('control').perform(context) == 'platform'
+        if platform and IfCondition(LaunchConfiguration('follow')).evaluate(context):
+            raise ValueError('control:=platform requires follow:=false')
+        actions = [gazebo(), gazebo('-s', '--headless-rendering')]
+        bridges = [mount, bridge]
+        if platform:
+            bridges.append(Node(
+                package='ros_gz_bridge', executable='parameter_bridge',
+                name='platform_bridge', additional_env=partition,
+                parameters=[{'config_file': str(share / 'config/platform.yaml')}],
+                on_exit=Shutdown(reason='Platform bridge exited')))
         delay = float(LaunchConfiguration('stage_delay').perform(context))
         if not delay:
-            return [mount, bridge, follower]
-        return [TimerAction(period=delay, actions=[
-            mount, bridge,
+            return [*actions, *bridges, follower]
+        return [*actions, TimerAction(period=delay, actions=[
+            *bridges,
             TimerAction(period=delay, actions=[follower],
                         condition=IfCondition(LaunchConfiguration('follow'))),
         ])]
@@ -56,12 +68,11 @@ def generate_launch_description():
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('follow', default_value='false'),
+        DeclareLaunchArgument('control', default_value='direct', choices=['direct', 'platform']),
         DeclareLaunchArgument('waypoints', default_value=str(share / 'config/waypoints.yaml')),
         DeclareLaunchArgument('stage_delay', default_value='0.0'),
-        gazebo(),
-        gazebo('-s', '--headless-rendering'),
+        OpaqueFunction(function=start),
         Node(package='rviz2', executable='rviz2',
              arguments=['-d', str(share / 'rviz/lidar.rviz')],
              parameters=sim_time, condition=IfCondition(LaunchConfiguration('rviz'))),
-        OpaqueFunction(function=start_bridge),
     ])

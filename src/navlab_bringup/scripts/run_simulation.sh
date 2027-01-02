@@ -21,9 +21,17 @@ if [[ $command == record ]]; then
         --qos-profile-overrides-path src/navlab_simulation/config/record_qos.yaml \
         --topics /clock /tf /ground_truth/odom /lidar/points /lidar/imu /cmd_vel
 fi
-if [[ ! -x install/navlab_simulation/lib/navlab_simulation/follow_waypoints ||
-      src/navlab_simulation/scripts/follow_waypoints.py -nt install/navlab_simulation/lib/navlab_simulation/follow_waypoints ||
-      ! -x install/navlab_simulation/lib/navlab_simulation/lidar_mount || ${NAVLAB_REBUILD:-0} == 1 ]]; then
+# CMake copies scripts and launch files with second-resolution timestamps.
+sim=src/navlab_simulation
+prefix=install/navlab_simulation
+share=$prefix/share/navlab_simulation
+if [[ ! -x $prefix/lib/navlab_simulation/follow_waypoints ||
+      ! -x $prefix/lib/navlab_simulation/lidar_mount ||
+      $sim/src/motion_system.cpp -nt $prefix/lib/libnavlab_motion.so ||
+      ${NAVLAB_REBUILD:-0} == 1 ]] ||
+   ! cmp -s "$sim/scripts/follow_waypoints.py" "$prefix/lib/navlab_simulation/follow_waypoints" ||
+   ! cmp -s "$sim/config/platform.yaml" "$share/config/platform.yaml" ||
+   ! cmp -s "$sim/launch/simulation.launch.py" "$share/launch/simulation.launch.py"; then
     colcon build --base-paths src/navlab_simulation
 fi
 source install/setup.bash

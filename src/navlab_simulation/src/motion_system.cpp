@@ -2,11 +2,13 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <string>
 
+#include <gz/msgs/stringmsg.pb.h>
 #include <gz/msgs/twist.pb.h>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/Link.hh>
@@ -29,6 +31,30 @@ Vec limit(const Vec &v, double maximum) {
 struct Twist {
   Vec linear, angular;
 };
+
+struct Command {
+  Twist twist;
+  Duration stamp{};
+  bool valid = true;
+};
+
+Command planarCommand(const gz::msgs::Twist &msg, const Twist &twist) {
+  const auto &time = msg.header().stamp();
+  bool body = false;
+  for (const auto &item : msg.header().data()) {
+    if (item.key() == "frame_id") {
+      if (body || item.value_size() != 1 || item.value(0) != "base_link")
+        return {{}, {}, false};
+      body = true;
+    }
+  }
+  if (!body || time.sec() < 0 || time.sec() > 2147483647 ||
+      time.nsec() < 0 || time.nsec() >= 1000000000 ||
+      !twist.linear.IsFinite() || !twist.angular.IsFinite() ||
+      twist.linear.Z() != 0 || twist.angular.X() != 0 || twist.angular.Y() != 0)
+    return {{}, {}, false};
+  return {twist, std::chrono::seconds(time.sec()) + std::chrono::nanoseconds(time.nsec())};
+}
 }  // namespace
 
 class MotionSystem final : public System, public ISystemConfigure,
@@ -39,16 +65,65 @@ class MotionSystem final : public System, public ISystemConfigure,
   Twist target, reference, world;
   std::optional<Duration> lastCommand, lastStep;
   std::mutex mutex;
-  std::optional<Twist> pending;
+  std::optional<Command> pending;
   gz::transport::Node node;
+  bool platform = false;
+  gz::transport::Node::Publisher appliedPub, statusPub;
+  std::optional<Duration> lastFeedback, lastStamp;
+  std::string status = "waiting";
 
   void receive(const gz::msgs::Twist &msg) {
     const auto &v = msg.linear();
     const auto &w = msg.angular();
     Twist cmd{{v.x(), v.y(), v.z()}, {w.x(), w.y(), w.z()}};
-    if (!cmd.linear.IsFinite() || !cmd.angular.IsFinite()) return;
+    if (!platform && (!cmd.linear.IsFinite() || !cmd.angular.IsFinite())) return;
     std::lock_guard<std::mutex> lock(mutex);
-    pending = cmd;
+    pending = platform ? planarCommand(msg, cmd) : Command{cmd};
+  }
+
+  void brake(const char *reason) {
+    lastCommand.reset();
+    target = reference = {};
+    remaining = 0;
+    status = reason;
+  }
+
+  void accept(const Command &cmd, Duration now) {
+    if (platform) {
+      if (!cmd.valid || cmd.stamp <= Duration::zero() || cmd.stamp > now ||
+          std::chrono::duration<double>(now - cmd.stamp).count() >= timeout) {
+        brake("rejected");
+        return;
+      }
+      // A replay must never extend the command's lifetime.
+      if (lastStamp && cmd.stamp <= *lastStamp) return;
+      lastStamp = cmd.stamp;
+    }
+    lastCommand = platform ? cmd.stamp : now;
+    target = {limit(cmd.twist.linear, speed), limit(cmd.twist.angular, rate)};
+    remaining = commandPeriod;
+    status = "active";
+  }
+
+  void feedback(Duration now) {
+    if (lastFeedback && now - *lastFeedback < std::chrono::milliseconds(20)) return;
+    lastFeedback = now;
+    gz::msgs::Twist msg;
+    auto *header = msg.mutable_header();
+    const auto sec = std::chrono::duration_cast<std::chrono::seconds>(now);
+    header->mutable_stamp()->set_sec(sec.count());
+    header->mutable_stamp()->set_nsec(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(now - sec).count());
+    auto *frame = header->add_data();
+    frame->set_key("frame_id");
+    frame->add_value("base_link");
+    msg.mutable_linear()->set_x(reference.linear.X());
+    msg.mutable_linear()->set_y(reference.linear.Y());
+    msg.mutable_angular()->set_z(reference.angular.Z());
+    appliedPub.Publish(msg);
+    gz::msgs::StringMsg state;
+    state.set_data(status);
+    statusPub.Publish(state);
   }
 
   // Pitch rate is the projection of world angular velocity onto horizontal
@@ -95,17 +170,26 @@ class MotionSystem final : public System, public ISystemConfigure,
     pitchLimit = GZ_DTOR(positive("max_pitch_deg"));
     if (pitchLimit >= GZ_PI_2 || angularAccel <= rate * rate / (2 * std::cos(pitchLimit)))
       throw std::runtime_error("Insufficient angular acceleration for pitch limit");
-    if (!node.Subscribe(params->Get<std::string>("topic"), &MotionSystem::receive, this))
+    const char *mode = std::getenv("NAVLAB_SIM_CONTROL");
+    platform = mode && std::string(mode) == "platform";
+    if (platform) {
+      appliedPub = node.Advertise<gz::msgs::Twist>("/platform/applied_velocity");
+      statusPub = node.Advertise<gz::msgs::StringMsg>("/platform/status");
+      if (!appliedPub || !statusPub) throw std::runtime_error("Cannot publish platform feedback");
+    }
+    const auto topic = platform ? "/platform/cmd_vel" : params->Get<std::string>("topic");
+    if (!node.Subscribe(topic, &MotionSystem::receive, this))
       throw std::runtime_error("MotionSystem could not subscribe to velocity commands");
   }
 
   void Reset(const UpdateInfo &, EntityComponentManager &ecm) override {
     std::lock_guard<std::mutex> lock(mutex);
     pending.reset();
-    lastCommand.reset();
+    lastStamp.reset();
+    lastFeedback.reset();
     lastStep.reset();
-    remaining = 0;
-    target = reference = world = {};
+    brake("waiting");
+    world = {};
     link.SetLinearVelocity(ecm, {});
     link.SetAngularVelocity(ecm, {});
   }
@@ -118,16 +202,12 @@ class MotionSystem final : public System, public ISystemConfigure,
     {
       std::lock_guard<std::mutex> lock(mutex);
       if (pending) {
-        target = {limit(pending->linear, speed), limit(pending->angular, rate)};
-        remaining = commandPeriod;
+        accept(*pending, info.simTime);
         pending.reset();
-        lastCommand = info.simTime;
       }
     }
     if (lastCommand && std::chrono::duration<double>(info.simTime - *lastCommand).count() >= timeout) {
-      lastCommand.reset();
-      target = reference = {};
-      remaining = 0;
+      brake("timeout");
     }
 
     // Interpolate small target changes over a command period. With only a
@@ -153,6 +233,7 @@ class MotionSystem final : public System, public ISystemConfigure,
     reference = {q.RotateVectorReverse(world.linear), q.RotateVectorReverse(world.angular)};
     link.SetLinearVelocity(ecm, reference.linear);
     link.SetAngularVelocity(ecm, reference.angular);
+    if (platform) feedback(info.simTime);
   }
 };
 }  // namespace navlab

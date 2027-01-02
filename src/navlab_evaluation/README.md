@@ -4,6 +4,8 @@
 
 [评估报告索引](../../docs/reports/README.md)收录各批次的输入与口径。历史实验的[复核脚本](../../experiments/terrain/review.py)独立读取已生成的地形与仿真参考掩码，输出 scores.json 与楼梯剖面，不参与前端求解或地图生成。
 
+[平地控制对照](../../docs/reports/mppi/README.md)另用[实验统计脚本](../../experiments/navigation/compare.py)读取闭环归档的控制计时、真值、规划与独立几何评分。
+
 ## 数据来源
 
 - **参考轨迹**来自独立测量或仿真真值。仿真中从 `/ground_truth/odom` 提取，并按外参换算到与估计轨迹相同的机体参考点。评估结果不参与位姿估计。

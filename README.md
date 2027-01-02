@@ -28,7 +28,7 @@ NavLab is a **ROS 2 testbed for quadruped navigation with 3D LiDAR**. Record a r
 
 **Planning.** [Nav2](docs/en/results.md#single-floor-planning) planned a path to the entrance from a recorded localization estimate on a single floor. [PCT](docs/en/stairs.md#automatic-floor-extraction) extracted four floor candidates and found paths in both directions between the first and fourth floors on the north loops map. [Ground segmentation](docs/en/results.md#ground-labels) runs separately.
 
-Both experiments return static paths. Online planning and motion control are still pending. Gazebo simulates a six-degree-of-freedom sensor rig. Quadruped gait, stair climbing and navigation on physical hardware remain untested.
+Both experiments return static paths. A separate [closed-loop trial](docs/en/architecture.md#platform-control) used live LiDAR to reroute around a newly added box and stopped 6.6 cm from its goal. A [follow-up comparison in Chinese](docs/reports/mppi/README.md) tested path smoothing and Nav2 MPPI Omni with the same simulated platform. The [Gazebo platform interface](docs/en/architecture.md#platform-control) accepts planar velocity commands and reports applied velocity and command status in a separate test. Gazebo simulates a six-degree-of-freedom sensor rig. Quadruped gait, stair climbing and navigation on physical hardware remain untested.
 
 ## Quick start
 

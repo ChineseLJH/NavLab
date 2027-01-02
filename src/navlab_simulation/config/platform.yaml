@@ -1,0 +1,20 @@
+- ros_topic_name: /platform/cmd_vel
+  gz_topic_name: /platform/cmd_vel
+  ros_type_name: geometry_msgs/msg/TwistStamped
+  gz_type_name: gz.msgs.Twist
+  direction: ROS_TO_GZ
+  subscriber_queue: 1
+
+- ros_topic_name: /platform/applied_velocity
+  gz_topic_name: /platform/applied_velocity
+  ros_type_name: geometry_msgs/msg/TwistStamped
+  gz_type_name: gz.msgs.Twist
+  direction: GZ_TO_ROS
+  publisher_queue: 1
+
+- ros_topic_name: /platform/status
+  gz_topic_name: /platform/status
+  ros_type_name: std_msgs/msg/String
+  gz_type_name: gz.msgs.StringMsg
+  direction: GZ_TO_ROS
+  publisher_queue: 1
