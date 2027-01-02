@@ -7,6 +7,7 @@ import sys
 import numpy as np
 
 from navlab_evaluation.benchmark import Evaluator, ROUTES, publish
+from navlab_mapping.i18n import tr
 from navlab_mapping.offline import read_tum, rebuild, select
 from navlab_mapping.saved import read_xyz
 
@@ -23,14 +24,14 @@ def stages(root, batch, stamps, name):
         meta = read_json(folder / 'run.json')
         if (meta['status'] != 'complete' or meta['frontend'] != name or
                 meta['map_voxel'] != 0.05 or meta['paired'] != len(stamps)):
-            raise ValueError(f'Unexpected result metadata in {folder}')
+            raise ValueError(tr('Unexpected result metadata in {0}').format(folder))
         if [int(t) for t in (folder / 'timestamps_ns.txt').read_text().split()] != stamps:
-            raise ValueError(f'Mismatched scan timestamps in {folder}')
+            raise ValueError(tr('Mismatched scan timestamps in {0}').format(folder))
 
     def poses(path):
         times, values = read_tum(path)
         if times != stamps:
-            raise ValueError(f'Mismatched trajectory in {path}')
+            raise ValueError(tr('Mismatched trajectory in {0}').format(path))
         return values
 
     verify(job)
@@ -43,7 +44,7 @@ def stages(root, batch, stamps, name):
         verify(direct)
         initial = poses(job / 'frontend.tum')
         if not np.array_equal(initial, poses(direct / 'frontend.tum')):
-            raise ValueError(f'Inconsistent initial poses for {name}')
+            raise ValueError(tr('Inconsistent initial poses for {0}').format(name))
         yield 'front', initial, job / 'baseline.pcd'
         yield 'back', poses(job / 'rtab.tum'), job / 'rtab.pcd'
         yield 'direct', poses(direct / 'hba.tum'), direct / 'map.pcd'
@@ -74,18 +75,18 @@ def native_info(root, batch, name):
 def generate(root):
     batch = read_json(root / 'benchmark.json')
     if batch['status'] != 'complete':
-        raise ValueError('Report requires a complete benchmark')
+        raise ValueError(tr('Report requires a complete benchmark'))
     if set(batch['inputs']) != set(ROUTES) or set(batch['before']) != {'glim', 'kiss_slam'}:
-        raise ValueError('Expected five benchmark routes and two native odometry tracks')
+        raise ValueError(tr('Expected five benchmark routes and two native odometry tracks'))
     jobs = root / 'results'
     source = jobs / 'glim'
     stamps = read_tum(source / 'frontend.tum')[0]
     if len(stamps) != batch['selected']:
-        raise ValueError('Unexpected number of timestamps')
+        raise ValueError(tr('Unexpected number of timestamps'))
     truth = select(read_tum(root / batch['truth']), stamps)[1]
     out = root / 'reports' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
-    print(f'Evaluating {out}', flush=True)
+    print(tr('Evaluating {0}').format(out), flush=True)
     # Both native routes export raw scans. Use the GLIM export as the
     # common reference even when the frontend has cropped nearby points.
     (out / 'pcd').symlink_to('../../results/glim/pcd')
@@ -94,7 +95,7 @@ def generate(root):
     rows = []
     details = {}
     for name in ROUTES:
-        print(f'Evaluating {name}', flush=True)
+        print(tr('Evaluating {0}').format(name), flush=True)
         same_clouds = all(
             (jobs / name / 'pcd' / f'{i}.pcd').read_bytes() ==
             (source / 'pcd' / f'{i}.pcd').read_bytes()

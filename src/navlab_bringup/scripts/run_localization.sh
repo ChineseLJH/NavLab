@@ -13,6 +13,7 @@ fi
 source install/setup.bash
 if [[ $1 == --replay ]]; then
     shift
+    export PYTHONPATH="$PWD/src/navlab_mapping:${PYTHONPATH:-}"
     exec python3 src/navlab_localization/benchmark/run.py "$@"
 fi
 exec "$loc_prefix/lib/navlab_localization/localization_node" "$@"

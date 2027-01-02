@@ -9,7 +9,12 @@ if [[ $command == check-bag ]]; then
 fi
 if [[ $command == record ]]; then
     if [[ $# != 1 || ! $1 =~ ^[[:alnum:]_][[:alnum:]_-]*$ || -e bags/$1 ]]; then
-        echo '请指定未占用的录包名称' >&2; exit 2
+        if [[ $NAVLAB_LANG == zh ]]; then
+            echo '请指定未占用的录包名称' >&2
+        else
+            echo 'Specify a valid, unused bag name' >&2
+        fi
+        exit 2
     fi
     mkdir -p bags
     exec ros2 bag record --use-sim-time -s mcap -o "bags/$1" \

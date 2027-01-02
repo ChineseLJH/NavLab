@@ -8,11 +8,11 @@
 
 ## 命令入口
 
-用户统一运行 [navlab.sh](../../navlab.sh)。根脚本处理本机菜单、参数预览和容器转发。以下脚本在源码工作区内使用。
+用户统一运行 [navlab.sh](../../navlab.sh)。根脚本处理本机菜单、参数预览和容器转发。用 `./navlab.sh --lang zh` 或 `./navlab.sh --lang en` 选择语言，子命令和容器沿用相同的 `NAVLAB_LANG`。以下脚本在源码工作区内使用。
 
 | 要修改的功能 | 对应文件 |
 | --- | --- |
-| 使用说明、交互菜单和地图管理 | [cli_help.sh](scripts/cli_help.sh) · [mapping_menu.py](scripts/mapping_menu.py) |
+| 使用说明、交互菜单和地图管理 | [cli_help.py](scripts/cli_help.py) · [mapping_menu.py](scripts/mapping_menu.py) |
 | 宿主机 `./navlab.sh floors MAP.pcd OUTPUT` | [PCT 分层与双向查询](../../experiments/traversability/auto_floors.py) · [依赖和看图方法](../../docs/workflows.md#pct-自动分层) |
 | ROS 环境、前端启动和地图预览 | [ros_commands.sh](scripts/ros_commands.sh) |
 | 仿真、采集与检查 | [run_simulation.sh](scripts/run_simulation.sh) |

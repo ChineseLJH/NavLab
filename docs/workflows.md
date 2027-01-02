@@ -62,6 +62,12 @@
 
 上述目录不随 Git 分发。临时验证使用 `mktemp -d`，需要保留的实验脚本放在 [experiments/](../experiments/README.md)，测量结果与图表另记在 [docs/reports/](reports/)。
 
+### 选择语言
+
+用 `./navlab.sh --lang zh` 打开中文菜单，或用 `./navlab.sh --lang en` 打开英文菜单。单次切换时把参数放在子命令前，例如 `./navlab.sh --lang zh mapping --help`。要让当前终端一直使用中文，执行 `export NAVLAB_LANG=zh`。
+
+命令行参数优先于 `NAVLAB_LANG`。两者都没有设置时，依次读取 `LC_ALL`、`LC_MESSAGES`、`LANG` 中第一个非空值。中文环境显示中文，其他环境显示英文。菜单启动的子命令和容器会继承语言选择。ROS 和第三方日志可能使用各自的语言。录包名、地图标识、实验数据和生成的报告沿用原格式。
+
 ### 菜单怎么操作
 
 运行 `./navlab.sh` 后输入编号。选项带方括号时，回车使用默认值。只有一个候选时，部分步骤会自动选中。启动建图、定位等任务前，菜单会打印对应的命令，后续可直接复制执行。任务结束后再次运行 `./navlab.sh` 打开主页。

@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 
 from navlab_localization.bbs import bbs_settings, localizer_from_map
 from navlab_localization.registration import IDENTITY, METHODS, settings
+from navlab_mapping.i18n import tr
 from navlab_mapping.saved import read_xyz
 from navlab_mapping.catalog import check, resolve_map
 from navlab_mapping.offline import archived, checked, read_tum, save_tum
@@ -31,7 +32,7 @@ def exact_truth(path, stamps):
     times, poses = read_tum(path)
     indices = np.searchsorted(times, stamps)
     if np.any(indices >= len(times)) or not np.array_equal(np.asarray(times)[indices], stamps):
-        raise ValueError(f'Missing exact timestamps in {path}')
+        raise ValueError(tr('Missing exact timestamps in {0}').format(path))
     return matrices(poses[indices])
 
 
@@ -56,12 +57,12 @@ def propagate(rows, sampled, stamps, odom):
     if (rows.shape != (len(sampled), 12) or not np.isfinite(rows).all()
             or not np.array_equal(rows[:, 0], sampled) or not np.isin(rows[:, 1], [0, 1]).all()
             or sampled[0] != stamps[0]):
-        raise ValueError('Incomplete or invalid registration output')
+        raise ValueError(tr('Incomplete or invalid registration output'))
     offsets = matrices(checked(rows[:, 5:], len(sampled)))
     previous = np.concatenate((np.eye(4)[None], offsets[:-1]))
     rejected = rows[:, 1] == 0
     if not np.allclose(offsets[rejected], previous[rejected]):
-        raise ValueError('Rejected estimate changed map to odom transform')
+        raise ValueError(tr('Rejected estimate changed map to odom transform'))
     # A correction takes effect at its own stamp. No interpolation from future scans.
     indices = np.searchsorted(sampled, stamps, side='right') - 1
     return offsets[indices] @ odom
@@ -90,7 +91,7 @@ def summarize(out, method, init, sampled, stamps, odom, truth):
     """Count all attempts for timing, but score only poses with a defined correction."""
     attempts = [json.loads(line) for line in (out / f'{method}.jsonl').read_text().splitlines()]
     if not np.array_equal([a['stamp_ns'] for a in attempts], sampled):
-        raise ValueError('Missing or out-of-order registration diagnostics')
+        raise ValueError(tr('Missing or out-of-order registration diagnostics'))
     accepted = [a['status'] == 'accepted' for a in attempts]
     skipped = 0 if init == 'identity' else next((i for i, ok in enumerate(accepted) if ok), len(attempts))
     elapsed = [a['elapsed_ms'] for a in attempts]
@@ -101,11 +102,11 @@ def summarize(out, method, init, sampled, stamps, odom, truth):
     output = out / f'{method}.txt'
     if skipped == len(attempts):
         if output.stat().st_size:
-            raise ValueError('Uninitialized replay has a correction')
+            raise ValueError(tr('Uninitialized replay has a correction'))
         return dict(stats, status='uninitialized')
     rows = np.loadtxt(output, ndmin=2)
     if rows.shape != (len(attempts) - skipped, 12) or not np.array_equal(rows[:, 1], accepted[skipped:]):
-        raise ValueError('Corrections disagree with registration diagnostics')
+        raise ValueError(tr('Corrections disagree with registration diagnostics'))
     first = int(np.searchsorted(stamps, sampled[skipped]))
     trajectory = propagate(rows, sampled[skipped:], stamps[first:], odom[first:])
     save_tum(out / f'{method}.tum', stamps[first:], as_tum(trajectory))
@@ -116,7 +117,7 @@ def run(args):
     folder = resolve_map(args.map)
     info = check(folder)
     if len(set(args.methods)) != len(args.methods):
-        raise ValueError('Duplicate method')
+        raise ValueError(tr('Duplicate method'))
     options = {name: settings(name, args.config) for name in args.methods}
     search = bbs_settings(args.bbs_config) if args.init == '3d_bbs' else None
     out = args.output
@@ -127,7 +128,7 @@ def run(args):
     if (not meta['bag'] or not info['source'].get('bag')
             or Path(meta['bag']).resolve() == Path(info['source']['bag']).resolve()
             or meta['frames'] != ['odom', 'base_link']):
-        raise ValueError('Expected independent frontend bag in odom and base_link')
+        raise ValueError(tr('Expected independent frontend bag in odom and base_link'))
     stamps, raw = read_tum(args.query / 'frontend.tum')
     odom = matrices(raw)
     truth = reference(folder, info, args.query, stamps)
@@ -136,30 +137,30 @@ def run(args):
     scores = {'lio': errors(odom, truth)} if args.init == 'identity' else {}
     meta.update(init=args.init, bbs=search, poses=len(raw), updates=len(sampled), results=scores, options=options)
     for method in args.methods:
-        print(f'Running {method}', flush=True)
+        print(tr('Running {0}').format(method), flush=True)
         worker = multiprocessing.get_context('spawn').Process(
             target=replay, args=(method, info['id'], args.config, out, sampled, poses,
                                  args.init, args.bbs_config))
         worker.start()
         worker.join()
         if worker.exitcode:
-            raise RuntimeError(f'{method} exited with code {worker.exitcode}')
+            raise RuntimeError(tr('{0} exited with code {1}').format(method, worker.exitcode))
         scores[method] = summarize(out, method, args.init, sampled, stamps, odom, truth)
     (out / 'results.json').write_text(json.dumps(meta, indent=2, allow_nan=False) + '\n')
     print(json.dumps(scores, indent=2))
-    print(f'定位复测结果 · {out / "results.json"}')
+    print(tr('Localization replay results · {0}').format(out / 'results.json'))
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('map', help='Exported map, e.g. building_full/v001')
-    parser.add_argument('query', type=Path, help='Independent frontend archive with clouds and ground truth')
-    parser.add_argument('output', type=Path, help='New result directory')
+    parser = argparse.ArgumentParser(description=tr('Replay a Gazebo archive against a separately recorded map.'))
+    parser.add_argument('map', help=tr('Exported map, e.g. building_full/v001'))
+    parser.add_argument('query', type=Path, help=tr('Independent frontend archive with clouds and ground truth'))
+    parser.add_argument('output', type=Path, help=tr('New result directory'))
     parser.add_argument('--stride', type=int, default=10)
     parser.add_argument('--methods', nargs='+', choices=METHODS, default=list(METHODS))
     parser.add_argument('--init', choices=['3d_bbs', 'identity'], default='3d_bbs')
-    parser.add_argument('--bbs-config', type=Path, help='Alternative bbs.yaml')
-    parser.add_argument('--config', type=Path, help='Alternative registration.yaml')
+    parser.add_argument('--bbs-config', type=Path, help=tr('Alternative bbs.yaml'))
+    parser.add_argument('--config', type=Path, help=tr('Alternative registration.yaml'))
     try:
         run(parser.parse_args())
     except (OSError, ValueError, KeyError, RuntimeError) as exc:

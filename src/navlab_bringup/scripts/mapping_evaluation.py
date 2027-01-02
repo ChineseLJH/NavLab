@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 
+from navlab_mapping.i18n import tr
 from navlab_mapping.offline import read_tum, rebuild, select
 from navlab_mapping.saved import read_xyz
 
@@ -35,7 +36,7 @@ def evaluate(a, root, front):
         stages.append(('direct' if len(stages) == 1 else 'final', root / 'hba/optimized.tum'))
     stamps = read_tum(stages[-1][1])[0]
     if len(stamps) < 2 or not truth.stat().st_size:
-        print('跳过评估 · 真值或位姿不足')
+        print(tr('Skipping evaluation · insufficient ground truth or poses'))
         return 'insufficient'
     reference = read_tum(truth)
     if len(stages) == 1 or not set(stamps).issubset(reference[0]):
@@ -49,11 +50,14 @@ def evaluate(a, root, front):
         return 'trajectory'
 
     from navlab_evaluation.benchmark import Evaluator, export_csv
-    print(f'评估 · {len(stamps)} 个共同时间戳', flush=True)
+    print(tr('Evaluating {0} shared timestamps').format(len(stamps)), flush=True)
     (out / 'pcd').symlink_to(os.path.relpath(stages[-1][1].parent / 'pcd', out))
     poses = select(reference, stamps)[1]
     rebuild(out, poses, a.voxel, 'reference.pcd')
     evaluator = Evaluator(poses, read_xyz(out / 'reference.pcd'))
+    # Keep the archived stage labels independent of the terminal language.
+    labels = {'front': tr('Frontend'), 'back': tr('Backend'),
+              'direct': tr('HBA only'), 'final': tr('Backend + HBA')}
     rows = []
     for stage, path in stages:
         track = read_tum(path)
@@ -68,6 +72,6 @@ def evaluate(a, root, front):
             row['backend'] = 'none'
         row['file'] = os.path.relpath(cloud, root)
         rows.append(row)
-        print(f"{row['stage']} · RMSE {row['rmse_cm']:.2f} cm · F1 {row['f1_pct']:.2f}%")
+        print(f"{labels[stage]} · RMSE {row['rmse_cm']:.2f} cm · F1 {row['f1_pct']:.2f}%")
     export_csv(out, stamps, rows)
     return 'evaluation/metrics.csv'

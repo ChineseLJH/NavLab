@@ -23,3 +23,14 @@
 ```bash
 python3 -m unittest discover -s src/navlab_bringup/test -p test_workspace.py
 ```
+
+## 命令行翻译
+
+[根脚本](../navlab.sh)在宿主机选择语言并传入容器。菜单和命令行的英文消息通过 [tr](../src/navlab_mapping/navlab_mapping/i18n.py) 查找[中文译文](../src/navlab_mapping/navlab_mapping/zh.po)。把变量放入占位符，先翻译再调用 `.format(...)`。命令名、参数、文件标识和实验字段保持原样。
+
+更新译文后在仓库根目录用 Babel 重新编译并同步提交 `zh.po` 和 `zh.mo`。运行脚本只需要 Python 标准库提供的 gettext，维护译文时才需要 Babel。
+
+```bash
+pybabel compile -l zh -i src/navlab_mapping/navlab_mapping/zh.po -o src/navlab_mapping/navlab_mapping/zh.mo
+python3 -m unittest discover -s src/navlab_bringup/test -p test_cli_language.py
+```

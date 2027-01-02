@@ -5,6 +5,9 @@ from pathlib import Path
 import sys
 import urllib.request
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'navlab_mapping'))
+from navlab_mapping.i18n import tr
+
 REV = '44eddc6646213f04181811cee406d270eb66e92f'
 BASE = f'https://raw.githubusercontent.com/Robot-Nav/Legbot_3D_Nav/{REV}/src/legbot_bringup'
 CONFIG = b'''<?xml version="1.0"?>
@@ -33,7 +36,7 @@ def materialize(name, source):
         with urllib.request.urlopen(f'{BASE}/{relative}', timeout=60) as response:
             data = response.read()
     if hashlib.sha256(data).hexdigest() != UPSTREAM[name]:
-        raise ValueError(f'{relative} 与 Legbot_3D_Nav {REV} 不一致')
+        raise ValueError(tr('{0} does not match Legbot_3D_Nav at {1}').format(relative, REV))
     if world:
         # Keep the upstream arena, replacing its world systems with NavLab's.
         arena = data[data.index(b'    <!-- 64 x 32'):data.index(b'  </world>')]
@@ -57,25 +60,25 @@ def prepare(root, source=None, download=False):
         if path.exists() or path.is_symlink():
             data = path.read_bytes()
         elif not (source or download):
-            raise FileNotFoundError(f'缺少 {path}，请在宿主机运行 ./navlab.sh prepare-scene --download')
+            raise FileNotFoundError(tr('Missing {0}. Run ./navlab.sh prepare-scene --download on the host').format(path))
         else:
             data = materialize(name, source)
             pending[path] = data
         if hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError(f'{path} 与实验版本不一致，未覆盖。请先核对或备份已有模型。')
+            raise ValueError(tr('{0} differs from the experiment version. Check or back up the model before replacing it.').format(path))
     for path, data in pending.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('xb') as output:
             output.write(data)
-    print(f'BuildingFull 场景校验通过 · {root} · 新增 {len(pending)} 个文件')
+    print(tr('BuildingFull scene verified · {0} · {1} files added').format(root, len(pending)))
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=tr("Prepare NavLab's BuildingFull resources on the host, or validate a mounted copy."))
     group = parser.add_mutually_exclusive_group()
-    group.add_argument('--download', action='store_true', help='从固定提交下载缺失的场地与楼体文件')
-    group.add_argument('--source', type=Path, help='使用已有 Legbot_3D_Nav 仓库根目录')
-    group.add_argument('--check', action='store_true', help='只检查本地五个文件（默认）')
+    group.add_argument('--download', action='store_true', help=tr('Download missing scene and building files from a pinned commit'))
+    group.add_argument('--source', type=Path, help=tr('Path to an existing Legbot_3D_Nav checkout'))
+    group.add_argument('--check', action='store_true', help=tr('Verify the five local files only (default)'))
     base = Path('/datasets') if Path('/.dockerenv').exists() else Path.home()/'Datasets'
     parser.add_argument('--dest', type=Path, default=base/'Gazebo/models/legbot')
     args = parser.parse_args()
@@ -83,5 +86,5 @@ if __name__ == '__main__':
         prepare(args.dest, args.source, args.download)
     except (OSError, ValueError) as error:
         if args.download:
-            print('下载准备失败，可改用 ./navlab.sh prepare-scene --source 本地Legbot仓库目录', file=sys.stderr)
+            print(tr('Download failed. Try ./navlab.sh prepare-scene --source PATH_TO_LEGBOT'), file=sys.stderr)
         sys.exit(str(error))

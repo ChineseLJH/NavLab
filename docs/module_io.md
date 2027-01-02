@@ -53,7 +53,7 @@ flowchart LR
 
 | 模块 | 输入来自哪里 | 必需输入与可选项 | 输出 | 交给谁 |
 | --- | --- | --- | --- | --- |
-| [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选 `--fusion`、后端、精化、采样间隔、`NAVLAB_DOMAIN_ID` | 启动参数、运行目录、日志，ROS 域默认 168 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。宿主机 `floors` 读取 PCD 与新目录，缺 PCT 环境时退出。不兼容的融合组合在启动前拒绝，容器不可用或构建失败时中止对应命令 |
+| [启动与编排](../navlab.sh) · navlab_bringup | 用户、运行配置 | 场景或录包、运行模式、前端。可选 `--fusion`、后端、精化、采样间隔、`NAVLAB_DOMAIN_ID`。语言依次取全局 `--lang`、`NAVLAB_LANG`、系统语言 | 启动参数、运行目录、日志，ROS 域默认 168。将 `NAVLAB_LANG`（`en` 或 `zh`）传给菜单、子命令和容器。无效语言参数返回 2 | 仿真、回放、建图、评估。第 5 项可独立启动在线定位节点或离线复测。宿主机 `floors` 读取 PCD 与新目录，缺 PCT 环境时退出。不兼容的融合组合在启动前拒绝，容器不可用或构建失败时中止对应命令 |
 | [场景准备](../src/navlab_simulation/scripts/prepare_scene.py) | Legbot_3D_Nav 固定提交的世界、楼体模型及网格，或已有五个资源文件 | `prepare-scene` 默认只检查。可选 `--download` 或 `--source` 本地仓库，`--dest` 指定 legbot 目录 | 宿主机 `~/Datasets/Gazebo/models/legbot` 下的 BuildingFull、Building 和 Building.dae，容器只读访问 | Gazebo 通过模型 URI 加载。文件缺失且未指定来源、下载失败或摘要不符时退出，已有文件不覆盖 |
 | [预设录包](../experiments/forward_lidar/presets.py) | 已校验的场景、南线、北线、[北线补扫](../experiments/forward_lidar/north_survey.yaml)或[北线逐层绕行](../experiments/forward_lidar/north_loops.yaml)、仿真插件与带噪声 IMU | `record-preset` 接受一个或多个预设名，可选 `NAVLAB_DOMAIN_ID`。只读 `--list` 或 `--dry-run` 无需 ROS 和模型 | 每组输出 `bags/<实际包名>` 六话题 MCAP，`data/recordings/<实际包名>` 保存场景、航点、桥接配置和日志，核验通过后写 result.json | 供离线建图和复查。同名追加时间戳。未知或重复预设拒绝运行。预计空间不足时提醒，采集或核验失败停止本批，保留已有输出 |
 | [仿真桥接](../src/navlab_simulation/config/bridge.yaml) · navlab_simulation | Gazebo 场景、传感器模型 | 默认倒装 180°，起始离地 0.50 m，两个 launch 入口可选 `imu_profile` 默认 `noisy`，运动时接收 `/cmd_vel` | 内部 `/forward/points` PointCloud2（`forward_sensor`），另有 `/lidar/imu` Imu（`lidar_link`）、`/clock` Clock、`/ground_truth/odom` Odometry 和仿真 TF | 原生点云供转轴，其余供前端、巡航、录包、独立评估。桥接进程退出时结束仿真启动组 |

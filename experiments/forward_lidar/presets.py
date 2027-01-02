@@ -7,6 +7,9 @@ import shutil
 import sys
 from typing import NamedTuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src/navlab_mapping'))
+from navlab_mapping.i18n import tr
+
 
 class Preset(NamedTuple):
     route_name: str
@@ -22,9 +25,9 @@ class Preset(NamedTuple):
         return f'building_full_{self.route_name}_{mount}{height}_{self.direction}_noisy'
 
     def label(self):
-        route = {'north': '北线', 'south': '南线',
-                 'north_survey': '北线二三楼补扫', 'north_loops': '北线逐层绕行'}[self.route_name]
-        direction = {'ascent': '上楼', 'descent': '下楼', 'short': '室外前七点'}[self.direction]
+        route = {'north': tr('North route'), 'south': tr('South route'),
+                 'north_survey': tr('North route with extra scans on floors 2 and 3'), 'north_loops': tr('North route with a loop on each floor')}[self.route_name]
+        direction = {'ascent': tr('Ascent'), 'descent': tr('Descent'), 'short': tr('First seven outdoor waypoints')}[self.direction]
         return f'{route} · {self.pitch_deg}° · {self.height_m:.2f} m · {direction}'
 
 
@@ -62,25 +65,25 @@ def capture(preset, bag, work):
     with (work/'result.json').open('x') as out:
         json.dump(result, out, indent=2)
         out.write('\n')
-    print(f'核验通过 · {work}/result.json\n./navlab.sh mapping --bag {bag.name} --frontend pointlio --stride 1')
+    print(tr('Bag verified · {0}/result.json\n./navlab.sh mapping --bag {1} --frontend pointlio --stride 1').format(work, bag.name))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = argparse.ArgumentParser(description=tr('Record one or more BuildingFull presets sequentially with a noisy IMU.'), allow_abbrev=False)
     parser.add_argument('names', nargs='*', metavar='NAME')
-    parser.add_argument('--list', action='store_true', help='列出带噪声 IMU 录包配置')
-    parser.add_argument('--dry-run', action='store_true', help='只预览配置与输出位置')
+    parser.add_argument('--list', action='store_true', help=tr('List recording presets with noisy IMU'))
+    parser.add_argument('--dry-run', action='store_true', help=tr('Preview settings and output paths only'))
     args = parser.parse_args()
     if args.list or not args.names:
-        print('预设 · 带噪声 IMU · 同名时另存')
+        print(tr('Presets · noisy IMU · existing bags are preserved'))
         for key, preset in PRESETS.items():
             print(f'{key:20} {preset.label()} · {preset.name}')
         return
     for name in args.names:
         if name not in PRESETS:
-            parser.error(f'未知录包预设 {name}，用 --list 查看')
+            parser.error(tr('Unknown recording preset {0}. Use --list to see presets').format(name))
     if len(set(args.names)) != len(args.names):
-        parser.error('请勿在同一批次重复指定同一预设')
+        parser.error(tr('Specify each preset only once per batch'))
     for name in args.names:
         preset = PRESETS[name]
         bag, work = outputs(preset.name)
@@ -89,7 +92,7 @@ def main():
             gib = 3 if preset.direction == 'short' else 9
             output = bag.parent if bag.parent.is_dir() else Path('.')
             if shutil.disk_usage(output).free < gib * 2**30:
-                print(f'注意，{output} 剩余空间不足 {gib} GiB，请关注录包磁盘空间。', file=sys.stderr)
+                print(tr('Warning: less than {1} GiB free at {0}. Monitor disk space while recording.').format(output, gib), file=sys.stderr)
             capture(preset, bag, work)
 
 
