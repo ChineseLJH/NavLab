@@ -5,6 +5,7 @@ import shutil
 import numpy as np
 
 from .catalog import metadata, partial_run
+from .i18n import tr
 from .offline import read_tum
 from .recorder import transform, write_pcd
 from .saved import read_xyz
@@ -14,10 +15,10 @@ def votes(scan, pose, voxel):
     """One vote per occupied cell per frame, even for a dense near-field scan."""
     xyz = transform(scan, pose)
     if not np.isfinite(xyz).all() or not (np.isfinite(voxel) and voxel > 0):
-        raise ValueError('Expected finite points and positive voxel size')
+        raise ValueError(tr('Expected finite points and positive voxel size'))
     cells = np.floor(xyz / voxel).astype(np.int64) + (1 << 20)
     if np.any((cells < 0) | (cells >= 1 << 21)):
-        raise ValueError('Out of voxel range')
+        raise ValueError(tr('Out of voxel range'))
     keys = (cells[:, 0] << 42) | (cells[:, 1] << 21) | cells[:, 2]
     unique, first = np.unique(keys, return_index=True)
     return unique, xyz[first].astype('f4')
@@ -26,7 +27,7 @@ def votes(scan, pose, voxel):
 def representatives(keys, points, frames):
     """Keep the observed sample closest to the inter-frame mean, never a synthetic point."""
     if not len(keys):
-        raise ValueError('Empty archive')
+        raise ValueError(tr('Empty archive'))
     order = np.argsort(keys, kind='stable')
     starts = np.r_[0, np.flatnonzero(np.diff(keys[order])) + 1]
     counts = np.diff(np.r_[starts, len(keys)])
@@ -67,23 +68,23 @@ def frame_votes(source, stamps, poses, voxel):
         keys, xyz = votes(read_xyz(source / 'clouds' / f'{stamp}.pcd'), pose, voxel)
         chunks.append((keys, xyz, np.full(len(keys), i, dtype=np.int32)))
         if (i + 1) % 400 == 0:
-            print(f'融合进度 · {i + 1}/{len(stamps)}', flush=True)
+            print(tr('Fusion progress · {0}/{1}').format(i + 1, len(stamps)), flush=True)
     return tuple(np.concatenate(part) for part in zip(*chunks))
 
 
 def fuse(source, out, voxel, method):
     """Create a separate exportable stage, publishing its manifest last."""
     if method not in ('multiframe', 'near20'):
-        raise ValueError('Unknown fusion method')
+        raise ValueError(tr('Unknown fusion method'))
     info = metadata(source)
     if (info.get('archive_stride') != 1 or 'backend' in info
             or (info['status'] != 'complete' and not partial_run(info))
             or info.get('frames') != ['odom', 'base_link']):
-        raise ValueError('需要逐帧归档的 odom → base_link 前端结果')
+        raise ValueError(tr('Expected an odom → base_link frontend archive with every frame'))
     trajectory = source / 'frontend.tum'
     stamps, _ = read_tum(trajectory)
     if len(stamps) != info['paired'] or info.get('received') != len(stamps):
-        raise ValueError('轨迹长度与配对帧数不一致')
+        raise ValueError(tr('Trajectory length does not match the paired frame count'))
     # Match the recorder at voxel boundaries, before quaternion normalization.
     poses = np.loadtxt(trajectory, ndmin=2)[:, 1:]
     out.mkdir()
@@ -95,7 +96,7 @@ def fuse(source, out, voxel, method):
         details.update(percent=20, range_factor=1.5, radius_m=0.12, neighbors=32)
         xyz = xyz[keep]
     if not len(xyz):
-        raise ValueError('融合结果为空')
+        raise ValueError(tr('Fusion produced no points'))
     write_pcd(out / 'map.pcd', len(xyz), [xyz.astype('<f4', copy=False).tobytes()])
     shutil.copyfile(trajectory, out / 'frontend.tum')
     truth = source / 'ground_truth.tum'
@@ -106,4 +107,4 @@ def fuse(source, out, voxel, method):
     stage.update(input_run=str(source), map_frame='odom', archive_stride=0, map_voxel=voxel,
                  fusion=details, points=len(xyz))
     (out / 'run.json').write_text(json.dumps(stage, ensure_ascii=False, indent=2) + '\n')
-    print(f"融合完成 · {details['occupied']:,} 个体素，保留 {len(xyz):,} 点", flush=True)
+    print(tr('Fusion complete · {0:,} voxels, {1:,} points retained').format(details['occupied'], len(xyz)), flush=True)

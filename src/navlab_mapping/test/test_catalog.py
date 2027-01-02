@@ -47,7 +47,7 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(info['floors'], [])
         self.assertEqual(info['navigation_grids'], [])
         (v1 / 'map.pcd').write_bytes(b'bad map')
-        with self.assertRaisesRegex(ValueError, '校验失败'):
+        with self.assertRaisesRegex(ValueError, '校验失败|Verification failed'):
             check(v1)
         check(v2)
 
@@ -95,7 +95,7 @@ class CatalogTest(unittest.TestCase):
         self.assertIn('demo/v001', cli(stdin='4\n1\n/example\n1\n2\ndemo\nq\n'))
         self.assertIn('demo/v001', cli('list'))
         self.assertIn('odom → map', cli('info', 'demo'))
-        self.assertIn('校验通过', cli('check', 'demo/v001'))
+        self.assertRegex(cli('check', 'demo/v001'), '校验通过|Verification passed')
         self.assertIn('demo/v002', cli('export', str(self.run), 'demo'))
 
 

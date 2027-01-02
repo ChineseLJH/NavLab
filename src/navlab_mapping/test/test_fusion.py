@@ -28,6 +28,6 @@ class FusionTests(unittest.TestCase):
     def test_unknown_method_rejected_before_creating_output(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            with self.assertRaisesRegex(ValueError, 'Unknown fusion method'):
+            with self.assertRaisesRegex(ValueError, 'Unknown fusion method|未知融合方法'):
                 fuse(root, root / 'fusion', .05, 'unknown')
             self.assertFalse((root / 'fusion').exists())

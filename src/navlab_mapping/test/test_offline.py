@@ -38,7 +38,7 @@ class OfflineTest(unittest.TestCase):
         meta = json.loads(path.read_text())
         del meta['received']
         path.write_text(json.dumps(meta))
-        with self.assertRaisesRegex(ValueError, 'frontend run'):
+        with self.assertRaisesRegex(ValueError, 'frontend run|前端结果'):
             archived(self.root, self.out, {})
 
     def test_reject_corrupt_archive(self):

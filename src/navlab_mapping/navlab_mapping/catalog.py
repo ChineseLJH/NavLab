@@ -9,6 +9,8 @@ import re
 import shutil
 from tempfile import TemporaryDirectory
 
+from .i18n import tr
+
 
 def partial_run(info):
     return info.get('status') == 'limited' or (
@@ -21,7 +23,7 @@ def metadata(folder):
     if (not isinstance(src, dict) or not src.get('frontend') or not src.get('status')
             or not all(isinstance(src.get(k), (int, float)) and 0 < src[k] < math.inf
                        for k in ('paired', 'points', 'map_voxel'))):
-        raise ValueError(f'无效的 run.json · {folder}')
+        raise ValueError(tr('Invalid run.json · {0}').format(folder))
     return info
 
 
@@ -52,15 +54,15 @@ def versions(folder):
 
 def resolve_map(ref, root=Path('maps')):
     if not re.fullmatch(r'\w[\w-]*(/v[0-9]+)?', ref):
-        raise ValueError('请使用地图名或 名称/v001')
+        raise ValueError(tr('Use NAME or NAME/v001'))
     folder = root / ref
     if '/' not in ref:
         choices = versions(folder)
         if not choices:
-            raise ValueError(f'没有地图 {ref}，请用 ./navlab.sh maps 查看')
+            raise ValueError(tr('Map {0} not found. Run ./navlab.sh maps to list maps').format(ref))
         folder = choices[0]
     if not (folder / 'run.json').is_file():
-        raise ValueError(f'找不到地图 · {folder}')
+        raise ValueError(tr('Map not found · {0}').format(folder))
     return folder
 
 
@@ -76,10 +78,10 @@ def validate(folder, info):
 
     xyz = read_map(folder)
     if len(xyz) != info['points'] or not np.isfinite(xyz).all():
-        raise ValueError('地图点数不符或含有非有限坐标')
+        raise ValueError(tr('Map point count mismatch or non-finite coordinates'))
     stamps, _ = read_tum(folder / info['trajectory'])
     if len(stamps) != info['paired']:
-        raise ValueError('轨迹长度与入图帧数不符')
+        raise ValueError(tr('Trajectory length does not match the mapped frame count'))
     return [xyz.min(axis=0).tolist(), xyz.max(axis=0).tolist()]
 
 
@@ -88,38 +90,38 @@ def check(folder):
     if (info.get('schema') != 'navlab.map.v1' or info.get('map_frame') != 'map'
             or info.get('trajectory') not in ('frontend.tum', 'optimized.tum')
             or info.get('id') != f'{folder.parent.name}/{folder.name}'):
-        raise ValueError(f'地图清单无效 · {folder}')
+        raise ValueError(tr('Invalid map manifest · {0}').format(folder))
     for name in ('map.pcd', info['trajectory']):
         if digest(folder / name) != info['sha256'][name]:
-            raise ValueError(f'校验失败 · {folder/name}')
+            raise ValueError(tr('Verification failed · {0}').format(folder / name))
     if validate(folder, info) != info['bounds_m']:
-        raise ValueError('地图范围与清单不符')
+        raise ValueError(tr('Map bounds do not match the manifest'))
     return info
 
 
 def export_map(run, name, root=Path('maps'), allow_partial=False):
     if not re.fullmatch(r'\w[\w-]*', name):
-        raise ValueError('地图名请用文字、数字、下划线或短横线，不能以短横线开头')
+        raise ValueError(tr('Use letters, digits, underscores or hyphens for map names. The first character cannot be a hyphen'))
     src = metadata(run)
     if 'schema' in src:
-        raise ValueError('请从原始实验目录导出')
+        raise ValueError(tr('Export from the original run directory'))
     status = src.get('status')
     if partial_run(src):
         if not allow_partial:
-            raise ValueError('仅有部分路程，确认需要后可加 --allow-partial')
+            raise ValueError(tr('Partial route. Use --allow-partial to confirm'))
     elif status != 'complete':
-        raise ValueError(f'无法导出未完成的实验 · {status}')
+        raise ValueError(tr('Cannot export an incomplete run · {0}').format(status))
     paired = src['paired']
     if (paired <= 0 or src.get('received', paired) != paired or src.get('poses', paired) != paired
             or (src.get('expected') and paired + src.get('initializing', 0) != src['expected'])):
-        raise ValueError('扫描帧数与配对记录不一致')
+        raise ValueError(tr('Scan count does not match the number of paired frames'))
     frame = src.get('map_frame') or (src.get('frames') or ['odom'])[0]
     if frame not in ('odom', 'map'):
-        raise ValueError(f'不支持的原始坐标系 · {frame}')
+        raise ValueError(tr('Unsupported source frame · {0}').format(frame))
     trajectory = 'optimized.tum' if 'backend' in src else 'frontend.tum'
     parent = root / name
     if parent.is_symlink():
-        raise ValueError('地图名称目录不能是符号链接')
+        raise ValueError(tr('The map name directory cannot be a symbolic link'))
     parent.mkdir(parents=True, exist_ok=True)
     previous = versions(parent)
     version = int(previous[0].name[1:]) + 1 if previous else 1
@@ -142,6 +144,6 @@ def export_map(run, name, root=Path('maps'), allow_partial=False):
         # Keep exported files readable across the container bind mount.
         staging.chmod(parent.stat().st_mode & 0o755)
         if dest.exists():
-            raise FileExistsError(f'版本已存在 · {dest}')
+            raise FileExistsError(tr('Version already exists · {0}').format(dest))
         staging.rename(dest)
     return dest

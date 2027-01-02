@@ -1,0 +1,1120 @@
+# Chinese translations for the NavLab CLI.
+msgid ""
+msgstr ""
+"Project-Id-Version: NavLab\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "No backend"
+msgstr "无后端"
+
+msgid "Keep first point (default)"
+msgstr "首点保留（默认）"
+
+msgid "Multi-frame fusion"
+msgstr "多帧融合"
+
+msgid ""
+"Multi-frame fusion + near-range filter (experimental, may remove stair "
+"treads and obstacles)"
+msgstr "多帧融合＋近距过滤（实验，可能误删踏面和障碍）"
+
+msgid "Map a single route or reuse a frontend archive for optimization or fusion"
+msgstr "单路线建图，或复用前端归档进行优化或融合"
+
+msgid "Bag name under bags/ or path to an MCAP directory"
+msgstr "bags/ 下的名称或 MCAP 目录"
+
+msgid "Reuse a frontend archive without rerunning odometry"
+msgstr "已有前端归档目录，不重新运行里程计"
+
+msgid "Follow waypoints live in Gazebo"
+msgstr "Gazebo 实时巡航"
+
+msgid "Bag playback mode (default: offline)"
+msgstr "读包方式，默认离线"
+
+msgid "Inferred from the archive when reusing one"
+msgstr "复用归档时自动读取"
+
+msgid ""
+"Multi-frame fusion archives every frame and requires offline LIO without "
+"a backend or HBA. near20 may remove stair treads and obstacles"
+msgstr "离线 LIO 无后端、无 HBA 时可选多帧融合，自动逐帧归档。near20 可能误删踏面和障碍"
+
+msgid ""
+"Archive or sample every N frames. Fusion requires 1. Defaults to 10 when "
+"optimization is available. Set 0 to disable archiving"
+msgstr "每 N 帧归档或采样。多帧融合固定 1，支持优化时默认 10，0 关闭归档"
+
+msgid "Map voxel size in meters (default: 0.05 or the archived value)"
+msgstr "地图体素边长（米），默认 0.05 或沿用归档"
+
+msgid "Limit input frames (default: unlimited)"
+msgstr "限制输入帧数，默认不限"
+
+msgid "Show live data or open the final offline map"
+msgstr "实时显示或离线完成后查看最终地图"
+
+msgid "Skip ground-truth evaluation"
+msgstr "跳过真值评估"
+
+msgid "Validate inputs and preview the configuration without running"
+msgstr "仅检查路线及输入并预览配置"
+
+msgid "Expected a complete LIO frontend archive with clouds/"
+msgstr "需要含 clouds/ 的完整 LIO 前端归档"
+
+msgid "Reusing an archive fixes the frontend, mode and input frames"
+msgstr "复用归档沿用已有前端和输入帧，不能更改前端、模式或限制帧数"
+
+msgid "Choose a backend, HBA or multi-frame fusion when reusing an archive"
+msgstr "复用归档请选择后端、HBA 或多帧融合"
+
+msgid "Specify --frontend"
+msgstr "请指定 --frontend"
+
+msgid "Gazebo requires real-time mode"
+msgstr "Gazebo 仅支持实时模式"
+
+#, python-brace-format
+msgid "Available backends for {0} / {1}: {2}"
+msgstr "{0} / {1} 可选后端为 {2}"
+
+msgid "HBA requires offline mode and a native backend for GLIM or KISS-ICP"
+msgstr "实时模式不执行 HBA，GLIM 和 KISS-ICP 需要先选原生后端"
+
+msgid "Multi-frame fusion requires offline LIO without a backend or HBA"
+msgstr "多帧融合仅支持离线 LIO 前端，不与后端或 HBA 同时运行"
+
+msgid ""
+"Multi-frame fusion requires clouds for every frame. Remap the original "
+"bag with --stride 1"
+msgstr "多帧融合需要逐帧点云，请用原包和 --stride 1 重新建图"
+
+msgid "Multi-frame fusion requires an odom → base_link archive"
+msgstr "多帧融合需要 odom → base_link 归档"
+
+msgid "Voxel size must be positive. Frame count and stride cannot be negative"
+msgstr "体素需为正数，帧数和间隔不能为负"
+
+msgid "Backend optimization requires --stride greater than 0"
+msgstr "后端优化需要 --stride 大于 0"
+
+#, python-brace-format
+msgid "Sampling stride must be a multiple of the archive stride ({0})"
+msgstr "采样间隔必须是归档间隔 {0} 的整数倍"
+
+#, python-brace-format
+msgid "MCAP bag not found · {0}"
+msgstr "找不到 MCAP 数据包 · {0}"
+
+#, python-brace-format
+msgid "Cannot parse {0}"
+msgstr "无法解析 {0}"
+
+msgid "Expected an MCAP bag with /lidar/points"
+msgstr "需要含 /lidar/points 的 MCAP 包"
+
+#, python-brace-format
+msgid "{0} requires /lidar/imu"
+msgstr "{0} 需要 /lidar/imu"
+
+msgid ""
+"HBA requires at least 55 valid keyframes. Reduce the stride or provide "
+"more frames"
+msgstr "HBA 至少需要 55 个有效关键帧，请减小间隔或增加输入帧数"
+
+msgid "Invalid dataset name"
+msgstr "无效的数据集名称"
+
+msgid "Live"
+msgstr "实时"
+
+msgid "Open when done"
+msgstr "完成后查看"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Reuse per-frame archive"
+msgstr "复用逐帧归档"
+
+msgid "Archiving every frame uses additional disk space and memory"
+msgstr "逐帧归档，额外占用磁盘与内存"
+
+#, python-brace-format
+msgid "Fusion    {0} · {1}\n"
+msgstr "融合    {0} · {1}\n"
+
+#, python-brace-format
+msgid "Fusion    {0}\n"
+msgstr "融合    {0}\n"
+
+#, python-brace-format
+msgid ""
+"Input     {0} · {1}\n"
+"Frontend  {2}    Backend  {3}    Refinement  {4}\n"
+"{5}Voxel     {6:g} m    Archive/sample stride  {7}    Input frames  {8}\n"
+"RViz      {9}    Ground-truth evaluation  {10}"
+msgstr ""
+"数据源  {0} · {1}\n"
+"前端    {2}    后端  {3}    精化  {4}\n"
+"{5}体素    {6:g} m    归档/采样间隔  {7}    输入帧数  {8}\n"
+"RViz    {9}    真值评估  {10}"
+
+msgid "Near-range filtering requires python3-scipy"
+msgstr "近距过滤需要 python3-scipy"
+
+#, python-brace-format
+msgid "First run ./navlab.sh prepare-backend {0}"
+msgstr "请先执行 ./navlab.sh prepare-backend {0}"
+
+#, python-brace-format
+msgid "Running frontend · {0}"
+msgstr "运行前端 · {0}"
+
+#, python-brace-format
+msgid "Expected exactly one frontend result. Check {0}"
+msgstr "前端未保存唯一结果，请检查 {0}"
+
+#, python-brace-format
+msgid "Frontend status: {0}. Check {1}"
+msgstr "前端状态 {0}，请检查 {1}"
+
+#, python-brace-format
+msgid "Frontend frame counts disagree. Check {0}"
+msgstr "前端帧数不一致，请检查 {0}"
+
+#, python-brace-format
+msgid "Run directory · {0}"
+msgstr "实验目录 · {0}"
+
+msgid "Stages available to view or export"
+msgstr "可查看或导出的阶段"
+
+#, python-brace-format
+msgid "Evaluation · {0}/evaluation/metrics.csv"
+msgstr "评估 · {0}/evaluation/metrics.csv"
+
+#, python-brace-format
+msgid ""
+"View final stage · ./navlab.sh view {0}\n"
+"Export a stage · ./navlab.sh maps export RUN NAME"
+msgstr ""
+"查看末阶段 · ./navlab.sh view {0}\n"
+"导出指定阶段 · ./navlab.sh maps export RUN NAME"
+
+#, python-brace-format
+msgid "Mapping failed · {0}"
+msgstr "建图失败 · {0}"
+
+msgid ""
+"  6. Navigation (planned)\n"
+"  0. Exit"
+msgstr ""
+"  6. 导航（待开发）\n"
+"  0. 退出"
+
+msgid "Number [1], "
+msgstr "编号 [1]，"
+
+msgid "b for main menu, "
+msgstr "b 返回主页，"
+
+msgid "q to quit"
+msgstr "q 退出"
+
+msgid "This feature is not available yet"
+msgstr "该功能尚未接入"
+
+#, python-brace-format
+msgid "Enter a number from 1 to {0}"
+msgstr "请输入 1–{0}"
+
+msgid "No MCAP bag directories found under bags/"
+msgstr "bags/ 下没有找到 MCAP 数据包目录"
+
+msgid "Bag"
+msgstr "数据包"
+
+msgid "Enter a valid number"
+msgstr "请输入有效数值"
+
+#, python-brace-format
+msgid "{0} [Enter to keep {1}, y to enable, n to disable]"
+msgstr "{0} [回车保持{1}，y 开启，n 关闭]"
+
+msgid "Offline mapping · rosbag"
+msgstr "离线建图 · rosbag"
+
+msgid "Real-time mapping · playback or Gazebo"
+msgstr "实时建图 · 回放或 Gazebo"
+
+msgid "Reuse a frontend archive · optimize or fuse"
+msgstr "复用前端归档 · 优化或融合"
+
+msgid "Mapping"
+msgstr "建图"
+
+msgid "Live data source"
+msgstr "实时数据源"
+
+msgid "Replay a rosbag"
+msgstr "rosbag 回放"
+
+msgid "Follow waypoints in Gazebo"
+msgstr "Gazebo 巡航"
+
+msgid "No reusable LIO archives. Map a route with a positive archive stride first"
+msgstr "没有可复用的 LIO 归档，请先建图并将归档间隔设为正数"
+
+msgid "Frontend"
+msgstr "前端"
+
+msgid ""
+"Real-time mode runs the frontend only. You can optimize saved LIO "
+"archives offline."
+msgstr "实时模式只运行前端。可对保存的 LIO 归档离线优化。"
+
+msgid "Backend"
+msgstr "后端"
+
+msgid "Multi-frame fusion requires odom → base_link clouds for every frame."
+msgstr "多帧融合需要逐帧归档的 odom → base_link 点云。"
+
+msgid "Archive processing"
+msgstr "归档处理"
+
+msgid "Map refinement"
+msgstr "地图精化"
+
+msgid "No refinement"
+msgstr "不精化"
+
+msgid "Point cloud fusion"
+msgstr "点云融合"
+
+msgid "Start"
+msgstr "开始运行"
+
+msgid "Edit advanced settings"
+msgstr "修改高级参数"
+
+msgid "Back to main menu"
+msgstr "返回主页"
+
+msgid ""
+"\n"
+"Mapping configuration\n"
+msgstr ""
+"\n"
+"建图配置\n"
+
+#, python-brace-format
+msgid "Archive stride: {0}. The new stride must be a multiple of this value"
+msgstr "原归档间隔  {0}，新间隔须为该值的整数倍"
+
+msgid "Confirm settings"
+msgstr "确认配置"
+
+msgid "Adjust settings"
+msgstr "调整配置"
+
+msgid "Voxel size (m)"
+msgstr "体素边长（米）"
+
+msgid "Archive/sample stride (0 disables archiving)"
+msgstr "归档/采样间隔（0 关闭）"
+
+msgid "Input frames (0 for unlimited)"
+msgstr "输入帧数（0 不限）"
+
+msgid "Evaluate if ground truth is available"
+msgstr "有真值时评估"
+
+msgid "Start Gazebo · wait at rest"
+msgstr "启动 Gazebo · 静止等待"
+
+msgid "Start recording"
+msgstr "开始录包"
+
+msgid "Start waypoint following"
+msgstr "启动航点巡航"
+
+msgid "Check bag timestamps"
+msgstr "检查录包时间戳"
+
+msgid "Record automatically from a preset"
+msgstr "按预设自动录包"
+
+msgid ""
+"Choose 5 to record in one terminal. For manual recording, run 1, 2 and 3 "
+"in separate terminals in that order. When the route ends, stop recording "
+"before closing the simulation."
+msgstr "单终端自动录包选 5。手动采集用三个终端依次运行 1、2、3。巡航结束后先停止录包，再关闭仿真。"
+
+msgid "Simulation and data collection"
+msgstr "仿真与数据采集"
+
+msgid "New bag name"
+msgstr "新数据包名称"
+
+msgid "Choose an unused name with letters, digits, underscores or hyphens"
+msgstr "请使用未占用的名称，只用文字、数字、下划线或短横线"
+
+msgid "Recording preset · noisy IMU"
+msgstr "录包预设 · 带噪声 IMU"
+
+#, python-brace-format
+msgid ""
+"{0} · Name conflicts create a new bag. Short bags take about 2 GiB, full "
+"bags 6–8 GiB."
+msgstr "{0} · 同名另存。短包约 2 GiB，完整包约 6–8 GiB。"
+
+msgid "Start simulation, record, follow waypoints and verify the bag"
+msgstr "自动启动仿真、录制、巡航并核验"
+
+msgid "Benchmark five pipelines"
+msgstr "五路线批量评估"
+
+msgid "Regenerate a report from an existing batch"
+msgstr "从已有批次重新生成报告"
+
+msgid "Benchmarks and evaluation"
+msgstr "批量实验与评估"
+
+msgid "Shared frame stride"
+msgstr "共同帧间隔"
+
+msgid "Run all five pipelines"
+msgstr "开始运行五条路线"
+
+msgid "No completed batches"
+msgstr "没有已完成的批次"
+
+msgid "Completed batches"
+msgstr "已完成批次"
+
+msgid "Mapping runs · view or export"
+msgstr "建图结果 · 查看或导出"
+
+msgid "Map library · browse or verify versions"
+msgstr "地图库 · 查看版本或校验"
+
+msgid "Map management"
+msgstr "地图管理"
+
+msgid "Export a 3D localization map from Map management first"
+msgstr "请先从地图管理导出三维定位地图"
+
+msgid "Online localization · subscribe to a running frontend"
+msgstr "在线定位 · 订阅已有前端"
+
+msgid "Offline replay · separate frontend archive"
+msgstr "离线复测 · 独立前端归档"
+
+msgid "Localization with a prior map"
+msgstr "先验地图定位"
+
+msgid "Select a prior map version"
+msgstr "选择先验地图版本"
+
+msgid "3D-BBS · automatic global search"
+msgstr "3D-BBS · 自动全图搜索"
+
+msgid "Same origin and orientation · identity transform"
+msgstr "原点和朝向一致 · 单位变换"
+
+msgid ""
+"Run a frontend in the same ROS domain to publish /lio/odom and "
+"/lio/cloud_body."
+msgstr "请在同一 ROS 域运行前端，提供 /lio/odom 和 /lio/cloud_body。"
+
+msgid "Localization method"
+msgstr "定位算法"
+
+msgid "Initial correction"
+msgstr "初始修正"
+
+msgid "Enter map → odom manually"
+msgstr "手动输入 map → odom"
+
+msgid "x y z qx qy qz qw (meters, space-separated)"
+msgstr "x y z qx qy qz qw（米，空格分隔）"
+
+msgid "Enter 7 finite values with a unit quaternion"
+msgstr "请输入 7 个有限数，四元数模长应为 1"
+
+msgid ""
+"Offline scoring requires ground_truth.tum from the mapping run. Online "
+"localization works without ground truth"
+msgstr "离线评分需要建图来源的 ground_truth.tum，在线定位不需要真值"
+
+msgid "No separate frontend archive with ground truth and individual scans found"
+msgstr "未找到带真值和单帧点云的独立前端归档"
+
+msgid "Select a separate frontend archive"
+msgstr "选择独立前端归档"
+
+msgid "All"
+msgstr "全部"
+
+#, python-brace-format
+msgid "Replay results · {0}"
+msgstr "复测结果 · {0}"
+
+msgid " · native odometry"
+msgstr " · 原生里程计"
+
+#, python-brace-format
+msgid ""
+"{0} · {1} · {2:,} frames · {3:,} points · {4:g} cm{5}\n"
+"     {6}"
+msgstr ""
+"{0} · {1} · {2:,} 帧 · {3:,} 点 · {4:g} cm{5}\n"
+"     {6}"
+
+#, python-brace-format
+msgid "Skipping invalid manifest · {0} · {1}"
+msgstr "跳过损坏的清单 · {0} · {1}"
+
+#, python-brace-format
+msgid ""
+"\n"
+"{0} entries · Filter: {1}"
+msgstr ""
+"\n"
+"共 {0} 项 · 筛选条件  {1}"
+
+msgid ""
+"Number, /keyword to filter, / to clear, n/p for next/previous page, b for"
+" main menu, q to quit"
+msgstr "编号，/关键词 筛选，/ 清空，n/p 翻页，b 返回主页，q 退出"
+
+msgid "Enter a number on this page or a valid command"
+msgstr "请输入当前页的编号或有效操作"
+
+msgid "Map library is empty. Export a mapping run first."
+msgstr "地图库为空，请从建图结果导出。"
+
+msgid "No results available under data/."
+msgstr "data/ 下没有可用结果。"
+
+msgid "Map library"
+msgstr "地图库"
+
+msgid "View in RViz"
+msgstr "RViz 查看"
+
+msgid "Verify files"
+msgstr "校验文件"
+
+msgid "Mapping runs"
+msgstr "建图结果"
+
+msgid "Export as a localization map"
+msgstr "导出为定位地图"
+
+msgid "Partial route. Type yes to continue"
+msgstr "仅有部分路程，输入 yes 继续"
+
+msgid "Map name (existing names get a new version)"
+msgstr "地图名称（同名自动新增版本）"
+
+#, python-brace-format
+msgid "Exported · {0}/map.pcd"
+msgstr "已导出 · {0}/map.pcd"
+
+#, python-brace-format
+msgid "View · ./navlab.sh maps view {0}"
+msgstr "查看 · ./navlab.sh maps view {0}"
+
+#, python-brace-format
+msgid "Exported · {0}"
+msgstr "导出 · {0}"
+
+#, python-brace-format
+msgid "Source · {0} · {1}"
+msgstr "来源 · {0} · {1}"
+
+#, python-brace-format
+msgid "Frame · {0} → map (same origin and axes)"
+msgstr "坐标 · {0} → map（原点和轴向不变）"
+
+msgid "Bounds · "
+msgstr "范围 · "
+
+#, python-brace-format
+msgid "Files · {0}/map.pcd · {1} · run.json"
+msgstr "文件 · {0}/map.pcd · {1} · run.json"
+
+#, python-brace-format
+msgid "Verification passed · {0}"
+msgstr "校验通过 · {0}"
+
+msgid "Manage 3D localization maps"
+msgstr "管理三维定位地图"
+
+msgid "List map versions (default)"
+msgstr "列出地图版本（默认）"
+
+msgid "List runs by time"
+msgstr "按时间列出实验结果"
+
+msgid "Export a new version from a run directory"
+msgstr "从实验目录导出新版本"
+
+msgid "Map name"
+msgstr "地图名称"
+
+msgid "Allow frame-limited runs or manually stopped simulations"
+msgstr "允许限帧实验或手动停止的仿真"
+
+msgid "Show details"
+msgstr "查看详情"
+
+msgid "Open in RViz"
+msgstr "用 RViz 打开"
+
+msgid "NAME (latest) or NAME/v001"
+msgstr "名称（最新版）或 名称/v001"
+
+msgid "Map library is empty. Run ./navlab.sh maps export RUN NAME."
+msgstr "地图库为空，使用 ./navlab.sh maps export RUN NAME 导出。"
+
+msgid "No matching mapping runs."
+msgstr "没有匹配的建图结果。"
+
+msgid "No completed mapping runs under data/"
+msgstr "data/ 下没有已完成的建图结果"
+
+#, python-brace-format
+msgid "Operation failed · {0}"
+msgstr "操作失败 · {0}"
+
+#, python-brace-format
+msgid "Invalid run.json · {0}"
+msgstr "无效的 run.json · {0}"
+
+msgid "Use NAME or NAME/v001"
+msgstr "请使用地图名或 名称/v001"
+
+#, python-brace-format
+msgid "Map {0} not found. Run ./navlab.sh maps to list maps"
+msgstr "没有地图 {0}，请用 ./navlab.sh maps 查看"
+
+#, python-brace-format
+msgid "Map not found · {0}"
+msgstr "找不到地图 · {0}"
+
+msgid "Map point count mismatch or non-finite coordinates"
+msgstr "地图点数不符或含有非有限坐标"
+
+msgid "Trajectory length does not match the mapped frame count"
+msgstr "轨迹长度与入图帧数不符"
+
+#, python-brace-format
+msgid "Invalid map manifest · {0}"
+msgstr "地图清单无效 · {0}"
+
+#, python-brace-format
+msgid "Verification failed · {0}"
+msgstr "校验失败 · {0}"
+
+msgid "Map bounds do not match the manifest"
+msgstr "地图范围与清单不符"
+
+msgid ""
+"Use letters, digits, underscores or hyphens for map names. The first "
+"character cannot be a hyphen"
+msgstr "地图名请用文字、数字、下划线或短横线，不能以短横线开头"
+
+msgid "Export from the original run directory"
+msgstr "请从原始实验目录导出"
+
+msgid "Partial route. Use --allow-partial to confirm"
+msgstr "仅有部分路程，确认需要后可加 --allow-partial"
+
+#, python-brace-format
+msgid "Cannot export an incomplete run · {0}"
+msgstr "无法导出未完成的实验 · {0}"
+
+msgid "Scan count does not match the number of paired frames"
+msgstr "扫描帧数与配对记录不一致"
+
+#, python-brace-format
+msgid "Unsupported source frame · {0}"
+msgstr "不支持的原始坐标系 · {0}"
+
+msgid "The map name directory cannot be a symbolic link"
+msgstr "地图名称目录不能是符号链接"
+
+#, python-brace-format
+msgid "Version already exists · {0}"
+msgstr "版本已存在 · {0}"
+
+#, python-brace-format
+msgid "Fusion progress · {0}/{1}"
+msgstr "融合进度 · {0}/{1}"
+
+msgid "Expected an odom → base_link frontend archive with every frame"
+msgstr "需要逐帧归档的 odom → base_link 前端结果"
+
+msgid "Trajectory length does not match the paired frame count"
+msgstr "轨迹长度与配对帧数不一致"
+
+msgid "Fusion produced no points"
+msgstr "融合结果为空"
+
+#, python-brace-format
+msgid "Fusion complete · {0:,} voxels, {1:,} points retained"
+msgstr "融合完成 · {0:,} 个体素，保留 {1:,} 点"
+
+msgid "Skipping evaluation · insufficient ground truth or poses"
+msgstr "跳过评估 · 真值或位姿不足"
+
+#, python-brace-format
+msgid "Evaluating {0} shared timestamps"
+msgstr "评估 · {0} 个共同时间戳"
+
+msgid "North route"
+msgstr "北线"
+
+msgid "South route"
+msgstr "南线"
+
+msgid "North route with extra scans on floors 2 and 3"
+msgstr "北线二三楼补扫"
+
+msgid "North route with a loop on each floor"
+msgstr "北线逐层绕行"
+
+msgid "Ascent"
+msgstr "上楼"
+
+msgid "Descent"
+msgstr "下楼"
+
+msgid "First seven outdoor waypoints"
+msgstr "室外前七点"
+
+#, python-brace-format
+msgid ""
+"Bag verified · {0}/result.json\n"
+"./navlab.sh mapping --bag {1} --frontend pointlio --stride 1"
+msgstr ""
+"核验通过 · {0}/result.json\n"
+"./navlab.sh mapping --bag {1} --frontend pointlio --stride 1"
+
+msgid "List recording presets with noisy IMU"
+msgstr "列出带噪声 IMU 录包配置"
+
+msgid "Preview settings and output paths only"
+msgstr "只预览配置与输出位置"
+
+msgid "Presets · noisy IMU · existing bags are preserved"
+msgstr "预设 · 带噪声 IMU · 同名时另存"
+
+#, python-brace-format
+msgid "Unknown recording preset {0}. Use --list to see presets"
+msgstr "未知录包预设 {0}，用 --list 查看"
+
+msgid "Specify each preset only once per batch"
+msgstr "请勿在同一批次重复指定同一预设"
+
+#, python-brace-format
+msgid ""
+"Warning: less than {1} GiB free at {0}. Monitor disk space while "
+"recording."
+msgstr "注意，{0} 剩余空间不足 {1} GiB，请关注录包磁盘空间。"
+
+#, python-brace-format
+msgid "{0} does not match Legbot_3D_Nav at {1}"
+msgstr "{0} 与 Legbot_3D_Nav {1} 不一致"
+
+#, python-brace-format
+msgid "Missing {0}. Run ./navlab.sh prepare-scene --download on the host"
+msgstr "缺少 {0}，请在宿主机运行 ./navlab.sh prepare-scene --download"
+
+#, python-brace-format
+msgid ""
+"{0} differs from the experiment version. Check or back up the model "
+"before replacing it."
+msgstr "{0} 与实验版本不一致，未覆盖。请先核对或备份已有模型。"
+
+#, python-brace-format
+msgid "BuildingFull scene verified · {0} · {1} files added"
+msgstr "BuildingFull 场景校验通过 · {0} · 新增 {1} 个文件"
+
+msgid "Download missing scene and building files from a pinned commit"
+msgstr "从固定提交下载缺失的场地与楼体文件"
+
+msgid "Path to an existing Legbot_3D_Nav checkout"
+msgstr "使用已有 Legbot_3D_Nav 仓库根目录"
+
+msgid "Verify the five local files only (default)"
+msgstr "只检查本地五个文件（默认）"
+
+msgid "Download failed. Try ./navlab.sh prepare-scene --source PATH_TO_LEGBOT"
+msgstr "下载准备失败，可改用 ./navlab.sh prepare-scene --source 本地Legbot仓库目录"
+
+#, python-brace-format
+msgid "Localization replay results · {0}"
+msgstr "定位复测结果 · {0}"
+
+msgid "On"
+msgstr "开启"
+
+msgid "Off or no ground truth"
+msgstr "关闭或无真值"
+
+msgid "HBA only"
+msgstr "仅接 HBA"
+
+msgid "Backend + HBA"
+msgstr "后端 + HBA"
+
+msgid "Record one or more BuildingFull presets sequentially with a noisy IMU."
+msgstr "按顺序录制一个或多个带噪声 IMU 的 BuildingFull 预设。"
+
+msgid ""
+"Prepare NavLab's BuildingFull resources on the host, or validate a "
+"mounted copy."
+msgstr "准备或检查 NavLab 的 BuildingFull 场景资源。"
+
+msgid ""
+"  Run PCT on the host to separate floors and pick endpoints. Writes a new"
+" directory with floors.png."
+msgstr "  宿主机离线运行 PCT，按地面高度分层并自动选点，写入全新目录及 floors.png。"
+
+msgid ""
+"  Requires an NVIDIA GPU. NAVLAB_PCT_ROOT defaults to "
+"data/navigation/20261230_pct"
+msgstr "  需要 NVIDIA GPU，NAVLAB_PCT_ROOT 默认 data/navigation/20261230_pct，"
+
+msgid ""
+"  and must contain venv/bin/python, deps/pct and astar.so. See "
+"docs/reports/auto_floors/README.md (Chinese)."
+msgstr ""
+"  应含 venv/bin/python、deps/pct、astar.so。准备方法见 "
+"docs/reports/auto_floors/README.md。"
+
+msgid ""
+"Online localization · run a frontend publishing /lio/odom and "
+"/lio/cloud_body in the same ROS domain. Defaults to 3D-BBS global search "
+"and GICP refinement."
+msgstr "在线定位 · 需要同域前端发布 /lio/odom 和 /lio/cloud_body，默认 3D-BBS 全图搜索 + GICP 精配准"
+
+msgid ""
+"Optional: -p bbs_config:=PATH. Setting initial_map_odom skips global "
+"search. Use this identity transform only if origins and axes match."
+msgstr "可选 -p bbs_config:=路径。显式传入 initial_map_odom 将跳过搜索，以下单位初值仅适合原点与朝向一致时"
+
+msgid ""
+"Offline replay · use a separate frontend archive and ground truth for "
+"both runs. Default: 3d_bbs. Use identity for aligned starts."
+msgstr "离线复测 · 独立前端归档，需要两次录制的真值。默认 3d_bbs，同起点可选 identity"
+
+msgid ""
+"  ./navlab.sh [--lang en|zh] [command]  Language: --lang > NAVLAB_LANG > "
+"system locale"
+msgstr "  ./navlab.sh [--lang en|zh] [命令]  语言优先级：--lang > NAVLAB_LANG > 系统语言"
+
+msgid ""
+"NavLab · ./navlab.sh opens the mapping, map management and localization "
+"menu"
+msgstr "NavLab · ./navlab.sh 打开建图、地图管理与定位菜单"
+
+msgid "  New here? Start with README.md. See docs/en/workflows.md for commands."
+msgstr "  无录包时先看 README.zh-CN.md 的快速开始，完整操作手册见 docs/workflows.md"
+
+msgid ""
+"  ./navlab.sh prepare-scene [--download | --source LEGBOT_DIR | --check]"
+"  Prepare or verify scene assets on the host"
+msgstr ""
+"  ./navlab.sh prepare-scene [--download | --source LEGBOT目录 | --check]  "
+"宿主机准备或检查场景"
+
+msgid ""
+"  ./navlab.sh record-preset --list | NAME [NAME ...] [--dry-run]  Record "
+"in one terminal with noisy IMU"
+msgstr ""
+"  ./navlab.sh record-preset --list | NAME [NAME ...] [--dry-run]  "
+"单终端自动录制，带噪声 IMU"
+
+msgid ""
+"  New simulations default to 180° inverted mounting at 0.50 m with a "
+"noisy IMU. Existing bags retain their frames."
+msgstr "  新仿真默认倒装 180°、离地 0.50 m、带噪声 IMU，旧录包按原坐标回放"
+
+msgid ""
+"  Offline LIO without a backend or HBA supports --fusion first (default),"
+" multiframe or near20."
+msgstr "  离线 LIO 无后端和 HBA 时可选 --fusion first（默认）|multiframe|near20"
+
+msgid ""
+"  Multi-frame fusion needs every scan. The near20 filter may remove stair"
+" treads and obstacles."
+msgstr "  多帧融合需要逐帧归档。near20 另加近距过滤，可能误删踏面和障碍"
+
+msgid "  ./navlab.sh mapping --help  Real-time mode and more options"
+msgstr "  ./navlab.sh mapping --help  查看实时模式及其他参数"
+
+msgid "  ./navlab.sh maps [list | runs [KEYWORD ...]]"
+msgstr "  ./navlab.sh maps [list | runs [关键词 ...]]"
+
+msgid ""
+"  ./navlab.sh floors MAP.pcd OUTPUT  Separate floors, plot sections and "
+"check paths in both directions on the host"
+msgstr "  ./navlab.sh floors MAP.pcd OUTPUT  宿主机 PCT 自动分层、截面图和双向路径复核"
+
+msgid "  ./navlab.sh localize --help  Online localization and offline replay"
+msgstr "  ./navlab.sh localize --help  在线定位与离线复测"
+
+msgid "  ./navlab.sh view [RUN]  Open the latest completed run by default"
+msgstr "  ./navlab.sh view [RUN]  默认打开最新完成的实验"
+
+msgid ""
+"  ./navlab.sh test  Run workspace and experiment tests in the Jazzy "
+"container"
+msgstr "  ./navlab.sh test  在 Jazzy 容器内运行工程和独立实验的单元测试"
+
+msgid "  ROS domain: 168 by default. Override with NAVLAB_DOMAIN_ID."
+msgstr "  ROS 域默认 168，根脚本可用 NAVLAB_DOMAIN_ID 覆盖"
+
+msgid "Stride must be positive"
+msgstr "采样间隔必须为正数"
+
+#, python-brace-format
+msgid "Only {0} selected scans, HBA requires at least 55"
+msgstr "仅选中 {0} 帧，HBA 至少需要 55 帧"
+
+#, python-brace-format
+msgid "Collecting {0}"
+msgstr "正在采集 {0}"
+
+#, python-brace-format
+msgid "Incomplete frontend archive in {0}"
+msgstr "前端归档不完整 · {0}"
+
+msgid "Reference trajectory does not cover all selected timestamps"
+msgstr "参考轨迹未覆盖选中的全部时间戳"
+
+#, python-brace-format
+msgid "Selected {0} of {1} common timestamps"
+msgstr "在 {1} 个共同时间戳中选取 {0} 个"
+
+msgid "Run five mapping routes and evaluate their common, exact scan timestamps."
+msgstr "运行五条建图路线，在精确匹配的共同扫描时间戳上评估。"
+
+msgid "take every Nth common pose"
+msgstr "每 N 个共同位姿选取一个"
+
+msgid "0 reads the full bag"
+msgstr "0 表示读取完整录包"
+
+msgid "Expected a Gazebo MCAP bag, nonnegative frame limit and positive stride"
+msgstr "请提供 Gazebo MCAP 录包，帧数上限不能为负，采样间隔必须为正"
+
+msgid "Expected MCAP snapshots, IMU and reference odometry"
+msgstr "MCAP 录包中需包含点云快照、IMU 和参考里程计"
+
+msgid "Too few scans for 55 selected poses at this stride"
+msgstr "当前间隔下扫描帧不足，无法选取 55 个位姿"
+
+#, python-brace-format
+msgid "Run ./navlab.sh prepare-backend {0} first"
+msgstr "请先执行 ./navlab.sh prepare-backend {0}"
+
+#, python-brace-format
+msgid "Unexpected result metadata in {0}"
+msgstr "结果元数据异常 · {0}"
+
+#, python-brace-format
+msgid "Mismatched scan timestamps in {0}"
+msgstr "扫描时间戳不匹配 · {0}"
+
+#, python-brace-format
+msgid "Mismatched trajectory in {0}"
+msgstr "轨迹不匹配 · {0}"
+
+#, python-brace-format
+msgid "Inconsistent initial poses for {0}"
+msgstr "{0} 的初始位姿不一致"
+
+msgid "Report requires a complete benchmark"
+msgstr "生成报告需要已完成的批量评估"
+
+msgid "Expected five benchmark routes and two native odometry tracks"
+msgstr "需要五条评估路线和两条原生里程计轨迹"
+
+msgid "Unexpected number of timestamps"
+msgstr "时间戳数量异常"
+
+#, python-brace-format
+msgid "Evaluating {0}"
+msgstr "正在评估 {0}"
+
+#, python-brace-format
+msgid "Missing exact timestamps in {0}"
+msgstr "缺少精确匹配的时间戳 · {0}"
+
+msgid "Incomplete or invalid registration output"
+msgstr "配准输出不完整或无效"
+
+msgid "Rejected estimate changed map to odom transform"
+msgstr "拒绝估计后 map → odom 变换发生了变化"
+
+msgid "Missing or out-of-order registration diagnostics"
+msgstr "配准诊断缺失或顺序错误"
+
+msgid "Uninitialized replay has a correction"
+msgstr "尚未初始化的复测出现了修正量"
+
+msgid "Corrections disagree with registration diagnostics"
+msgstr "修正量与配准诊断不一致"
+
+msgid "Duplicate method"
+msgstr "重复指定了定位算法"
+
+msgid "Expected independent frontend bag in odom and base_link"
+msgstr "请使用独立录包的前端归档，坐标系为 odom 和 base_link"
+
+#, python-brace-format
+msgid "Running {0}"
+msgstr "正在运行 {0}"
+
+#, python-brace-format
+msgid "{0} exited with code {1}"
+msgstr "{0} 退出，退出码为 {1}"
+
+msgid "Replay a Gazebo archive against a separately recorded map."
+msgstr "用单独录制的地图对 Gazebo 归档进行定位复测。"
+
+msgid "Exported map, e.g. building_full/v001"
+msgstr "已导出的地图，例如 building_full/v001"
+
+msgid "Independent frontend archive with clouds and ground truth"
+msgstr "包含单帧点云和真值的独立前端归档"
+
+msgid "New result directory"
+msgstr "新结果目录"
+
+msgid "Alternative bbs.yaml"
+msgstr "自定义 bbs.yaml"
+
+msgid "Alternative registration.yaml"
+msgstr "自定义 registration.yaml"
+
+#, python-brace-format
+msgid "Invalid timestamp order at {0}"
+msgstr "时间戳顺序错误 · {0}"
+
+#, python-brace-format
+msgid "Expected {0} finite poses with seven components"
+msgstr "需要 {0} 个位姿，每个位姿包含七个有限数值"
+
+msgid "Invalid pose quaternion"
+msgstr "位姿四元数无效"
+
+msgid "Expected strictly increasing selection"
+msgstr "选取的时间戳必须严格递增"
+
+#, python-brace-format
+msgid "Missing selected pose at {0}"
+msgstr "缺少选中的位姿 · {0}"
+
+msgid "Requires a completed frontend run with archive_stride:=N (N > 0)"
+msgstr "需要已完成且设置了 archive_stride:=N（N > 0）的前端结果"
+
+msgid "Unpaired frontend archive"
+msgstr "前端归档未完成配对"
+
+msgid "Requested sampling does not match the archived clouds"
+msgstr "所选采样间隔与归档点云不匹配"
+
+#, python-brace-format
+msgid "Nonfinite points in {0}"
+msgstr "点云含非有限坐标 · {0}"
+
+#, python-brace-format
+msgid "No exact cloud for native timestamp {0}"
+msgstr "原生时间戳 {0} 没有精确匹配的点云"
+
+#, python-brace-format
+msgid "Empty cloud at {0}"
+msgstr "时间戳 {0} 对应空点云"
+
+#, python-brace-format
+msgid "Only {0}/{1} native poses matched"
+msgstr "仅匹配到 {0}/{1} 个原生位姿"
+
+msgid "Expected a completed backend before HBA"
+msgstr "运行 HBA 前需要已完成的后端结果"
+
+msgid "Backend timestamps do not match the saved scans"
+msgstr "后端时间戳与已保存的扫描帧不匹配"
+
+msgid "Two-layer HBA requires >=55 archived scans for 10 upper windows"
+msgstr "两层 HBA 的上层需要 10 个窗口，至少要有 55 帧归档"
+
+msgid "RTAB-Map expects FAST-LIO2, DLIO or Point-LIO"
+msgstr "RTAB-Map 需要 FAST-LIO2、DLIO 或 Point-LIO"
+
+msgid "Expected single-token RTAB-Map parameters"
+msgstr "每个 RTAB-Map 参数必须为单个词元"
+
+msgid "HBA output count or format mismatch"
+msgstr "HBA 输出数量或格式不符"
+
+msgid "Offline graph optimization and optional HBA on matched body-frame scans."
+msgstr "对已配对的机体系扫描执行离线图优化，可选 HBA 精化。"
+
+msgid "frontend archive or native Gazebo MCAP directory"
+msgstr "前端归档或原生流程使用的 Gazebo MCAP 目录"
+
+msgid "native optimized TUM (Gazebo snapshots only)"
+msgstr "原生优化后的 TUM 轨迹（仅限 Gazebo 快照）"
+
+msgid "limit native input to N scans"
+msgstr "将原生输入限制为 N 帧"
+
+msgid "subsample native trajectory"
+msgstr "对原生轨迹降采样"
+
+msgid "--frames only applies when running a native system"
+msgstr "--frames 仅用于运行原生流程"
+
+msgid "--trajectory requires --native. Native modes cannot use RTAB-Map."
+msgstr "--trajectory 需要 --native。原生模式不能使用 RTAB-Map。"
+
+msgid "Invalid voxel or stride (archive stride is fixed during recording)"
+msgstr "体素大小或采样间隔无效（归档间隔在录制时确定）"
+
+msgid "Expected finite points and positive voxel size"
+msgstr "点云坐标必须有限，体素大小必须为正"
+
+msgid "Out of voxel range"
+msgstr "超出体素范围"
+
+msgid "Empty archive"
+msgstr "归档为空"
+
+msgid "Unknown fusion method"
+msgstr "未知融合方法"
+
+msgid "Run ./navlab.sh prepare-backend kiss_slam first"
+msgstr "请先执行 ./navlab.sh prepare-backend kiss_slam"
+
+msgid "KISS pins changed. Run ./navlab.sh prepare-backend kiss_slam"
+msgstr "KISS 固定版本已更改。请运行 ./navlab.sh prepare-backend kiss_slam"
+
+#, python-brace-format
+msgid "KISS-SLAM exited with {0}, see {1}"
+msgstr "KISS-SLAM 退出码为 {0}，见 {1}"
+
+msgid "KISS-SLAM frame count mismatch"
+msgstr "KISS-SLAM 帧数不匹配"
